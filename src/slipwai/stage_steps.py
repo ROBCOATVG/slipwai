@@ -13,6 +13,7 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from . import stage_session
 from .feature_stages import modelled_for, name_in_hand, split_for
@@ -35,6 +36,7 @@ from .init_run import (
 )
 from .passage import modelled, split
 from .shell_environment import login_environment, python3
+from .trunk_remote import ready_to_sail
 
 MODELLING_ACP = ("Modelling — the project's agent over the Agent Client Protocol, from this board: the event "
                  "model from the approved storyboard, with what it reads and writes shown as it goes. The "
@@ -168,8 +170,24 @@ def triage(where: Path, said: list[str] | None = None) -> Fitting:
     return fitting
 
 
+def sailing(where: Path) -> Step:
+    """`ready_to_sail` as the launch's first step, so every road into a launch passes it — not only the two
+    buttons. The board pressing on by itself after the model, and an approved storyboard, started the launch
+    with no check at all: a project cast off onto a Gitea remote nothing had created, and its
+    captains failed the same claim push for half an hour. Refused, nothing of the launch runs."""
+    def ready(fitting: Any) -> int:
+        try:
+            ready_to_sail(where)
+        except ValueError as refused:
+            fitting.say(f"! {refused}")
+            return 1
+        return 0
+    return Step([], "Checking the fleet has a repository at origin to push its claims to.",
+                lambda code: "" if code == 0 else "Nothing was cast off.", "launch", session=ready)
+
+
 def launch(where: Path, said: list[str] | None = None) -> Fitting:
     """The build continued, in the background: what the board's button starts, carrying the receipt so far."""
-    fitting = Fitting(where, launch_steps(where), said)
+    fitting = Fitting(where, [sailing(where), *launch_steps(where)], said)
     fitting.thread.start()
     return fitting

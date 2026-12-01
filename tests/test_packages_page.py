@@ -29,7 +29,7 @@ from slipwai.bridge import serve
 from slipwai.catalog import reread
 from slipwai.chandlery_page import BUILT_IN, page, put, sections
 from slipwai.errors import GenerationError
-from slipwai.index_schema import EXTENSION, LANGUAGE, QUICKSTART, TARGET
+from slipwai.index_schema import EXTENSION, FORGE, LANGUAGE, QUICKSTART, TARGET
 from slipwai.language_index import Release
 from slipwai.page_shell import TABS
 
@@ -50,6 +50,7 @@ OFFERED = {
     "codegraph": release("codegraph", kind=EXTENSION, description="A local code index"),
     "stranger": release("stranger", kind=EXTENSION, publisher="somebody-else", description="Unaccepted"),
     "aws": release("aws", kind=TARGET, description="AWS, with CDK"),
+    "gitea": release("gitea", kind=FORGE, description="Gitea, over its API with a token"),
 }
 
 
@@ -118,15 +119,17 @@ class SectionsTest(Fixture):
         self.assertEqual(self.rows(LANGUAGE)[0].newer, "")
 
     def test_each_kind_is_read_by_the_manifest_its_own_walk_reads(self) -> None:
-        """Three kinds share the package directory and are told apart by the file each carries, which is
+        """Four kinds share the package directory and are told apart by the file each carries, which is
         how the loader tells them apart too."""
         self.install("python")
         self.install("codegraph", manifest="extension.json")
         self.install("aws", manifest="target.json")
+        self.install("github", manifest="forge.json")
         (self.quickstarts / "browser-app.json").write_text("{}", encoding="utf-8")
         self.assertEqual(self.named(LANGUAGE)[0], "python")
         self.assertEqual(self.named(EXTENSION)[0], "codegraph")
         self.assertEqual(self.named(TARGET)[0], "aws")
+        self.assertEqual(self.named(FORGE)[0], "github")
         self.assertIn("browser-app", self.named(QUICKSTART))
 
     def test_the_quickstarts_the_keel_carries_are_on_the_page_with_nothing_installed(self) -> None:
@@ -207,6 +210,7 @@ class PageTest(Fixture):
         self.assertIn('data-install="go" data-kind="language"', said)
         self.assertIn('data-install="codegraph" data-kind="extension"', said)
         self.assertIn('data-install="aws" data-kind="target"', said)
+        self.assertIn('data-install="gitea" data-kind="forge"', said)
 
     def test_an_installed_package_has_nothing_to_press(self) -> None:
         self.install("go", version="2.0.0")

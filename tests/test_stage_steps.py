@@ -19,7 +19,7 @@ from unittest import mock
 
 import checkout_packages  # noqa: F401
 
-from slipwai import board_settings, stage_session
+from slipwai import board_settings, stage_session, stage_steps
 from slipwai.adoption_run import agent_steps
 from slipwai.board_settings import Launch
 from slipwai.feedback import capture
@@ -147,6 +147,18 @@ class StageStepsTest(unittest.TestCase):
         self.assertEqual(said["code"], 1)
         self.assertTrue(any(line.startswith("! The session ended without a split") for line in said["lines"]))
         self.assertNotIn("Enabling /cruise.", said["lines"])
+
+    def test_a_launch_with_no_repository_at_origin_casts_nothing_off(self) -> None:
+        """Every road into a launch passes `ready_to_sail`: the board pressing on by itself after the model
+        cast a fleet off onto a remote nothing had created, because only the two buttons asked."""
+        (self.root / "scripts" / "agents" / "cruise.py").write_text("open('enabled', 'w')\n", encoding="utf-8")
+        refused = "origin is not there and could not be created"
+        with mock.patch.object(stage_steps, "ready_to_sail", side_effect=ValueError(refused)):
+            said = finished(launch(self.root))
+        self.assertEqual(said["code"], 1)
+        self.assertIn(f"! {refused}", said["lines"])
+        self.assertEqual(said["lines"][-1], "Nothing was cast off.")
+        self.assertFalse((self.root / "enabled").exists(), "nothing of the launch ran after the refusal")
 
     def test_an_adoption_step_is_the_step_script_s_prompt_over_the_protocol(self) -> None:
         layout = Layout("adopt")

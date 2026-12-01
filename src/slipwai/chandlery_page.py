@@ -9,9 +9,10 @@ the person who typed one word and got a board. This is that listing, as a tab of
 the verb calls, per kind. A second path that fetched or staged its own way would be a second thing to keep
 in step and the first one to drift, which is the bridge's rule and this is the bridge.
 
-**Every kind, a table each.** A language, an extension, a target and a quickstart are all packages — the
-index lists them in one block and tells them apart by `kind` — so the page tells them apart the same way,
-and a fifth kind is a row in `SECTIONS` rather than a section written out here.
+**Every kind, a table each.** A language, an extension, a target, a forge and a quickstart are all
+packages — the index lists them in one block and tells them apart by `kind` — so the page tells them apart
+the same way, and a sixth kind is a row in `SECTIONS` rather than a section written out here. (The forge
+was a fifth kind that got no row, and so no table: installed or offered, the tab never showed one.)
 
 **A publisher is accepted on the page, deliberately.** `trust.admitted` refuses a named publisher this
 machine has not agreed to, and the terminal's answer to that is `--accept-publisher`. A page cannot pass a
@@ -32,7 +33,9 @@ from .cli_search import summary
 from .errors import GenerationError
 from .extension_install import catalogue as extensions_here
 from .extension_install import install as put_extension
-from .index_schema import EXTENSION, LANGUAGE, QUICKSTART, TARGET
+from .forge_install import catalogue as forges_here
+from .forge_install import install as put_forge
+from .index_schema import EXTENSION, FORGE, LANGUAGE, QUICKSTART, TARGET
 from .language_directory import directory
 from .language_index import Index, Release
 from .language_install import builtin, installed
@@ -52,13 +55,14 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     (LANGUAGE, "Languages", "what a service is written in — a project needs one"),
     (EXTENSION, "Extensions", "optional dev tooling, elected in a project with `./init --extension <key>`"),
     (TARGET, "Targets", "where a project is deployed to"),
+    (FORGE, "Forges", "where a project's repository and its CI live — GitHub, Gitea — read from its remote"),
     (QUICKSTART, "Quickstarts", "a settled set of answers to start from, offered before `generate`'s "
                  "first question and given by `generate --quickstart <name>`"),
 )
 #: The kinds whose install asks about the publisher, which is the only place the tick-box means anything.
 #: A language's install does not ask — nothing on the language path calls `trust.admitted` — and a box that
 #: did nothing would be the page claiming to have asked a question it never put.
-ASKS_PUBLISHER = (EXTENSION, TARGET, QUICKSTART)
+ASKS_PUBLISHER = (EXTENSION, TARGET, FORGE, QUICKSTART)
 BUILT_IN = "built in"
 
 
@@ -107,7 +111,7 @@ def chandlery(prerelease: bool | None = None) -> tuple[dict[str, Release], str, 
 def here() -> dict[str, dict[str, tuple[str, str]]]:
     """Every package installed on this machine, by kind, each with its version and its own sentence.
 
-    Four readers because a kind is a manifest: the three directory kinds are told apart by the file each
+    Five readers because a kind is a manifest: the four directory kinds are told apart by the file each
     carries, and a quickstart is a document in a directory of its own rather than a package directory at all.
     """
     place = directory()
@@ -123,6 +127,8 @@ def here() -> dict[str, dict[str, tuple[str, str]]]:
                                                               or manifest.get("name", "")))
     for name, manifest in targets_here(place):
         said[TARGET][name] = (version_of(files, name), str(manifest.get("label", "")))
+    for name, manifest in forges_here(place):
+        said[FORGE][name] = (version_of(files, name), str(manifest.get("label", "")))
     carried = quickstart.carried()
     for name in quickstart.names():
         said[QUICKSTART][name] = (BUILT_IN if name in carried else "", suits(name))
@@ -199,6 +205,8 @@ def put(kind: str, name: str, accept: bool) -> list[str]:
         said = put_extension([name], place, accept)
     elif kind == TARGET:
         said = put_target([name], place, accept)
+    elif kind == FORGE:
+        said = put_forge([name], place, accept)
     elif kind == QUICKSTART:
         # A quickstart is answers and installs no code, so it changes nothing the catalogue holds.
         return put_quickstart([name], quickstart.directory(), accept)

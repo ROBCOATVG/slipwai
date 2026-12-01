@@ -24,8 +24,8 @@ import subprocess
 from .catalog import CATALOG, TARGETS
 from .errors import GenerationError
 from .forge_directory import ForgePackage, import_package
-from .forge_protocol import TOOLS as FORGE_TOOLS
 from .forge_offer import offer
+from .forge_protocol import TOOLS as FORGE_TOOLS
 from .language_directory import Refused
 from .loaded_forges import choose, installed
 from .loaded_targets import answer, setup_for

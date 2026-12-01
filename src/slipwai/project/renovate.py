@@ -69,7 +69,8 @@ def family_rules(apps: list[App]) -> list[RenovateRules]:
     return [registry().family_answer(name, RENOVATE_RULES) for name in registry().families if name in present]
 
 
-def toolchain_managers(node: bool, toolchains: list[dict[str, Any]]) -> list[dict]:
+def toolchain_managers(node: bool, toolchains: list[dict[str, Any]],
+                       workflows: str = ".github/workflows") -> list[dict]:
     """The custom managers that read a toolchain version out of a workflow's action inputs.
 
     `actions/setup-node` and `actions/setup-python` take the version as an input value, and the
@@ -152,7 +153,7 @@ def renovate_config(apps: list[App], workflows: str = ".github/workflows") -> st
         # that has none.
         "osvVulnerabilityAlerts": True,
     }
-    if custom := toolchain_managers(node, toolchains):
+    if custom := toolchain_managers(node, toolchains, workflows):
         config["customManagers"] = custom
     groups = [*FIRST_GROUPS, *(r.group for r in rules if r.group is not None), *LAST_GROUPS]
     config["packageRules"] = package_rules(managers, node, toolchains, groups)

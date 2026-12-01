@@ -1,6 +1,6 @@
 """Cast off on a remote whose forge is an installed package: the repository made by that forge, then pushed.
 
-moustache-rating-app was given `https://git.treyco.dev/luke.gee/mo`, a Gitea, on the board. The keel could
+moustache-rating-app was given a remote on a self-hosted Gitea, on the board. The keel could
 create a repository on GitHub and nowhere else, nothing was ever pushed, and the fleet cast off onto a
 remote that did not exist. Here the same case is run against a stand-in Gitea with the gitea forge
 installed: the forge is found by its probe, asked through its own `forge.py`, and `gh` is never run.

@@ -180,6 +180,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "forge_install", "cli_forge", "forge_templates",
               # A host no installed forge claims: the forge in the index that answers there, named.
               "forge_offer",
+              # A person choosing the forge for a project that exists, recorded and committed (26.1e).
+              "forge_use",
               "package_new", "package_templates", "language_templates", "target_templates", "package_release",
               "package_version", "package_sources", "cli_extension", "cli_package",
               "trust", "cli_trust", "channel", "channel_new", "channel_page", "cli_channel",

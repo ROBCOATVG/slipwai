@@ -235,3 +235,73 @@ def main() -> int:
 if __name__ == "__main__":
     sys.exit(main())
 '''
+
+#: A new target's `scripts/bootstrap.py`: the forge asked through the project's own `scripts/forge.py`
+#: (`docs/forge-plan.md`, section 3) rather than by name, so a target is written once for every forge.
+BOOTSTRAP_SCRIPT = '''#!/usr/bin/env python3
+"""Create what has to exist before a project is deployed to {name}, and point its forge at it.
+
+This runs inside a generated project, which has no slipwai to import — the standard library only, like
+every other script under `scripts/`.
+
+The forge is never named here. `scripts/forge.py`, which the project was given by its forge package, is
+asked: `describe` for which forge and whether a pipeline there can become a cloud identity (`identity`),
+`ensure-repo --private` for the repository, `set-variable` for what the pipeline reads. A verb a forge does
+not do exits 3, which is read as "not here"; with no `scripts/forge.py` at all, the variables are printed
+for a person to set by hand.
+
+TODO: create the account's standing resources. Every failure path names the command that fixes it.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+FORGE = Path("scripts/forge.py")
+
+
+def forge(*words: str) -> tuple[int, str]:
+    """(exit code, stdout) of the project's forge script; (3, "") where the project has none."""
+    if not FORGE.is_file():
+        return 3, ""
+    done = subprocess.run([sys.executable, str(FORGE), *words], capture_output=True, text=True, check=False)
+    if done.returncode not in (0, 3):
+        said = done.stderr.strip().splitlines() or ["scripts/forge.py failed"]
+        print(f"[{name}] {{said[-1]}}", file=sys.stderr)
+    return done.returncode, done.stdout
+
+
+def main() -> int:
+    code, said = forge("describe")
+    described = json.loads(said) if code == 0 and said.strip() else {{}}
+    identity = described.get("identity", "stored")
+    print(f"[{name}] forge: {{described.get('forge', 'none chosen')}}, identity {{identity}}")
+    code, _ = forge("ensure-repo", "--private")
+    if code not in (0, 3):
+        return 1
+    # TODO: create the account's standing resources, then hand the pipeline what it reads.
+    variables = {{"DEPLOY_WITH": "oidc" if identity == "oidc" else "access-key"}}
+    for variable, value in variables.items():
+        code, _ = forge("set-variable", variable, value)
+        if code == 3:
+            print(f"[{name}] set {{variable}}={{value}} on the forge by hand: it takes no variables from here")
+        elif code != 0:
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+'''
+
+
+def target_scripts(name: str) -> dict[str, str]:
+    """The three scripts a new target ships, by the path each lands at in the package."""
+    return {
+        "scripts/bootstrap.py": BOOTSTRAP_SCRIPT.format(name=name),
+        "scripts/deploy.py": SCRIPT.format(name=name, what="Deploy",
+                                           what_lower="apply the service stack for one environment"),
+        "scripts/setup.py": SETUP_SCRIPT.format(name=name),
+    }

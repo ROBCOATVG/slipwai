@@ -53,6 +53,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+try:  # the forge's own failed-log, and never `gh` off GitHub; without it, gh as before phase 26
+    import forge_ci  # noqa: E402
+except ImportError:  # pragma: no cover - a harbour carrying only some of the toolkit's scripts
+    forge_ci = None  # type: ignore[assignment]
 import logs  # noqa: E402
 import need_check  # noqa: E402 — a text check is read without the quotes round it, as trunk is asked
 import need_owner  # noqa: E402 — where a need's change may land, which the board asks too
@@ -105,6 +109,12 @@ SLICES_OWN = re.compile(f"{need_owner.SLICE_FOLDER.pattern}|{need_owner.CODE.pat
 #: that slice, or None where nothing could say; and the slices that have merged.
 Owners = tuple[dict[str, str] | None, frozenset[str]]
 WORKFLOWS = ".github/workflows/"
+
+
+def workflows() -> tuple[str, ...]:
+    """Where a workflow may change only by its setup steps: `WORKFLOWS`, and the chosen forge's CI paths."""
+    extra = forge_ci.ci_paths(ROOT) if forge_ci is not None else ()
+    return (WORKFLOWS, *(f"{path}/" for path in extra if f"{path}/" != WORKFLOWS))
 #: A `uses:` line, as a workflow's step names an action: its indent and dash, the action, and its ref.
 USES = re.compile(r"^(\s*-?\s*)uses:\s*['\"]?([^@\s'\"]+)@([^\s'\"#]+)")
 #: The attempt in flight in this process, by job. A process that exited is not asked again by pid, which
@@ -233,7 +243,7 @@ def refusal(job: str, onto: str, branch: str, reverting: list[str], reads: str =
     if not paths:
         return "the mender ended without committing anything on its branch"
     for path in paths:
-        if path.startswith(WORKFLOWS) and job == TRUNK:
+        if path.startswith(workflows()) and job == TRUNK:
             why = workflow_refusal(git("diff", "-U0", f"{onto}...{branch}", "--", path).stdout, path)
             if why:
                 return why
@@ -323,12 +333,23 @@ def command(job: str, worktree: Path, branch: str, told: dict) -> tuple[list[str
 
 
 def failed_log(url: str, worktree: Path) -> str:
-    """The failed run's log where the forge is GitHub's and `gh` can say it, written beside the worktree."""
-    run = re.search(r"/runs/(\d+)", url or "")
-    if not run or config().get("ci") not in (None, "gh"):
+    """The failed run's log, written beside the worktree: asked of the project's own forge (`forge.py
+    failed-log`) where one is chosen, else of `gh` where the forge is GitHub's — never of `gh` for a remote on
+    another host, where it could only fail or, worse, answer about a different repository."""
+    named = config().get("ci")
+    if named not in (None, "gh") or not url:
         return ""
-    done = subprocess.run(["gh", "run", "view", run.group(1), "--log-failed"], cwd=ROOT, capture_output=True,
-                          text=True, check=False)
+    asks = named is None and forge_ci is not None
+    if asks and forge_ci.script(ROOT) is not None:
+        argv = forge_ci.argv("failed-log", "--url", url)
+    elif asks and forge_ci.unforged(ROOT):
+        return ""
+    else:
+        run = re.search(r"/runs/(\d+)", url)
+        if not run:
+            return ""
+        argv = ["gh", "run", "view", run.group(1), "--log-failed"]
+    done = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, check=False)
     if done.returncode != 0 or not done.stdout.strip():
         return ""
     where = worktree.parent / f"{worktree.name}.log"

@@ -38,10 +38,13 @@ WHY = "# why: "
 
 
 def runs(path: Path) -> bool:
-    """Whether a file in a generated project is one macOS or Linux runs, by where it sits."""
+    """Whether a file in a generated project is one macOS or Linux runs, by where it sits.
+
+    `.github/` too since phase 26 (26.4a): the CI files are written under the forge's `ci.directory`, and a
+    project on GitHub, on a Gitea or on no forge at all has to get the workflows it got before, byte for byte."""
     parts = path.parts
     return (path.name in ("Makefile", "init") or path.suffix in (".sh", ".mk")
-            or "scripts" in parts[:-1] or parts[0] in (".githooks", ".claude"))
+            or "scripts" in parts[:-1] or parts[0] in (".githooks", ".claude", ".github"))
 
 
 def generated(profile: str, keeps: str, serves: str, into: Path) -> Path:

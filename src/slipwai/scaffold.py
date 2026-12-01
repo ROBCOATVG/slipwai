@@ -17,6 +17,7 @@ from .assets import ADOPTION_ROOT, contained
 from .catalog import CATALOG
 from .deployment_shapes import row, selected
 from .layout import AT_ROOT, Layout
+from .loaded_forges import ci_directory
 from .loaded_targets import answer
 from .origin import Adoption
 from .project.adopted import adopted_files, adoption_page
@@ -63,6 +64,9 @@ from .target_protocol import DEPLOYMENT_SHAPES
 from .targets import managed
 from .toolkit import executable_paths, extension_files, own_paths, toolkit_files_from_assets
 
+# Where the CI files are written: the forge's `ci.directory`. A project is generated before any remote is
+# given, so no forge is chosen yet and this is `.github/workflows`, which GitHub and Gitea both read.
+WORKFLOWS = ci_directory()
 # `git commit` flags that keep it from starting a detached maintenance process — see `commit_all`.
 NO_MAINTENANCE = ("-c", "maintenance.auto=false", "-c", "gc.auto=0")
 # Who a commit the keel makes is by: the keel, so a project's history says which commits were its own —
@@ -124,13 +128,13 @@ def project_files(
         "harbour.json": harbour_config(),
         **domain_files(),
         ".specify/cruise.json": cruise_config(),
-        ".github/workflows/verify.yml": workflow(apps, layout, event),
+        f"{WORKFLOWS}/verify.yml": workflow(apps, layout, event),
         "docs/architecture.md": architecture(profile, apps),
         f"{PACKAGES}/.gitkeep": "",
         "skills/run-the-app/SKILL.md": run_skill(project_name, apps, layout),
     }
     if event:
-        generated[".github/workflows/event-model.yml"] = event_model_workflow(layout.make)
+        generated[f"{WORKFLOWS}/event-model.yml"] = event_model_workflow(layout.make)
     if adoption is not None:
         generated["docs/adoption.md"] = adoption_page(project_name, apps, adoption, layout)
         generated["docs/convergence.md"] = convergence_page(
@@ -160,10 +164,10 @@ def project_files(
             for app in services_of(apps)
             for axis in ("auth", "users")
         )
-        generated[".github/workflows/deploy.yml"] = deploy_workflow(apps, target, auth0, shape or "liner")
+        generated[f"{WORKFLOWS}/deploy.yml"] = deploy_workflow(apps, target, auth0, shape or "liner")
         if shape != "skiff":
-            generated[".github/workflows/production.yml"] = promotion_workflow(bool(web_apps(apps)), target, auth0)
-        generated[".github/workflows/rollback.yml"] = rollback_workflow(target, auth0, shape or "liner")
+            generated[f"{WORKFLOWS}/production.yml"] = promotion_workflow(bool(web_apps(apps)), target, auth0)
+        generated[f"{WORKFLOWS}/rollback.yml"] = rollback_workflow(target, auth0, shape or "liner")
     generated.update(pin_files(apps))
     generated[".gitattributes"] = GITATTRIBUTES
     generated.update(repository_files(project_name, profile, apps, target))

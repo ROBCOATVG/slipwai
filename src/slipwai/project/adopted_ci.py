@@ -11,6 +11,7 @@ when a forge does, while the pages there change when the method's words do.
 from __future__ import annotations
 
 from ..layout import Layout
+from ..loaded_forges import ci_of, installed
 from ..services import App, wrapped_of
 
 # What CI installs for a wrapped application's toolchain, by `toolchain.kind`; `{version}` is the pin the tree
@@ -40,7 +41,14 @@ GITLAB_IMAGES = {"node": "node:{version}", "python": "python:{version}", "go": "
 
 def gate_path(forge: str, layout: Layout) -> str | None:
     """Where the gate's CI configuration goes for a forge: an Actions workflow for GitHub and Gitea, an includable
-    job under the delivery directory for GitLab, nothing the keel can write for anything else."""
+    job under the delivery directory for GitLab, nothing the keel can write for anything else.
+
+    An installed forge of that name is asked first (26.4c): where its `ci` is the Actions dialect, the gate
+    goes under its `ci.directory`. With none installed, this table answers as it always has."""
+    if any(package.name == forge for package in installed()):
+        declared = ci_of(forge)
+        if declared["dialect"] == "actions":
+            return f"{declared['directory']}/verify-delivery.yml"
     if forge in ("github", "gitea"):
         return ACTIONS_GATE
     if forge == "gitlab":

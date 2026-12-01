@@ -194,7 +194,7 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        "forge_shape", "forge_protocol", "forge_templates", "forge_directory", "forge_install", "cli_forge",
        "conformance.forge", "conformance.forge_probe", "conformance.forge_contract",
        # 26.1d: the forge chosen from origin and asked through its own script; the offer for a host none claims.
-       "loaded_forges", "forge_offer",
+       "loaded_forges", "forge_offer", "forge_use",
        # The board's child gets a terminal's environment; the experiment's board was a terminal.
        "shell_environment",
        # `./init` run where the project was just made, in the terminal and in the background for the board.

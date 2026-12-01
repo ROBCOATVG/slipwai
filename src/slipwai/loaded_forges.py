@@ -126,6 +126,24 @@ def installed() -> list[ForgePackage]:
     return read(directory(), CORE["schemaVersion"], installed=True)[0]
 
 
+#: The CI every project has been generated with, and what a project with no forge chosen keeps: Actions
+#: workflows under `.github/workflows`. GitHub's and Gitea's packages both declare exactly this.
+ACTIONS: dict[str, Any] = {"dialect": "actions", "directory": ".github/workflows", "also": []}
+
+
+def ci_of(name: str | None) -> dict[str, Any]:
+    """The `ci` block of the installed forge called `name`, or `ACTIONS` where none is named or installed."""
+    for package in installed() if name else ():
+        if package.name == name and isinstance(package.manifest.get("ci"), dict):
+            return {**ACTIONS, **package.manifest["ci"]}
+    return dict(ACTIONS)
+
+
+def ci_directory(name: str | None = None) -> str:
+    """Where the CI files of a project on this forge are written: the generators' one seam (26.4a)."""
+    return str(ci_of(name)["directory"])
+
+
 def recorded(root: Path) -> str | None:
     """The forge `project.json` names, or None where it names none or cannot be read."""
     try:
@@ -174,41 +192,47 @@ def forge_of(root: Path) -> ForgePackage | None:
     return choose(root, done.stdout.strip()).package if done.returncode == 0 else None
 
 
-def record(root: Path, package: ForgePackage) -> list[str]:
+def record(root: Path, package: ForgePackage | None, replace: bool = False) -> list[str]:
     """`"forge"` in `project.json`, beside `target`, and the package's scripts copied into the project: the
-    paths written, relative to `root`. Nothing where `project.json` cannot be read or already names a forge —
-    a forge a person or an adoption recorded is never overwritten. Raises `Refused` where the package's
-    Python will not say which scripts it ships, before anything is written."""
+    paths written, relative to `root`. `None` records `"none"`, a person's word that no forge is chosen.
+    Nothing where `project.json` cannot be read, or already names a forge and this is not a person's
+    `replace` — a forge a person or an adoption recorded is never overwritten by a guess. Raises `Refused`
+    where the package's Python will not say which scripts it ships, before anything is written."""
     path = root / "project.json"
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
         return []
-    if not isinstance(document, dict) or document.get("forge"):
+    if not isinstance(document, dict) or (document.get("forge") and not replace):
         return []
-    declared = import_package(package).answers.get(SCRIPTS)
+    declared = import_package(package).answers.get(SCRIPTS) if package is not None else {}
     shipped: dict[str, str] = dict(declared) if isinstance(declared, dict) else {}
+    name = package.name if package is not None else NO_FORGE
     # After the last of the keys `metadata` and `release_state` write beside `target`, so a migration's
     # replay, which writes none of this, merges around it rather than into the same line.
     beside = next((key for key in ("state", "shape", "target") if key in document), None)
     ordered: dict = {}
     for key, value in document.items():
+        if key == "forge":
+            continue
         ordered[key] = value
         if key == beside:
-            ordered["forge"] = package.name
-    ordered.setdefault("forge", package.name)
+            ordered["forge"] = name
+    ordered.setdefault("forge", name)
     path.write_text(json.dumps(ordered, indent=2) + "\n", encoding="utf-8")
+    source = package.root if package is not None else root
     for there, here in sorted(shipped.items()):
         (root / there).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(package.root / here, root / there)
+        shutil.copyfile(source / here, root / there)
     return ["project.json", *sorted(shipped)]
 
 
-def committed(root: Path, paths: list[str], name: str, env: dict[str, str]) -> str:
+def committed(root: Path, paths: list[str], name: str, env: dict[str, str],
+              why: str = "Chosen from origin's host when the remote was given") -> str:
     """The recorded forge committed on its own, so the push that follows carries it; `""`, or why not."""
     git = shutil.which("git", path=env.get("PATH")) or "git"
     message = (f"The forge is {name}: project.json records it, and {SCRIPT} is how the project asks it\n\n"
-               "Chosen from origin's host when the remote was given (docs/forge-plan.md, section 3).")
+               f"{why} (docs/forge-plan.md, section 3).")
     for argv in (["add", "--", *paths], ["commit", "--quiet", "-m", message, "--", *paths]):
         done = subprocess.run([git, *argv], cwd=root, env=env, capture_output=True, text=True, check=False)
         if done.returncode:

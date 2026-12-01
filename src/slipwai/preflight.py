@@ -23,6 +23,9 @@ import subprocess
 
 from .catalog import CATALOG
 from .errors import GenerationError
+from .forge_directory import ForgePackage, import_package
+from .forge_protocol import TOOLS as FORGE_TOOLS
+from .language_directory import Refused
 from .loaded_targets import answer, setup_for
 from .target_protocol import REGION, TOOLS
 from .targets import managed
@@ -43,13 +46,36 @@ def answers(probe: tuple[str, ...]) -> bool:
     return bool(result.stdout.strip())
 
 
-def missing_for(target: str) -> list[tuple[str, str, str]]:
+def forge_needs(forge: ForgePackage) -> list[tuple[str, str, str]]:
+    """What the chosen forge needs on this machine and this machine lacks: its `tools`, and its credential —
+    a token variable that is not set, or a sign-in tool that is not on the PATH. Read from the forge's
+    package, never from a table here, so a Gitea project is asked for GITEA_TOKEN and never for `gh`."""
+    try:
+        tools = tuple(import_package(forge).answers.get(FORGE_TOOLS) or ())
+    except Refused as refused:
+        return [(f"the {forge.name} forge", str(refused), f"slipwai forge install {forge.name}")]
+    found = [(tool, why, where) for tool, why, where in tools if shutil.which(tool) is None]
+    credential = forge.manifest.get("credential") or {}
+    if credential.get("kind") == "token" and not os.environ.get(str(credential.get("env"))):
+        found.append((str(credential.get("env")), f"the token the {forge.name} forge is asked with",
+                      str(credential.get("where"))))
+    elif credential.get("kind") == "cli" and shutil.which(str(credential.get("tool"))) is None and not any(
+            row[0] == credential.get("tool") for row in found):
+        found.append((str(credential.get("tool")), f"how the {forge.name} forge is signed in to",
+                      f"then `{credential.get('sign_in')}`"))
+    return found
+
+
+def missing_for(target: str, forge: ForgePackage | None = None) -> list[tuple[str, str, str]]:
     """Every requirement this machine does not meet for the target, as (what, why, where).
 
     Nothing at all for a target that provisions nothing: `none` goes nowhere and `existing` goes somewhere
     the keel does not own, so neither has a CLI to sign in with, a region to be told, or a pipeline to
     configure on the forge. Asked before the target is known to be managed, this would refuse a local-only
     project for want of a tool nothing was ever going to run.
+
+    `forge` is the one chosen for the project's remote, where one is (`loaded_forges.choose`): its tools and
+    credential replace the `gh or GITEA_TOKEN` row. With none, that row is asked as it always was.
     """
     if not managed(CATALOG, target):
         return []
@@ -60,7 +86,9 @@ def missing_for(target: str) -> list[tuple[str, str, str]]:
         variable, probe, requirement = region
         if not os.environ.get(variable) and not answers(probe):
             found.append(requirement)
-    if shutil.which("gh") is None and not os.environ.get("GITEA_TOKEN"):
+    if forge is not None:
+        found += forge_needs(forge)
+    elif shutil.which("gh") is None and not os.environ.get("GITEA_TOKEN"):
         found.append(FORGE)
     return found
 

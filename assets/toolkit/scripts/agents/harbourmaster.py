@@ -106,6 +106,10 @@ except ImportError:  # pragma: no cover - a toolkit older than the harbourmaster
 import claims  # noqa: E402
 import conflicts  # noqa: E402 — a conflict is settled where the rebase stopped, where it can be
 import evidence  # noqa: E402 — the captain's rule for when a seed is still evidence, read here too
+try:  # which forge trunk's CI is read on — its forge.py, gh, or neither; without it, gh as before phase 26
+    import forge_ci  # noqa: E402
+except ImportError:  # pragma: no cover - a harbour carrying only some of the toolkit's scripts
+    forge_ci = None  # type: ignore[assignment]
 import inbox  # noqa: E402
 import lockfiles  # noqa: E402 — a lock two slices both wrote is written again, not resolved by hand
 import logs  # noqa: E402
@@ -360,6 +364,21 @@ UNREAD_WITHOUT_REMOTE = ("Give the repository a remote its CI runs on, or say `\
 UNREAD_WITH_REMOTE = ("The repository `origin` names may not exist on the forge yet, or `gh` is not signed in "
                       "to it: create it, empty, or run `gh auth login`; or say `\"ci\": \"off\"` in "
                       "harbour.json if this project has no CI")
+#: The same, where the project's own forge is asked through `scripts/forge.py`: its line names the credential.
+UNREAD_THROUGH_FORGE = ("The repository `origin` names may not exist on the forge yet, or the forge's credential "
+                        "is missing or refused, as the forge's own line above says; or say `\"ci\": \"off\"` "
+                        "in harbour.json if this project has no CI")
+
+
+def unread_way() -> str:
+    """The way past a forge that could not be asked: never `gh auth login` for a remote `gh` is not run on."""
+    if not has_origin():
+        return UNREAD_WITHOUT_REMOTE
+    if forge_ci is not None and forge_ci.script(ROOT) is not None and config().get("ci") is None:
+        return UNREAD_THROUGH_FORGE
+    if forge_ci is not None and forge_ci.unforged(ROOT) and config().get("ci") is None:
+        return ""  # the reason already is `forge_ci.no_forge`, which names the install
+    return UNREAD_WITH_REMOTE
 
 
 def has_origin() -> bool:
@@ -1167,6 +1186,14 @@ def ci_command(trunk_name: str) -> tuple[list[str], str]:
     if isinstance(named, list) and named:
         return [str(word).replace("{trunk}", trunk_name).replace("{limit}", str(RUNS_READ))
                 for word in named], ""
+    # Phase 26: the forge `project.json` names is asked through the project's own `scripts/forge.py`, and a
+    # remote on a host that is not GitHub, with no forge chosen, is never asked with `gh`. `"ci": "gh"`
+    # keeps `gh` whatever `project.json` says, for a person who wants it.
+    if named != "gh" and forge_ci is not None:
+        if forge_ci.script(ROOT) is not None:
+            return forge_ci.argv("ci-runs", "--branch", trunk_name, "--limit", str(RUNS_READ)), ""
+        if host := forge_ci.unforged(ROOT):
+            return [], forge_ci.no_forge(host)
     if not shutil.which("gh"):
         return [], "`gh` is not on PATH, so trunk's CI cannot be read here; `harbour.json`'s `ci` takes a " \
                    "command for another forge, and `ci: off` says not to ask"
@@ -1461,7 +1488,7 @@ def answer(entry: logs.Entry, trunk_state: str = "unverified", trunk_why: str = 
         # park clears on the first pass the forge can be read and trunk is not red.
         return [logs.entry("refused", harbour=True, fairway=fairway, request=request,
                            why=f"trunk's CI cannot be read here, so nothing merges blind: {trunk_why}. "
-                               f"{UNREAD_WITH_REMOTE if has_origin() else UNREAD_WITHOUT_REMOTE}",
+                               f"{unread_way()}",
                            resolve=False, waiting=GREEN_TRUNK, **spent)]
     slice_id = slice_asked(entry)
     if not slice_id:

@@ -90,8 +90,11 @@ jobs:
           # not ask about a publisher, so passing it there is an argument error rather than a no-op — and
           # the `||` then sent a language to the extension installer, which refused it for a second reason.
           # Found 2026-10-08, in a workflow that has never run.
+          # A forge (github, gitea) is neither: each installer refuses another kind by name, so the chain
+          # ends at the one that takes it.
           slipwai install "${{ matrix.package }}" \
-            || slipwai extension install "${{ matrix.package }}" --accept-publisher
+            || slipwai extension install "${{ matrix.package }}" --accept-publisher \
+            || slipwai forge install "${{ matrix.package }}" --accept-publisher
 
       - name: Conformance
         run: |
@@ -103,6 +106,8 @@ jobs:
             python -m slipwai.conformance --extension "$directory/${{ matrix.package }}"
           elif [ -f "$directory/${{ matrix.package }}/target.json" ]; then
             python -m slipwai.conformance --target "$directory/${{ matrix.package }}"
+          elif [ -f "$directory/${{ matrix.package }}/forge.json" ]; then
+            python -m slipwai.conformance --forge "$directory/${{ matrix.package }}"
           else
             python -m slipwai.conformance "$directory" "${{ matrix.package }}"
           fi

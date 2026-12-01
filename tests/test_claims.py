@@ -290,6 +290,28 @@ class NoForgeTest(unittest.TestCase):
         self.assertEqual(second.holder.machine, ONE)
 
 
+class MissingForgeTest(unittest.TestCase):
+    """An `origin` that names a repository the forge has not got. moustache-rating-app's captains said "a
+    forge that cannot be reached" for an hour about one that answered "Repository not found" every time."""
+
+    def setUp(self) -> None:
+        self.scratch = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.scratch.cleanup)
+        self.root = Path(self.scratch.name) / "here"
+        self.root.mkdir()
+        git("init", "--quiet", "--initial-branch=main", where=self.root)
+        (self.root / "project.json").write_text("{}", encoding="utf-8")
+        git("add", "-A", where=self.root)
+        git("commit", "--quiet", "-m", "the skeleton", where=self.root)
+        git("remote", "add", "origin", str(Path(self.scratch.name) / "never-made.git"), where=self.root)
+
+    def test_the_refusal_says_origin_does_not_exist_and_not_that_it_cannot_be_reached(self) -> None:
+        taken = claims.take(self.root, "ordering", ONE)
+        self.assertFalse(taken.ours)
+        self.assertIn("origin does not exist on the forge", taken.why)
+        self.assertNotIn("cannot be reached", taken.why)
+
+
 class NoRepositoryTest(unittest.TestCase):
     """A directory that is not a git repository at all. Nothing can hold a fairway there and that has to be
     said rather than crashed on or quietly treated as free."""

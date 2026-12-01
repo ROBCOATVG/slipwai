@@ -26,7 +26,7 @@ from slipwai.conformance.forge import CHECKS, check
 TOY = checkout_packages.PACKAGES / "toy-forge"
 #: A forge spoken to through a command-line tool rather than HTTP, as a GitHub forge speaks through `gh`:
 #: the contract run with the tool stubbed on `PATH`.
-THROUGH_A_TOOL = '''import json, subprocess, sys
+THROUGH_A_TOOL = '''import json, shutil, subprocess, sys
 NOT_HERE = ("failed-log", "set-variable", "set-secret", "ensure-environment", "dispatch", "oidc-subject")
 argv = sys.argv[1:]
 if argv[:1] and argv[0] in NOT_HERE:
@@ -36,7 +36,8 @@ if argv[:1] == ["describe"]:
                       "repository": "slipwai/conformance", "identity": "stored",
                       "ci": {"dialect": "actions", "directory": ".github/workflows"}, "capabilities": []}))
 elif argv[:1] == ["ci-runs"]:
-    print(subprocess.run(["toyctl", "runs", "--json"], capture_output=True, text=True, check=True).stdout)
+    tool = shutil.which("toyctl") or "toyctl"  # by PATHEXT: on Windows the tool is `toyctl.cmd`, or `gh.exe`
+    print(subprocess.run([tool, "runs", "--json"], capture_output=True, text=True, check=True).stdout)
 else:
     raise SystemExit(2)
 '''

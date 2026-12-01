@@ -49,6 +49,7 @@ from slipwai.index_schema import QUICKSTART
 from slipwai.package_new import core_range
 from slipwai.package_release import kind_of
 from slipwai.quickstart import Quickstart
+from slipwai.versions import satisfies
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "docs/reference"
@@ -157,13 +158,19 @@ class DocumentTest(unittest.TestCase):
                     self.assertIn(">=", each.version, f"{each.name} is named by `{each.version}`, not a range")
                     self.assertNotIn("==", each.version)
 
-    def test_each_names_the_keel_range_this_keel_would_write(self) -> None:
+    def test_each_names_a_keel_range_this_keel_is_inside(self) -> None:
         """`core` is what says a document is for this keel at all. One left behind at an older major is a
-        quickstart that will be fetched out of a channel and refused by the reader that fetched it."""
-        expected = core_range(CORE["schemaVersion"])
+        quickstart that will be fetched out of a channel and refused by the reader that fetched it.
+
+        Inside, and ending at this major, rather than equal to what `package new` would write today: a MINOR
+        adds only what an existing document can ignore, so 9.1 (the forge kind) left every quickstart written
+        for 9.0 as good as it was, and rewriting them would only turn a 9.0 keel away from them."""
+        schema = CORE["schemaVersion"]
+        ends = core_range(schema).split(",")[1]
         for root, one in loaded():
             with self.subTest(quickstart=root.name):
-                self.assertEqual(one.core, expected)
+                self.assertTrue(satisfies(schema, one.core), f"{one.core} does not admit this keel's {schema}")
+                self.assertEqual(one.core.split(",")[1], ends)
 
 
 class AnswersTest(unittest.TestCase):

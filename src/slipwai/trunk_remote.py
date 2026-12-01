@@ -9,28 +9,26 @@ Cast off and Continue the build, once, rather than at the first merge after a da
 """
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import subprocess
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
 from .cli_telegraph import read, write
 from .errors import GenerationError
+from .forge_offer import offer
 from .init_run import Step
+from .loaded_forges import choose, ensure, installed, settle
 from .page_shell import esc
 from .project.harbour import CONFIG
 from .shell_environment import login_environment
 
-#: What Cast off and Continue the build say while the question stands, and what the card says above them.
 #: A remote on GitHub, as `owner/name`, in either spelling git takes: `git@github.com:o/n.git` or `https://...`.
+#: Read only where no installed forge claims github.com: the path every GitHub project has always taken.
 GITHUB = re.compile(r"github\.com[:/](?P<repository>[^/\s]+/[^/\s]+?)(?:\.git)?/?$")
-#: Any other forge over https, which is asked whether it is a Gitea: `https://host/owner/name(.git)`. An ssh
-#: remote is not asked — its host is often not the one the API answers on (`git-ssh.` beside `git.`).
-HTTPS = re.compile(r"^(?P<scheme>https?)://(?P<host>[^/\s]+)/(?P<repository>[^/\s]+/[^/\s]+?)(?:\.git)?/?$")
+
+#: What Cast off and Continue the build say while the question stands, and what the card says above them.
 
 ASK = ("This repository has no remote, so the harbourmaster can read no CI before a merge and would refuse "
        "every one the fleet asks for. Add the remote trunk's CI runs on, or say this project has no CI.")
@@ -59,9 +57,10 @@ def unasked(root: Path) -> bool:
 def add_remote(root: Path, url: str, now: bool = True) -> str:
     """`origin`, set to the URL a person gave; what to do next, or a refusal saying why not.
 
-    Then published — created on GitHub where it is missing, and main pushed — so the forge has a trunk whose
-    CI the harbourmaster can read before the first merge. Not `now` when the project is still being made:
-    `publishing` does it once `./init`'s work is committed."""
+    The forge it is on is chosen and recorded (`loaded_forges.settle`), then the remote is published —
+    created on that forge where it is missing, and main pushed — so the forge has a trunk whose CI the
+    harbourmaster can read before the first merge. Not `now` when the project is still being made: `./init`'s
+    commit carries the record, and `publishing` publishes once that commit is made."""
     url = url.strip()
     if not url:
         raise ValueError("a remote is a URL: git@github.com:you/name.git, or https://github.com/you/name.git")
@@ -72,19 +71,23 @@ def add_remote(root: Path, url: str, now: bool = True) -> str:
     if done.returncode != 0:
         said = (done.stderr or done.stdout).strip().splitlines()
         raise ValueError(f"git would not add it: {said[-1] if said else 'it gave no reason'}")
-    lines: list[str] = []
+    lines = [line for line in (settle(root, url, commit=now),) if line]
     if now:
         publish(root, lines.append)
     return " ".join([f"origin is {url}.", *lines])
 
 
 def publish(root: Path, say: Callable[[str], None]) -> None:
-    """`main` pushed to `origin`, the repository created first where it is not there — on GitHub with `gh`, on a
-    Gitea with `GITEA_TOKEN` (`ensure_gitea`): what the cloud
-    targets' `bootstrap.py push` has always done at the end of `./init`, for a target that deploys nothing.
+    """`main` pushed to `origin`, the repository created first where it is not there: what the cloud targets'
+    `bootstrap.py push` has always done at the end of `./init`, for a target that deploys nothing.
 
-    game-club-manager-new was given a remote on the board and nothing ever created it: a remote that does not
-    exist is one the harbourmaster cannot read trunk's CI on, so its first merge would have been refused.
+    Created by the forge the remote is on (`loaded_forges.choose`), through that forge's own `forge.py`;
+    by `gh` only for github.com with no forge installed that claims it, which is the path every GitHub
+    project took before forges were packages and still takes. A host no installed forge handles gets no
+    guess: nothing is created, the push is tried in case the repository is there, and where it is not the
+    sentence names a forge to install. moustache-rating-app was given a Gitea remote, only GitHub was ever
+    created on, and its fleet cast off onto a remote that did not exist.
+
     Private, as the cloud targets make it. Anything that goes wrong is said, never raised — the project is
     made either way, and pushing is one command a person can run afterwards."""
     url = remote_url(root)
@@ -95,72 +98,34 @@ def publish(root: Path, say: Callable[[str], None]) -> None:
     def run(*argv: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(list(argv), cwd=root, env=env, capture_output=True, text=True, check=False)
 
-    found = GITHUB.search(url)
-    if found and shutil.which("gh", path=env.get("PATH")) and run("gh", "repo", "view", found["repository"]).returncode:
-        made = run("gh", "repo", "create", found["repository"], "--private")
+    choice = choose(root, url)
+    found = GITHUB.search(url) if choice.today else None
+    if choice.package is not None:
+        if not ensure(root, choice.package, choice.where, env, say):
+            return
+    elif found and (gh := shutil.which("gh", path=env.get("PATH"))) and run(gh, "repo", "view",
+                                                                            found["repository"]).returncode:
+        made = run(gh, "repo", "create", found["repository"], "--private")
         if made.returncode:
             say(f"{found['repository']} is not on GitHub and could not be created ({last_line(made)}). Create it, "
                 "empty, then `git push -u origin main`; until then the fleet's first merge is refused.")
             return
         say(f"Created {found['repository']} on GitHub, private.")
-    elif not found and (other := HTTPS.match(url)) and not ensure_gitea(other, env.get("GITEA_TOKEN", ""), say):
-        return
     pushed = run("git", "push", "-u", "origin", "HEAD")
     if pushed.returncode:
-        # On a forge nothing here could create it on — no token, or not a Gitea — say how it gets made:
         # moustache-rating-app's fleet cast off onto a remote that did not exist and read it as a forge it
-        # could not reach.
-        if not found and HTTPS.match(url) and not env.get("GITEA_TOKEN"):
-            first = "Create the repository, empty — or set GITEA_TOKEN where the board runs, so it can — then"
-        else:
-            first = "Once the repository exists and you can push to it, run"
+        # could not reach: where nothing here could create it, say which forge could.
+        first = "Once the repository exists and you can push to it, run"
+        if choice.refusal:
+            named = {package.name for package in installed()}
+            offered = offer(choice.where, named) if choice.where.host else ""
+            first = " ".join(part for part in (
+                f"{choice.refusal}, so nothing here could create the repository.",
+                offered, "Or create it, empty, and run") if part)
         say(f"main was not pushed to {url} ({last_line(pushed)}). {first} `git push -u origin main`; until then "
             "the fleet cannot claim work or merge it.")
         return
     say(f"Pushed main to {url}. Each merge the fleet makes is pushed there, and trunk's CI is read there.")
-
-
-def gitea(api: str, token: str, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
-    """One call on a Gitea's API: its status and its JSON, `0` where the forge could not be reached."""
-    data = json.dumps(body).encode() if body is not None else None
-    request = urllib.request.Request(f"{api}{path}", data=data, method=method,
-                                     headers={"Authorization": f"token {token}", "Content-Type": "application/json",
-                                              "User-Agent": "slipwai"})
-    try:
-        with urllib.request.urlopen(request, timeout=20) as answer:
-            return answer.status, json.loads(answer.read() or b"{}")
-    except urllib.error.HTTPError as error:
-        with error:
-            return error.code, {}
-    except (urllib.error.URLError, OSError, ValueError):
-        return 0, {}
-
-
-def ensure_gitea(found: re.Match[str], token: str, say: Callable[[str], None]) -> bool:
-    """A remote on a forge that is not GitHub, created on it where it is a Gitea and the repository is not
-    there — private, as the cloud targets' `bootstrap.py push` makes it, and by the same calls. False only
-    where it was found missing and could not be made, which is said; anything not known to be a Gitea, or no
-    `GITEA_TOKEN`, is left to the push, which says what the forge answers."""
-    if not token:
-        return True
-    api, repository = f"{found['scheme']}://{found['host']}/api/v1", found["repository"]
-    if gitea(api, token, "GET", "/version")[0] != 200:
-        return True
-    # Only a 404 means it is not there. Anything else — a token refused, a proxy in the way — is no reason to
-    # try making what may exist; the push says what it is.
-    if gitea(api, token, "GET", f"/repos/{repository}")[0] != 404:
-        return True
-    owner, name = repository.split("/", 1)
-    me = gitea(api, token, "GET", "/user")[1].get("login")
-    made, _ = gitea(api, token, "POST", "/user/repos" if me == owner else f"/orgs/{owner}/repos",
-                    {"name": name, "private": True, "default_branch": "main"})
-    if made >= 300 or made == 0:
-        answered = made or "nothing"
-        say(f"{repository} is not on {found['host']} and could not be created (the forge answered {answered}). "
-            "Create it, empty, then `git push -u origin main`; until then the fleet cannot claim work or merge it.")
-        return False
-    say(f"Created {repository} on {found['host']}, private.")
-    return True
 
 
 def unpublished(root: Path) -> bool:
@@ -215,11 +180,15 @@ def last_line(done: subprocess.CompletedProcess[str]) -> str:
     return said[-1] if said else f"exit {done.returncode}"
 
 
-def given(root: Path, url: str) -> str:
+def given(root: Path, url: str, deployed: str | None = None) -> str:
     """The remote typed when the project was made, added for a target that deploys nothing, or `""`.
 
-    A target that deploys is handed it by `./init`, which pushes there as its last step. Every other target
-    was handed nothing, and its fleet refused every merge for want of the remote the person had typed."""
+    A target that deploys is handed it by `./init` (`deployed`), which pushes there as its last step, and
+    until phase 26.3 its own `bootstrap.py` makes the repository: here only the forge is chosen and recorded,
+    so the project says which it is on. Every other target was handed nothing, and its fleet refused every
+    merge for want of the remote the person had typed."""
+    if deployed and deployed.strip():
+        return settle(root, deployed, commit=False)
     if not url.strip():
         return ""
     try:

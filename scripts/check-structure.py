@@ -99,6 +99,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
                   # asks about rather than with the answers it resolves to.
                   "quickstart",
                   "catalog_options", "loaded", "loaded_targets", "backends", "probes", "ecosystems", "npm_workspace",
+                  # Which forge a remote is on, chosen from the installed ones, and asking it through its script.
+                  "loaded_forges",
                   "examples", "harness", "harness_cli",
                   "images")),
     # One validated answer per axis, which applications a project has, and what they add up to being able
@@ -176,6 +178,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # The other kind of package: its install, its scaffold, and the two verbs over them.
               "extension_install", "extension_removal", "target_install", "cli_target", "cli_install",
               "forge_install", "cli_forge", "forge_templates",
+              # A host no installed forge claims: the forge in the index that answers there, named.
+              "forge_offer",
               "package_new", "package_templates", "language_templates", "target_templates", "package_release",
               "package_version", "package_sources", "cli_extension", "cli_package",
               "trust", "cli_trust", "channel", "channel_new", "channel_page", "cli_channel",

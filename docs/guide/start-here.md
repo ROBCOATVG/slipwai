@@ -57,7 +57,7 @@ Make sure that the command is installed:
 
 ```console
 $ slipwai --version
-slipwai 2.1.1
+slipwai 2.1.2
 ```
 
 ## 2. Get a language

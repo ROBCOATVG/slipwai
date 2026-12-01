@@ -1,4 +1,4 @@
-"""`slipwai forge list|install|remove|check`: where a project's repository lives and its CI runs.
+"""`slipwai forge list|install|remove|check|use`: where a project's repository lives and its CI runs.
 
 The fifth kind's verb, its own word for the reason a target has one: a forge is neither a language nor dev
 tooling, and the person looking for "which forges can this machine speak to" should not have to know that
@@ -20,9 +20,10 @@ from .errors import GenerationError, refuse
 from .forge_directory import MANIFEST, ForgePackage, fault_in, import_package
 from .forge_install import catalogue, install, remove
 from .forge_protocol import PROTOCOL
+from .forge_use import use
 from .language_directory import Refused, directory
 
-VERBS = ("list", "install", "remove", "check")
+VERBS = ("list", "install", "remove", "check", "use")
 
 
 def credential_of(manifest: dict) -> str:
@@ -94,6 +95,7 @@ def forge_main(argv: list[str]) -> None:
                                      description="Where a project's repository lives and its CI runs")
     parser.add_argument("verb", choices=VERBS)
     parser.add_argument("arguments", nargs="*", metavar="<name-or-path>")
+    parser.add_argument("--root", default=".", help="the project `use` records the forge in (default: here)")
     parser.add_argument("--accept-publisher", action="store_true",
                         help="accept this package's publisher without being asked, and remember it")
     parsed = parser.parse_args(argv)
@@ -107,6 +109,11 @@ def forge_main(argv: list[str]) -> None:
                   "only once one is chosen for it")
         elif parsed.verb == "remove":
             for line in remove(parsed.arguments, directory()):
+                print(line)
+        elif parsed.verb == "use":
+            if len(parsed.arguments) != 1:
+                raise GenerationError(f"`{this_command()} forge use <name>` takes one forge, or `none`")
+            for line in use(Path(parsed.root).expanduser().resolve(), parsed.arguments[0]):
                 print(line)
         else:
             if len(parsed.arguments) != 1:

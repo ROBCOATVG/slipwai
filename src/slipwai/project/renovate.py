@@ -34,6 +34,7 @@ where a reader of the project will meet it.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, NamedTuple
 
 from ..registry import RENOVATE_RULES, registry
@@ -43,6 +44,12 @@ from .shared_packages import node_workspace
 # The workflow files whose *inputs* carry a toolchain version. A regex rather than a glob because the
 # directory is literal and the extension is either spelling.
 WORKFLOWS = "/^\\.github/workflows/[^/]+\\.ya?ml$/"
+
+
+def workflows_pattern(directory: str) -> str:
+    """`WORKFLOWS` for the directory a recorded forge keeps its CI in; `WORKFLOWS` itself for `.github/workflows`,
+    which is every project's until a forge that keeps CI elsewhere is recorded for it."""
+    return "/^" + re.escape(directory) + "/[^/]+\\.ya?ml$/"
 
 
 class RenovateRules(NamedTuple):
@@ -62,7 +69,8 @@ def family_rules(apps: list[App]) -> list[RenovateRules]:
     return [registry().family_answer(name, RENOVATE_RULES) for name in registry().families if name in present]
 
 
-def toolchain_managers(node: bool, toolchains: list[dict[str, Any]]) -> list[dict]:
+def toolchain_managers(node: bool, toolchains: list[dict[str, Any]],
+                       workflows: str = ".github/workflows") -> list[dict]:
     """The custom managers that read a toolchain version out of a workflow's action inputs.
 
     `actions/setup-node` and `actions/setup-python` take the version as an input value, and the
@@ -75,7 +83,7 @@ def toolchain_managers(node: bool, toolchains: list[dict[str, Any]]) -> list[dic
         managers.append({
             "customType": "regex",
             "description": "The Node major `actions/setup-node` installs, which no manager reads.",
-            "managerFilePatterns": [WORKFLOWS],
+            "managerFilePatterns": [workflows_pattern(workflows)],
             "matchStrings": ["node-version: '?(?<currentValue>\\d+(?:\\.\\d+)*)'?"],
             "depNameTemplate": "node",
             "datasourceTemplate": "node-version",
@@ -106,7 +114,7 @@ def managers_present(apps: list[App]) -> set[str]:
     return managers
 
 
-def renovate_config(apps: list[App]) -> str:
+def renovate_config(apps: list[App], workflows: str = ".github/workflows") -> str:
     """This project's Renovate configuration, as the JSON the bot reads.
 
     Nothing here is conditional on there being a bot: the file is correct whether or not one is running, and
@@ -145,7 +153,7 @@ def renovate_config(apps: list[App]) -> str:
         # that has none.
         "osvVulnerabilityAlerts": True,
     }
-    if custom := toolchain_managers(node, toolchains):
+    if custom := toolchain_managers(node, toolchains, workflows):
         config["customManagers"] = custom
     groups = [*FIRST_GROUPS, *(r.group for r in rules if r.group is not None), *LAST_GROUPS]
     config["packageRules"] = package_rules(managers, node, toolchains, groups)

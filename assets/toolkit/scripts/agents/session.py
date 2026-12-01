@@ -41,6 +41,11 @@ sys.path.insert(0, str(HERE))
 
 import logs  # noqa: E402
 
+try:  # where the chosen forge's CI lives, guarded beside `.github/workflows`; without it, the list as it was
+    import forge_ci  # noqa: E402
+except ImportError:  # pragma: no cover - a project carrying only some of the toolkit's scripts
+    forge_ci = None  # type: ignore[assignment]
+
 
 def project_root(script: Path) -> Path:
     for candidate in script.parents:
@@ -223,8 +228,15 @@ def extensions(script: Path, point: str, given: dict[str, str], told: dict[str, 
     return REFUSE if run.returncode == REFUSE else 0
 
 
+def control_paths() -> tuple[str, ...]:
+    """`CONTROL_PATHS`, and wherever the chosen forge says its CI lives, where that is somewhere else."""
+    if forge_ci is None:
+        return CONTROL_PATHS
+    return CONTROL_PATHS + tuple(path for path in forge_ci.ci_paths(ROOT) if path not in CONTROL_PATHS)
+
+
 def controls() -> list[Path]:
-    return [ROOT / where for where in CONTROL_PATHS]
+    return [ROOT / where for where in control_paths()]
 
 
 def controlled(target: str, cwd: str | None = None) -> str | None:
@@ -351,7 +363,7 @@ def before_command(command: str = "") -> int:
         agent, role = acting()
         record("ran", described(event()), agent, role=role)
     if dispatched() and not narrating and any(word in text for word in WRITING):
-        for control in CONTROL_PATHS:
+        for control in control_paths():
             if control in text:
                 print(REFUSAL.format(path=control), file=sys.stderr)
                 return REFUSE

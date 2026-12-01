@@ -9,7 +9,12 @@ into the keel by name. This plan is the other answer: the keel names no forge, a
 no cloud, and a forge is a package.
 
 **Status, 2026-12-01:** 26.1a and 26.1b built (the kind, the protocol, the conformance profile and
-`packages/toy-forge`); nothing asks a forge anything yet. Lands across 2.x MINORs, one per step; the catalog schema
+`packages/toy-forge`); 26.1c published as `slipwai-forge-github` and `slipwai-forge-gitea`; 26.1d built (the
+keel chooses a forge from `origin` and asks it through its `forge.py` at Cast off, and the keel's own Gitea
+call is gone); 26.1e, 26.2a–c, 26.3d and 26.4a–c built
+in the same change: **the keel side of 26.1 to 26.4 is complete.** Left: 26.3a–c in the forge and target
+repositories, and 26.5.
+The keel side of 26.1 to 26.4 lands as one MINOR (#183); the catalog schema
 goes 9.0 to 9.1 with 26.1 and nothing an existing package answers changes. Version 1.x is not touched.
 
 **The principle the plan serves:** a project on Gitea, and later on GitLab, gets the same fleet, the same
@@ -83,10 +88,19 @@ rule as the schema: a new verb, flag or field within a contract; anything else i
 Not `harbour.json`: that file is a run's numbers, and its `ci` stays what it is, a per-harbour override of
 how trunk's CI is read. Absent, nothing is assumed and every script does what it does today.
 
-**D6. What the keel carries today stays, frozen, for the 2.x line.** `gh run list` as the harbourmaster's
-default, and `trunk_remote`'s create-and-push as it stands on main when 26.1 starts, are what "exactly as
-today" means for a project with no forge chosen and a machine with no forge package. They gain nothing
-after 26.1 and go at schema 10. (Open question 1 is the alternative.)
+**D6. The forge is inferred from `origin`, never defaulted, and `gh` is never run for a host that is not
+GitHub.** (Decided 2026-12-01, replacing "a frozen path".) With no forge recorded, the keel works it out from
+`origin`: an installed forge's `hosts` (github.com claims github.com), else each installed forge's `probe`
+in name order. A match is recorded in `project.json` (D5) and the project is given that package's
+`scripts/forge.py`, in one commit with the change that recorded it, where the keel commits. Where no
+installed forge claims the host, nothing is guessed: nothing is created on it, and Cast off and Continue
+the build are refused, while `origin` has never been pushed to, saying no installed forge handles `<host>`
+and what to install. The one exception is github.com with **no** forge package claiming it: that keeps
+today's `gh` create-and-push in `trunk_remote` byte for byte, so every existing GitHub project behaves as
+it did. It gains nothing and goes at schema 10. The keel's own Gitea code (`ensure_gitea`, `gitea`) is
+**not** a fallback for a Gitea host and is deleted: with the gitea package not installed, a Gitea host is
+"no installed forge claims it", and the refusal offers the package (section 3). The same holds for the
+harbourmaster's `gh run list` default in 26.2: never against a remote that is not GitHub.
 
 **D7. GitHub and Gitea share a CI dialect; a forge declares which it speaks.** The keel's generators are
 the `actions` dialect and stay in the keel. A forge whose dialect is `actions` gets the files written
@@ -161,14 +175,44 @@ reached or the credential was refused, naming the credential.
 
 ### How a forge is chosen, and how it is asked
 
-1. `project.json`'s `forge`, where there is one.
-2. Else, at the moments below, the remote: a `hosts` suffix, then each installed forge's `probe` in name
-   order. A match is recorded (D5) and the project is given `scripts/forge.py`, in one commit.
-3. Else nothing is recorded and the frozen paths run (D6).
+`loaded_forges.choose(root, url)`, in this order:
 
-Choosing happens when a project is generated with a remote, at `add_remote`, at `ready_to_sail`, and by
-`slipwai forge use <name>` in a project, which is also how a person corrects a wrong guess or says `none`.
-An adopted repository's `ci.forge` (`origin.FORGES`) is read as the proposal and never overwritten.
+1. `project.json`'s `forge`, where there is one: that package, or a refusal ending on `slipwai forge
+   install <name>` where it is not installed. `"none"` keeps today's paths.
+2. Else the remote's host as typed (https, http, ssh or `git@host:`): an installed forge whose `hosts`
+   suffix claims it.
+3. Else github.com, with no forge claiming it: today's `gh` path (D6). Nothing is probed.
+4. Else each installed forge's `probe`, in name order: one GET by the scheme the remote was typed with, no
+   token, five seconds; an ssh remote is never probed. Two answering is refused naming both.
+5. Else nothing: "No installed forge handles `<host>`". The refusal then reads the package index for forges
+   that are not installed and tries their probes (and `hosts`) the same way; where one answers it says
+   "git.example.dev answers as Gitea: install the gitea forge (`slipwai forge install gitea`)". With no
+   index to read it says no forge was looked for and how to install one by name. **The keel never installs
+   a forge itself**; the board has no forge install control yet, so the sentence names the command.
+
+A choice is **recorded** only where a remote is newly given; a read never records. How each flow goes:
+
+- **New project, remote given at generation.** `given()` adds `origin`, chooses, and records `forge` and
+  `scripts/forge.py` without committing; `./init`'s commit carries them. After that commit the publishing
+  step asks the forge `ensure-repo --private`, then pushes main. A failure is said and never fails
+  generation; Cast off stays refused until it is fixed.
+- **New project, no remote.** The existing card at Cast off and Continue the build asks for one;
+  `add_remote` chooses, records, commits the two files on their own, then ensures and pushes.
+- **A target that deploys (aws, azure).** `./init` still hands the remote to the target's own `bootstrap.py
+  push` until 26.3; `given(..., deployed=url)` still chooses and records the forge.
+- **Adopted repository.** The survey's `ci.forge` (`origin.FORGES`) is the proposal; confirmed and recorded
+  the same way, and never overwritten. (Not built in 26.1d: `record` already refuses to overwrite.)
+- **Projects made before.** Nothing changes until `slipwai forge use` (26.1e). Until then the forge is
+  inferred from `origin` at each Cast off, and never recorded silently.
+
+**The keel asks by running the installed package's `scripts/forge.py`**, not the project's copy: with the
+project as the working directory, `sys.executable` (a machine `python3` in the frozen app), the login
+environment (so `GITEA_TOKEN` reaches it), stdin closed, 90 seconds. `ensure-repo` always gets
+`--private`; without it a forge makes the repository public. Exit codes become what people read: 0 says
+"Created owner/name on host, private." when `created`; 3 (cannot create here) still pushes, in case it is
+there; 4 names the manifest's `credential` and its fix ("set GITEA_TOKEN where the board runs (make a token
+at Settings → Applications → Generate token)", or "sign in with `gh auth login`"); 2 says to reinstall the
+forge; 1 passes on the forge's own line, which ends in the fix. Every failure stops before the push.
 
 **A target asks by running `scripts/forge.py`.** `describe` for which forge and what identity; `set-variable`
 and `set-secret` for what `configure_github`/`configure_gitea` wrote; `ensure-environment`, taking exit 3 as
@@ -186,18 +230,18 @@ list, or `"gh"`; else `forge.py ci-runs` where `project.json` names a forge and 
 | 26.1a | The kind: `forge_shape`, `forge_directory` (the walk, the refusals, the `core` range), a `forges` list on the catalog, `slipwai forge list\|install\|check`, `package new --kind forge`, `[forge]` in `import-surface.txt`, schema 9.1; `package-kinds.md` says five | M | A manifest per fault refused in one line; an installed forge listed with no import; `tests/test_structure.py` holds the new section; every existing package loads on 9.1 unchanged |
 | 26.1b | `forge_protocol` and a conformance profile: declaration, protocol (in a child), scripts shipped, **contract** (`forge.py describe` and `ci-runs` against a stand-in the suite serves from `http.server`, or a stub tool on `PATH`; no network, no account), version. A toy forge in-tree as the fixture | M | `python -m slipwai.conformance` passes the toy forge and names every fault of a broken one at once |
 | 26.1c | The gitea package: `forge.py` with `describe`, `ensure-repo` (today's `ensure_gitea`, moved), the 1010 user-agent rule from azure's `bootstrap.py`. The github package: `describe`, `ensure-repo` through `gh` | M | Each passes conformance; `tests/test_trunk_remote.py`'s Gitea cases pass in the gitea package against the stand-in |
-| 26.1d | `loaded_forges.forge_of(root)` and the choosing rule; `trunk_remote.publish` asks the forge, and falls to the frozen path where none is chosen; `project.json` gains `forge`; the refusal at Cast off names the forge's credential | M | moustache-rating-app's case as a test: a Gitea remote, a token, no repository — Cast off creates it, pushes, and sails. With no forge package installed, `tests/test_trunk_remote.py` as on main passes untouched |
-| 26.1e | `slipwai forge use <name>` for a project that exists: records the forge, ships `scripts/forge.py`, one commit; refuses while a fleet is out, as `migrate` does | S | A 2.1 project given `forge use gitea` reads trunk's CI through it; one not given it is byte-identical after `slipwai migrate` |
-| 26.2a | `ci-runs` in both packages; the harbourmaster's order (section 3); gitea's reader over its Actions API | M | The trunk-CI cases of `tests/test_harbourmaster.py` pass unchanged; new cases prove the order, and a Gitea stand-in's runs read green, red and unverified |
-| 26.2b | `failed-log` in both; `mender.failed_log` asks `forge.py` first and keeps `gh run view --log-failed` where there is none | S | `tests/test_mender.py` unchanged; a Gitea red hands the mender a log |
-| 26.2c | `UNREAD_WITH_REMOTE` and the board's park name the chosen forge's credential, not `gh auth login` | S | A Gitea project with no token says `GITEA_TOKEN`; a project with no forge chosen says what it says today |
+| 26.1d | **Built.** `loaded_forges` (`choose`, `forge_of`, `record`, `settle`, `ensure`) and `forge_offer` (the index's forges probed for a host none claims); `trunk_remote.publish` asks the chosen forge's `ensure-repo --private`, keeps `gh` only for github.com with no forge claiming it, and loses `ensure_gitea`/`gitea`; `project.json` gains `forge`; the refusal at Cast off and Continue the build names the forge's credential, or the forge to install | M | `tests/test_forge_publish.py`: a stand-in Gitea, a token, no repository, the gitea forge installed — Cast off creates it, pushes, and sails, and `gh` is never run. `tests/test_forge_offer.py`: an unclaimed host gets the offer, or with no index the by-name sentence. `tests/test_trunk_remote.py`'s GitHub cases pass unchanged; its Gitea half moved to the gitea package |
+| 26.1e | **Built** (`forge_use`): records the forge or `none` (a person's word replaces a recorded one), ships `scripts/forge.py`, commits both; refused while a fleet is out (`run_folder.live`). `slipwai forge use <name>` for a project that exists: records the forge, ships `scripts/forge.py`, one commit; refuses while a fleet is out, as `migrate` does | S | A 2.1 project given `forge use gitea` reads trunk's CI through it; one not given it is byte-identical after `slipwai migrate` |
+| 26.2a | **Built, keel side**: `scripts/agents/forge_ci.py` in the toolkit, and the harbourmaster's order is `harbour.json`'s `ci`, then the project's `forge.py ci-runs`, then `gh` only where `origin` is GitHub or on disk. `ci-runs` in the packages is their repositories' (gitea has it). `ci-runs` in both packages; the harbourmaster's order (section 3); gitea's reader over its Actions API | M | The trunk-CI cases of `tests/test_harbourmaster.py` pass unchanged; new cases prove the order, and a Gitea stand-in's runs read green, red and unverified |
+| 26.2b | **Built, keel side**: `mender.failed_log` asks `forge.py failed-log --url` where a forge is chosen, `gh` only on GitHub, nothing otherwise. `failed-log` in both; `mender.failed_log` asks `forge.py` first and keeps `gh run view --log-failed` where there is none | S | `tests/test_mender.py` unchanged; a Gitea red hands the mender a log |
+| 26.2c | **Built**: `unread_way` names the forge's own line (which names its credential), and a non-GitHub remote with no forge reads `forge_ci.no_forge`. `UNREAD_WITH_REMOTE` and the board's park name the chosen forge's credential, not `gh auth login`. The harbourmaster and the mender never run `gh` against a remote that is not GitHub: with no forge for the host they say "CI unread: no forge for `<host>`" and name the install, not `gh auth login` | S | A Gitea project with no token says `GITEA_TOKEN`; a Gitea project with no forge installed says "CI unread: no forge for `<host>`" and `slipwai forge install gitea`, and runs no `gh`; a github.com project with no forge package says what it says today |
 | 26.3a | `set-variable`, `set-secret`, `ensure-environment`, `dispatch`, `oidc-subject` in github; the first two and `dispatch` in gitea | M | Each verb against the stand-in or a stub `gh`; a secret never appears in argv or a log line |
 | 26.3b | aws, in its own repository: `bootstrap.py` and `deploy.py` call `scripts/forge.py`; `parse_remote`, `decide`'s forge half, `configure_*`, `ensure_environments`, `gitea`, `fetch_json`, `ensure_repository`, `origin`, `promote`'s two branches go; `deploy_with` comes from `describe`'s `identity`; `make bootstrap FORGE=` still read. `core` becomes `>=9.1,<10` | L | `test_bootstrap_provider.py`, `test_bootstrap_passphrase.py`, `test_identity_rename.py` pass unchanged (the OIDC provider and its state are the target's); `tofu plan` on a bootstrapped fixture shows no change; the scripts name no forge |
 | 26.3c | azure, the same | L | The same, for its tests and its federated credential |
-| 26.3d | Keel: `preflight.FORGE` and `init_production`'s `gh` install and sign-in read from the chosen forge's `tools` and `credential`; `target_templates` scaffolds a `bootstrap.py` that calls `forge.py`; the keel refuses to write a target that needs contract 1 into a project with a remote no forge claims, ending on the install | M | `tests/test_preflight.py` passes with no forge installed as today; with gitea chosen it asks for `GITEA_TOKEN` and never `gh` |
-| 26.4a | The dialect seam: `scaffold.py`, `ci_workflows`, `deploy_workflow`, `repository.py` write under the forge's `ci.directory`; a digest fence over every generated CI file across the starter matrix, as 24.1 | M | github, gitea and no-forge projects generate byte-identical CI to today; a digest that moves fails the build |
-| 26.4b | Control paths from the forge: `session.CONTROL_PATHS`, `need_owner`, the mender's setup-failure rule, `renovate.WORKFLOWS` | S | Unchanged for `actions`; a forge declaring another directory has it guarded |
-| 26.4c | `adopted_ci.gate_path` asks the installed forge and keeps its own table where none is installed | S | `tests/test_survey.py` and the adoption tests pass with no package installed |
+| 26.3d | **Built**: `generate --remote <url>` (the board passes the repository it was given) has `preflight.forge_for` choose the remote's forge, and `missing_for` asks that forge's `tools` and `credential` (`forge_needs`: GITEA_TOKEN, never `gh`, for a Gitea); a target whose `core` no longer admits 9.0 (it asks `scripts/forge.py`) is refused beside a remote no installed forge claims, ending on `forge_offer`'s install sentence; `./init` installs and signs in `gh` only where `project.json` records no forge, `github` or `none`; `package new --kind target` scaffolds a `bootstrap.py` that asks `scripts/forge.py`. Keel: `preflight.FORGE` and `init_production`'s `gh` install and sign-in read from the chosen forge's `tools` and `credential`; `target_templates` scaffolds a `bootstrap.py` that calls `forge.py`; the keel refuses to write a target that needs contract 1 into a project with a remote no forge claims, ending on the install | M | `tests/test_preflight.py` passes with no forge installed as today; with gitea chosen it asks for `GITEA_TOKEN` and never `gh` |
+| 26.4a | **Built**: `scaffold.WORKFLOWS` is `loaded_forges.ci_directory()` (`.github/workflows` with no forge chosen, which is always so at generation); the fence (`scripts/fence.py`) now holds every file under `.github/` across its matrix, so a CI file that moves needs a reason. The dialect seam: `scaffold.py`, `ci_workflows`, `deploy_workflow`, `repository.py` write under the forge's `ci.directory`; a digest fence over every generated CI file across the starter matrix, as 24.1 | M | github, gitea and no-forge projects generate byte-identical CI to today; a digest that moves fails the build |
+| 26.4b | **Built**: `session.control_paths()` and `mender.workflows()` add the chosen forge's `ci.directory` and `also`, read from `forge.py describe` once per process. Renovate's workflow pattern follows the recorded forge's `ci.directory` on a replay (`project_files(forge=)`), and is `.github/workflows` at generation. Control paths from the forge: `session.CONTROL_PATHS`, `need_owner`, the mender's setup-failure rule, `renovate.WORKFLOWS` | S | Unchanged for `actions`; a forge declaring another directory has it guarded |
+| 26.4c | **Built**: an installed forge of that name with the `actions` dialect puts the gate under its `ci.directory`; with none installed, the table answers. `adopted_ci.gate_path` asks the installed forge and keeps its own table where none is installed | S | `tests/test_survey.py` and the adoption tests pass with no package installed |
 | 26.5a | Spike, written into this plan: how a language's `ci_toolchain_setup` and a target's `pipeline` are said in a second dialect (open question 3), and what `ci-runs` means for a pipeline with stages | M | A decision and a measured size, per language repository |
 | 26.5b | The gitlab package: `forge.py` over API v4 with `GITLAB_TOKEN`; group/subgroup paths; pipelines mapped to the run shape; job trace for `failed-log`; masked variables for `set-secret`; a trigger for `dispatch` | L | Conformance; the harbourmaster merges on a GitLab stand-in's green and stops on its red |
 | 26.5c | `ci_files` for `gitlab-ci`: the verify gate, then the event model, then deploy, each its own row once 26.5a sizes it | L | A generated project's gate runs green on GitLab |
@@ -207,7 +251,7 @@ before 26.3b and 26.3c, which ship from their own repositories in either order; 
 26.4 can run beside 26.3. 26.5 last, and 26.5a may reorder it.
 
 **Tests that move or change.** Out of the keel: the Gitea half of `tests/test_trunk_remote.py`, to the gitea
-package. Out of each target: nothing is deleted until its replacement passes in a forge package against the
+package (done in 26.1d). Out of each target: nothing is deleted until its replacement passes in a forge package against the
 stand-in. Changed in the keel: `tests/test_structure.py` (a section, five kinds), `tests/test_package_*.py`
 (`KINDS`), `tests/test_target_conformance.py`'s sibling for forges. Held unchanged as the proof of "exactly
 as today": `tests/test_harbourmaster.py`, `tests/test_mender.py`, `tests/test_preflight.py`,
@@ -250,7 +294,8 @@ as today": `tests/test_harbourmaster.py`, `tests/test_mender.py`, `tests/test_pr
   and never on a listing.
 - **Two releases to line up.** 26.3 is a keel MINOR and a release of each target from its own repository;
   the target's `core` floor is what stops the new scripts reaching a keel that cannot ship `forge.py`.
-- **The frozen path rots.** D6 keeps GitHub's name in the keel for the 2.x line. Nothing may be added to it.
+- **The GitHub path rots.** D6 keeps `gh` create-and-push in the keel for github.com with no forge package,
+  for the 2.x line. Nothing may be added to it, and it is never reached for another host.
 
 ## 7. What this plan does not do
 
@@ -263,9 +308,9 @@ as today": `tests/test_harbourmaster.py`, `tests/test_mender.py`, `tests/test_pr
 
 ## 8. Open questions
 
-1. **Whether D6 is right.** The alternative to a frozen path in the keel is that the board and `slipwai
-   install` bring the github and gitea packages by default, so "no forge package" stops being a state. That
-   removes the duplication in 2.x and makes the keel choose two products for everyone.
+1. **Resolved 2026-12-01: the forge is inferred from `origin`, not defaulted (D6).** Neither package is
+   installed by default; github.com with no forge package keeps today's `gh` path; any other host with no
+   forge claiming it is refused with an offer to install one, never guessed.
 2. **Whether the module (D3) is needed before 26.4.** An extension has no keel-side Python at all. A forge
    with only a manifest and a script would promise less; it would also be the one kind with a protocol
    added later.
@@ -276,6 +321,5 @@ as today": `tests/test_harbourmaster.py`, `tests/test_mender.py`, `tests/test_pr
    resource arrives without moving existing state.
 5. **`project.json` or the clone.** A repository mirrored to a second forge has one committed `forge` and two
    remotes. Whether `forge.py` refuses on a host its package does not claim, or follows `origin`.
-6. **Whether today's `ensure_gitea` lands on main first.** If it does, it is part of what D6 freezes and
-   the keel keeps a Gitea call for the 2.x line; if 26.1c takes it straight from the working tree, it does
-   not.
+6. **Resolved:** `ensure_gitea` landed on main with #180 and moved to the gitea package in 26.1c; 26.1d
+   deleted it from the keel. The keel keeps no Gitea call.

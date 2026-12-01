@@ -1,0 +1,24 @@
+{
+  "name": "gitea",
+  "label": "Gitea — the suite's stand-in, not the published package",
+  "description": "A fixture forge: a probe and an ensure-repo against the http.server the forge suites serve.",
+  "kind": "forge",
+  "core": ">=9.1,<10",
+  "hosts": [],
+  "probe": {
+    "path": "/api/v1/version",
+    "status": [200]
+  },
+  "credential": {
+    "kind": "token",
+    "env": "GITEA_TOKEN",
+    "where": "Settings → Applications → Generate token"
+  },
+  "identity": "stored",
+  "ci": {
+    "dialect": "actions",
+    "directory": ".github/workflows",
+    "also": [".gitea/workflows"]
+  },
+  "capabilities": []
+}

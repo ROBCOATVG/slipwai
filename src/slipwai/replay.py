@@ -123,7 +123,7 @@ def replay(
 
     files = project_files(
         name, document["profile"], document["target"], apps, target, adoption, recorded_shape(document),
-        state_of(document),
+        state_of(document), forge=document.get("forge") if isinstance(document.get("forge"), str) else None,
     )
     preserve_project_styles(root, parent, apps, files, target)
     carried = handed_over_at(root, parent, layout) if parent is not None else {}

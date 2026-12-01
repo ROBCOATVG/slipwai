@@ -151,7 +151,7 @@ def interview(args: Any, named: dict[str, str | None]) -> None:
     # Asked before the target and checked against it: a name the target's cloud will not take is
     # said here, not after another nine questions.
     check_project_name(CATALOG, args.target, args.name)
-    noticed = check_requirements(args.target, args.skip_checks)
+    noticed = check_requirements(args.target, args.skip_checks, getattr(args, "remote", ""))
     if noticed:
         print(noticed, file=sys.stderr)
     args.backend = resolve_backend(args.language, args.framework or None) if "language" in given \

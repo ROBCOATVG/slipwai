@@ -30,18 +30,22 @@ fi
 # tools, where each comes from on this machine, and what it has to be told once, and `./init` knows none of
 # that — it runs the hook and then looks, as it always did. `gh` is the keel's own need, every managed target
 # pushing to a forge, so the keel installs it the same way and signs it in where there is a terminal.
+# A project whose `project.json` records a forge other than GitHub (phase 26) is never given `gh`: its forge's
+# own `scripts/forge.py` names the credential it needs when the push asks it.
 # `--no-install` only looks. Not fatal either way: the rest of `./init` is local and still worth doing; only
 # the push and bootstrap wait.
 PRODUCTION_CHECK = """
 if [ "$skip_bootstrap" != true ]; then
-{setup}  if ! command -v gh >/dev/null 2>&1 && [ -z "${{GITEA_TOKEN:-}}" ] && [ "$no_install" != true ]; then
+{setup}  gh_forge=true
+  if grep -q '"forge": *"' project.json 2>/dev/null && ! grep -Eq '"forge": *"(github|none)"' project.json; then gh_forge=false; fi
+  if [ "$gh_forge" = true ] && ! command -v gh >/dev/null 2>&1 && [ -z "${{GITEA_TOKEN:-}}" ] && [ "$no_install" != true ]; then
     if command -v brew >/dev/null 2>&1; then printf '%s\\n' 'Installing gh: brew install gh'; brew install gh || true
     elif command -v apt-get >/dev/null 2>&1; then printf '%s\\n' 'Installing gh: sudo apt-get install -y gh'; sudo apt-get install -y gh || true
     elif command -v dnf >/dev/null 2>&1; then printf '%s\\n' 'Installing gh: sudo dnf install -y gh'; sudo dnf install -y gh || true
     elif command -v winget >/dev/null 2>&1; then printf '%s\\n' 'Installing gh: winget install --id GitHub.cli -e'; winget install --id GitHub.cli -e || true
     fi
   fi
-  if command -v gh >/dev/null 2>&1 && [ -z "${{GITEA_TOKEN:-}}" ] && ! gh auth status >/dev/null 2>&1; then
+  if [ "$gh_forge" = true ] && command -v gh >/dev/null 2>&1 && [ -z "${{GITEA_TOKEN:-}}" ] && ! gh auth status >/dev/null 2>&1; then
     if [ -r /dev/tty ] && [ "$no_install" != true ]; then
       printf '%s\\n' 'gh is not signed in; signing in now (Ctrl-C to do it later with `gh auth login`).'
       gh auth login </dev/tty || true
@@ -51,7 +55,7 @@ if [ "$skip_bootstrap" != true ]; then
   fi
   missing=
   for tool in {tools}; do command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"; done
-  if ! command -v gh >/dev/null 2>&1 && [ -z "${{GITEA_TOKEN:-}}" ]; then missing="$missing gh-or-GITEA_TOKEN"; fi
+  if [ "$gh_forge" = true ] && ! command -v gh >/dev/null 2>&1 && [ -z "${{GITEA_TOKEN:-}}" ]; then missing="$missing gh-or-GITEA_TOKEN"; fi
   if [ -n "$missing" ]; then
     printf '%s\\n' "This project deploys to {cloud}, and bootstrapping it needs:$missing (see 'Before ./init' in README.md)."
     printf '%s\\n\\n' 'Continuing without the push and bootstrap; when they are there: ./init --repository <url>, or push and run `make bootstrap`.'

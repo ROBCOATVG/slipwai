@@ -336,6 +336,8 @@ def flags(answers: Mapping[str, str], root: Path | None = None) -> list[str]:
     # and elects the extensions it names, neither of which is an answer to a question on this form.
     if (name := held.get("quickstart", DECLINE)) != DECLINE:
         argv += ["--quickstart", name]
+    if remote := (answers.get("repository") or "").strip():  # its forge is asked what this machine needs
+        argv += ["--remote", remote]
     return argv
 
 

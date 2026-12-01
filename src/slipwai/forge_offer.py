@@ -42,7 +42,8 @@ def offer(at: Where, installed: set[str]) -> str:
         if name in installed:
             continue
         fragment = release.fragment
-        hosts = fragment.get("hosts") if isinstance(fragment.get("hosts"), list) else []
+        hosts = fragment.get("hosts")
+        hosts = hosts if isinstance(hosts, list) else []
         if any(isinstance(suffix, str) and claims(at.host, suffix) for suffix in hosts) or answers(
                 at, fragment.get("probe")):
             return (f"{at.host} answers as {plain(fragment.get('label'), name)}: install the {name} forge "

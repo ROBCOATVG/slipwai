@@ -186,7 +186,8 @@ def record(root: Path, package: ForgePackage) -> list[str]:
         return []
     if not isinstance(document, dict) or document.get("forge"):
         return []
-    shipped = dict(import_package(package).answers.get(SCRIPTS) or {})
+    declared = import_package(package).answers.get(SCRIPTS)
+    shipped: dict[str, str] = dict(declared) if isinstance(declared, dict) else {}
     # After the last of the keys `metadata` and `release_state` write beside `target`, so a migration's
     # replay, which writes none of this, merges around it rather than into the same line.
     beside = next((key for key in ("state", "shape", "target") if key in document), None)

@@ -159,18 +159,11 @@ class DocumentTest(unittest.TestCase):
                     self.assertNotIn("==", each.version)
 
     def test_each_names_a_keel_range_this_keel_is_inside(self) -> None:
-        """`core` is what says a document is for this keel at all. One left behind at an older major is a
-        quickstart that will be fetched out of a channel and refused by the reader that fetched it.
-
-        Inside, and ending at this major, rather than equal to what `package new` would write today: a MINOR
-        adds only what an existing document can ignore, so 9.1 (the forge kind) left every quickstart written
-        for 9.0 as good as it was, and rewriting them would only turn a 9.0 keel away from them."""
-        schema = CORE["schemaVersion"]
-        ends = core_range(schema).split(",")[1]
+        """`core` admits this keel and ends at its major: an older major is refused, a range before a MINOR is not."""
+        schema, ends = CORE["schemaVersion"], core_range(CORE["schemaVersion"]).split(",")[1]
         for root, one in loaded():
             with self.subTest(quickstart=root.name):
-                self.assertTrue(satisfies(schema, one.core), f"{one.core} does not admit this keel's {schema}")
-                self.assertEqual(one.core.split(",")[1], ends)
+                self.assertTrue(satisfies(schema, one.core) and one.core.endswith(f",{ends}"), one.core)
 
 
 class AnswersTest(unittest.TestCase):

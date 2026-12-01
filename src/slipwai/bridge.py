@@ -127,7 +127,7 @@ from .storyboard_card import talking_to, verdict_refused
 from .talk_routes import route_get as talk_get
 from .talk_routes import route_post as talk_post
 from .telegraph import Refused
-from .trunk_remote import ASK, add_remote, given, no_ci, publishing, unasked
+from .trunk_remote import ASK, add_remote, given, no_ci, publishing, ready_to_sail, unasked
 from .try_card import VIDEOS, WALK_ROUTE, walk_file
 from .try_card import act as try_act
 from .upstream import advance
@@ -798,8 +798,7 @@ class Bridge(BaseHTTPRequestHandler):
                 _, rows, _, fleet, _ = self.voyage_parts()
                 if not self.castable(rows, fleet):
                     raise ValueError("nothing to cast off: no split to work, or the fleet is already running")
-                if unasked(self.root):
-                    raise ValueError(ASK)
+                ready_to_sail(self.root)  # no remote asked for, or one never pushed to: `trunk_remote` says why
                 self.fitting = start_fleet(self.root, self.fitting.said()["lines"] if self.fitting else None)
                 said = "casting off"
             # The pair of Cast off, and the one control here that ends something. It asks rather than kills:
@@ -869,6 +868,7 @@ class Bridge(BaseHTTPRequestHandler):
                 refused = self.held_back() or (ASK if unasked(self.root) else "")
                 if refused:
                     raise ValueError(refused)
+                ready_to_sail(self.root)
                 self.launched = True
                 self.fitting = continue_build(self.root, self.fitting.said()["lines"] if self.fitting else None)
                 said = "continuing the build"

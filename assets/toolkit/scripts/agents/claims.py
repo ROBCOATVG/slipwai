@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -186,7 +187,7 @@ def mint(root: Path, fairway: str, machine: str, state: str, parent: str = "") -
     return made.stdout.strip()
 
 
-def swap(root: Path, fairway: str, commit: str, was: str) -> bool:
+def swap(root: Path, fairway: str, commit: str, was: str, said: list[str] | None = None) -> bool:
     """Move the claim to `commit` only if it is still at `was`. The compare-and-swap, both ways round.
 
     With a forge the forge decides, because it is the one copy two machines share: a push that is not a
@@ -197,6 +198,8 @@ def swap(root: Path, fairway: str, commit: str, was: str) -> bool:
     if forge(root):
         pushed = git(root, "push", "--quiet", "origin", f"{commit}:{ref(fairway)}")
         if pushed.returncode != 0:
+            if said is not None:
+                said.append((pushed.stderr or pushed.stdout).strip() or f"git push exited {pushed.returncode}")
             fetch(root)
             return False
         git(root, "update-ref", ref(fairway), commit)
@@ -289,7 +292,8 @@ def take(root: Path, fairway: str, machine: str, lease: float = 0.0, heard: str 
         commit = mint(root, fairway, machine, HELD, parent=found.commit if found else "")
     except RuntimeError as fault:
         return Taken(False, found, f"the claim on {fairway} could not be written: {fault}")
-    if swap(root, fairway, commit, found.commit if found else ""):
+    refused: list[str] = []
+    if swap(root, fairway, commit, found.commit if found else "", refused):
         if over and found is not None:
             # `holder` is who it was taken *from*, not who has it now: the caller's next move is to bring
             # that machine's in-flight work over, and for that it has to know whose it was.
@@ -299,8 +303,18 @@ def take(root: Path, fairway: str, machine: str, lease: float = 0.0, heard: str 
     again = holder(root, fairway)
     if again is not None and again.held():
         return Taken(again.machine == machine, again, "" if again.machine == machine else again.said())
-    return Taken(False, again, f"the claim on {fairway} was refused and nothing holds it; this is a forge "
-                               f"that cannot be reached, not a race. Retry, or run with no remote")
+    # What the forge answered, and not a guess at it: moustache-rating-app's captains said "a forge that
+    # cannot be reached" for an hour about a forge that answered every push with "Repository not found".
+    # Git says it over several lines, the reason first and advice after: the line that names the reason.
+    lines = [line.strip() for line in (refused[-1] if refused else "").splitlines() if line.strip()]
+    missing = re.compile(r"not found|does not exist|does not appear to be a git repository", re.IGNORECASE)
+    answer = next((line for line in lines if missing.search(line)), lines[0] if lines else "")
+    if missing.search(answer):
+        return Taken(False, again, f"the claim on {fairway} was refused: origin does not exist on the forge "
+                                   f"({answer}). Create it, empty, and `git push -u origin main`, or run with "
+                                   "no remote")
+    return Taken(False, again, f"the claim on {fairway} was refused and nothing holds it, so the push itself "
+                               f"failed ({answer or 'git said nothing'}), not a race. Retry, or run with no remote")
 
 
 def release(root: Path, fairway: str, machine: str) -> bool:

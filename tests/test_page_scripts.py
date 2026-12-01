@@ -67,6 +67,32 @@ class PageScriptsTest(unittest.TestCase):
                     self.assertIn(f"function {asked}(", script,
                                   f"{asked} is asked for before its line: declare it with `function`")
 
+    def test_the_model_waits_for_a_viewer_drawn_in_a_hidden_tab(self) -> None:
+        """In a hidden tab draw.io's viewer has no graph until the tab is shown and it says `render`. The
+        model's script read the graph at once, threw on it, and the panel's controls were never wired until
+        a reload landed on the Model tab (2026-12-01). A stub viewer here draws late, as the real one does."""
+        stub = """
+const listeners = {}, clicks = [];
+const graph = {view: {scale: 1, translate: {x: 0, y: 0}, setTranslate(){}}, panningHandler: {},
+  fit(){}, setPanning(on){ this.panned = on; }, zoomIn(){ this.zoomed = true; }, zoomOut(){}, zoomTo(){}};
+globalThis.GraphViewer = function(){ this.addListener = (name, run) => { listeners[name] = run; }; };
+globalThis.mxUtils = {parseXml: () => ({documentElement: null})};
+globalThis.mxEvent = {addMouseWheelListener(){}, consume(){}};
+const box = {dataset: {model: '{"xml": ""}'}, style: {}, offsetWidth: 0, textContent: '', addEventListener(){}};
+const button = {dataset: {modelDo: 'in'}, addEventListener: (_, run) => clicks.push(run)};
+globalThis.document = {getElementById: () => box, querySelectorAll: () => [button], addEventListener(){}};
+"""
+        check = """
+if (!listeners.render) throw new Error('the script did not wait for the viewer to draw');
+box.viewer.graph = graph; box.offsetWidth = 600; listeners.render();
+clicks.forEach(run => run());
+if (!graph.panned || !graph.zoomed) throw new Error('the controls were not wired once the viewer drew');
+"""
+        file = Path(tempfile.mkdtemp()) / "model.js"
+        file.write_text(stub + voyage_page.MODEL_SCRIPT + check, encoding="utf-8")
+        said = subprocess.run(["node", str(file)], capture_output=True, text=True, check=False)
+        self.assertEqual(said.returncode, 0, said.stderr[:600])
+
 
 if __name__ == "__main__":
     unittest.main()

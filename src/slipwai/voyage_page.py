@@ -62,7 +62,7 @@ from .your_turn import SCRIPT as TURN_SCRIPT
 from .your_turn import STYLE as TURN_STYLE
 from .your_turn import box, classes, turn
 
-# budget: 806 — the step box and the strip's current stage (`your_turn`), a locked Continue the build
+# budget: 811 — the model's controls wait for the viewer to draw in a hidden tab; the step box and the strip's current stage (`your_turn`), a locked Continue the build
 # shown with why (`launch_lock`);
 # the verdict due is a button and holds Model it next back (the storyboard, its verdict and its
 # conversation went to `storyboard_card.py`) the one poll that keeps every band current, and the bands of one
@@ -388,53 +388,58 @@ MODEL_SCRIPT = """
   let viewer;
   try { viewer = new GraphViewer(box, mxUtils.parseXml(xml).documentElement, config); }
   catch (fault) { box.textContent = 'the draw.io viewer could not draw the model: ' + fault; return; }
-  const g = viewer.graph;
   box.viewer = viewer;  // for whoever wants to drive it from the console
-  // The viewer sizes its container to the picture; this canvas keeps its own size and shows a window on
-  // it, which is what panning and zooming are for. Panning moves the picture, never a scrollbar.
-  box.style.width = ''; box.style.height = ''; box.style.overflow = 'hidden';
-  g.useScrollbarsForPanning = false;
-  // A timeline is wider than it is tall by a long way, and fitted to the canvas's width it is a thin line
-  // nobody can read: fit the lanes to the height instead, and start at the left, where the model starts.
-  g.fit(12, false, 0, true, true, false);
-  g.view.setTranslate(12 / g.view.scale, g.view.translate.y);
-  g.setPanning(true);
-  g.panningHandler.useLeftButtonForPanning = true;
-  g.panningHandler.ignoreCell = true;
-  mxEvent.addMouseWheelListener(function(evt, up){
-    if (!box.contains(evt.target)) return;
-    if (up) g.zoomIn(); else g.zoomOut();
-    mxEvent.consume(evt);
-  }, box);
-  const nudge = (dx, dy) => {
-    const t = g.view.translate, s = g.view.scale;
-    g.view.setTranslate(t.x + dx / s, t.y + dy / s);
-  };
-  const step = 160;
-  const act = {
-    left: () => nudge(step, 0), right: () => nudge(-step, 0), up: () => nudge(0, step), down: () => nudge(0, -step),
-    in: () => g.zoomIn(), out: () => g.zoomOut(),
-    reset: () => { g.zoomTo(1); g.view.setTranslate(12, 12); },
-    fit: () => { g.minFitScale = 0.01; g.fit(12); }, lightbox: () => viewer.showLightbox(),
-  };
-  document.querySelectorAll('[data-model-do]').forEach(button => {
-    button.addEventListener('click', () => { const run = act[button.dataset.modelDo]; if (run) run(); });
-  });
-  box.addEventListener('keydown', evt => {
-    const keys = {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down',
-                  '+':'in', '=':'in', '-':'out', '0':'reset', f:'fit'};
-    const key = keys[evt.key];
-    if (key) { act[key](); evt.preventDefault(); }
-  });
-  box.tabIndex = 0;
-  // Drawn while its tab was hidden, the canvas had no size to fit to: fit it again the first time it shows.
-  let fitted = box.offsetWidth > 0;
-  document.addEventListener('voyage:tab', () => {
-    if (fitted || !box.offsetWidth) return;
-    fitted = true;
+  // In a hidden tab the viewer draws only once the tab is shown, with no graph until then: the controls
+  // wait for its `render`, or the panel could not be used until a reload landed on the Model tab.
+  if (viewer.graph) ready(); else viewer.addListener('render', ready);
+  function ready(){
+    const g = viewer.graph;
+    // The viewer sizes its container to the picture; this canvas keeps its own size and shows a window on
+    // it, which is what panning and zooming are for. Panning moves the picture, never a scrollbar.
+    box.style.width = ''; box.style.height = ''; box.style.overflow = 'hidden';
+    g.useScrollbarsForPanning = false;
+    // A timeline is wider than it is tall by a long way, and fitted to the canvas's width it is a thin line
+    // nobody can read: fit the lanes to the height instead, and start at the left, where the model starts.
     g.fit(12, false, 0, true, true, false);
     g.view.setTranslate(12 / g.view.scale, g.view.translate.y);
-  });
+    g.setPanning(true);
+    g.panningHandler.useLeftButtonForPanning = true;
+    g.panningHandler.ignoreCell = true;
+    mxEvent.addMouseWheelListener(function(evt, up){
+      if (!box.contains(evt.target)) return;
+      if (up) g.zoomIn(); else g.zoomOut();
+      mxEvent.consume(evt);
+    }, box);
+    const nudge = (dx, dy) => {
+      const t = g.view.translate, s = g.view.scale;
+      g.view.setTranslate(t.x + dx / s, t.y + dy / s);
+    };
+    const step = 160;
+    const act = {
+      left: () => nudge(step, 0), right: () => nudge(-step, 0), up: () => nudge(0, step), down: () => nudge(0, -step),
+      in: () => g.zoomIn(), out: () => g.zoomOut(),
+      reset: () => { g.zoomTo(1); g.view.setTranslate(12, 12); },
+      fit: () => { g.minFitScale = 0.01; g.fit(12); }, lightbox: () => viewer.showLightbox(),
+    };
+    document.querySelectorAll('[data-model-do]').forEach(button => {
+      button.addEventListener('click', () => { const run = act[button.dataset.modelDo]; if (run) run(); });
+    });
+    box.addEventListener('keydown', evt => {
+      const keys = {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down',
+                    '+':'in', '=':'in', '-':'out', '0':'reset', f:'fit'};
+      const key = keys[evt.key];
+      if (key) { act[key](); evt.preventDefault(); }
+    });
+    box.tabIndex = 0;
+    // Drawn while its tab was hidden, the canvas had no size to fit to: fit it again the first time it shows.
+    let fitted = box.offsetWidth > 0;
+    document.addEventListener('voyage:tab', () => {
+      if (fitted || !box.offsetWidth) return;
+      fitted = true;
+      g.fit(12, false, 0, true, true, false);
+      g.view.setTranslate(12 / g.view.scale, g.view.translate.y);
+    });
+  }
 })();
 """
 

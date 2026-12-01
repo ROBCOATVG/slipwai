@@ -190,6 +190,9 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        "target_shape", "target_protocol", "target_templates", "target_directory",
        "target_install", "cli_target", "cli_install", "loaded_targets", "deployment_shapes", "shape_converge",
        "conformance.target", "conformance.target_probe", "page_shell", "interview_page", "adopt_page", "harbour",
+       # The fifth kind (phase 26): a forge as a package. The experiment knew GitHub by name and nothing else.
+       "forge_shape", "forge_protocol", "forge_templates", "forge_directory", "forge_install", "cli_forge",
+       "conformance.forge", "conformance.forge_probe", "conformance.forge_contract",
        # The board's child gets a terminal's environment; the experiment's board was a terminal.
        "shell_environment",
        # `./init` run where the project was just made, in the terminal and in the background for the board.

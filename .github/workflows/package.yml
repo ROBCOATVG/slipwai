@@ -17,7 +17,7 @@ on:
         required: true
         type: string
       kind:
-        description: language, extension or target — which conformance suite proves it
+        description: language, extension, target or forge — which conformance suite proves it
         required: false
         default: language
         type: string
@@ -200,6 +200,7 @@ jobs:
       # builds a scratch project, runs the entry point in it, and looks at what happened to the project; a
       # target's reads its declaration, imports its `TARGET` and holds both stacks to the files it ships.
       # A target reaches no cloud here, deliberately: a gate that needed an account is a gate no fork runs.
+      # A forge's runs its `forge.py` against a stand-in the suite serves, and reaches no real forge either.
       - name: Conformance
         run: |
           set -eu
@@ -207,6 +208,8 @@ jobs:
             python -m slipwai.conformance --extension "$PWD/${{ inputs.package }}"
           elif [ "${{ inputs.kind }}" = "target" ]; then
             python -m slipwai.conformance --target "$PWD/${{ inputs.package }}"
+          elif [ "${{ inputs.kind }}" = "forge" ]; then
+            python -m slipwai.conformance --forge "$PWD/${{ inputs.package }}"
           else
             python -m slipwai.conformance "$PWD" "${{ inputs.package }}"
           fi

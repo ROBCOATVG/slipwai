@@ -155,7 +155,8 @@ def ensure_gitea(found: re.Match[str], token: str, say: Callable[[str], None]) -
     made, _ = gitea(api, token, "POST", "/user/repos" if me == owner else f"/orgs/{owner}/repos",
                     {"name": name, "private": True, "default_branch": "main"})
     if made >= 300 or made == 0:
-        say(f"{repository} is not on {found['host']} and could not be created (the forge answered {made or 'nothing'}). "
+        answered = made or "nothing"
+        say(f"{repository} is not on {found['host']} and could not be created (the forge answered {answered}). "
             "Create it, empty, then `git push -u origin main`; until then the fleet cannot claim work or merge it.")
         return False
     say(f"Created {repository} on {found['host']}, private.")

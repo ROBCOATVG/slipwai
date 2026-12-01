@@ -62,7 +62,8 @@ from .your_turn import SCRIPT as TURN_SCRIPT
 from .your_turn import STYLE as TURN_STYLE
 from .your_turn import box, classes, turn
 
-# budget: 811 — the model's controls wait for the viewer to draw in a hidden tab; the step box and the strip's current stage (`your_turn`), a locked Continue the build
+# budget: 812 — the model's controls wait for the viewer to draw in a hidden tab; the step box and the
+# strip's current stage (`your_turn`), a locked Continue the build
 # shown with why (`launch_lock`);
 # the verdict due is a button and holds Model it next back (the storyboard, its verdict and its
 # conversation went to `storyboard_card.py`) the one poll that keeps every band current, and the bands of one

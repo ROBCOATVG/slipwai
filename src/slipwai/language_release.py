@@ -78,7 +78,7 @@ def version_in(root: Path) -> str:
 #: name a release file is called after. A language is the fallback, because it is the one whose manifest
 #: `read_directory` already reads for everything else it needs.
 BESIDE_LANGUAGE = (("extension", "extension.json", "key"), ("target", "target.json", "name"),
-                   ("quickstart", "quickstart.json", "name"))
+                   ("quickstart", "quickstart.json", "name"), ("forge", "forge.json", "name"))
 
 
 def read_package(root: Path) -> Source:

@@ -1,6 +1,6 @@
 """`slipwai package new|check|release|register`: the publisher's side of the chandlery, in one verb.
 
-A language, an extension and a target are all packages, found in one directory, read by one loader, built
+A language, an extension, a target and a forge are all packages, found in one directory, read by one loader, built
 into one shape of release file, and listed in one index. They differ in what they declare and what the keel
 does with it, which is exactly the part a publisher cannot be expected to know by heart — so the verb is one
 verb that works out the kind from the manifest, rather than three that would drift apart.
@@ -31,7 +31,7 @@ from .catalog import CORE
 from .errors import GenerationError, refuse
 from .harness import keys as harness_keys
 from .harness import name_of
-from .index_schema import EXTENSION, QUICKSTART, TARGET
+from .index_schema import EXTENSION, FORGE, QUICKSTART, TARGET
 from .package_new import KINDS, VERBS, write
 from .package_release import kind_of, register, release
 from .package_version import cut
@@ -104,6 +104,8 @@ def check_package(root: Path) -> int:
         return check_quickstart(whole)
     if kind == EXTENSION:
         return conformance(["--extension", str(whole)])
+    if kind == FORGE:
+        return conformance(["--forge", str(whole)])
     if kind == TARGET:
         return conformance(["--target", str(whole)])
     return conformance([str(whole.parent), whole.name])
@@ -191,13 +193,13 @@ def package_main(argv: list[str]) -> None:
     prog = f"{this_command()} package"
     parser = argparse.ArgumentParser(
         prog=prog,
-        description="Write, check, build and publish a language, extension or target package, or render "
+        description="Write, check, build and publish a language, extension, target or forge package, or render "
                     "the keel's own material as a plugin a harness installs")
     parser.add_argument("verb", choices=VERBS)
     parser.add_argument("name", help="the package's key for `new`; its directory for the others")
     parser.add_argument("--kind", choices=KINDS, default="extension",
                         help="`new` only: what the package is (default: extension) — a language, an "
-                             "extension, a target or a quickstart. The others read the manifest")
+                             "extension, a target, a forge or a quickstart. The others read the manifest")
     parser.add_argument("--parts", default="backend", metavar="backend|frontend|backend,frontend",
                         help="`new --kind language` only: whether it ships services, browser apps, or both "
                              "(default: backend). See docs/frontend-protocol.md in the keel")

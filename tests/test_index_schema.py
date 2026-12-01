@@ -64,6 +64,16 @@ class EntryTest(unittest.TestCase):
         self.assertTrue(found.is_extension)
         self.assertEqual(found.fragment["key"], "lens")
 
+    def test_a_forge_entry_is_listed_under_its_name_and_a_forge_with_no_label_is_dropped(self) -> None:
+        """The fifth kind, read as a target's is: a name it is listed under and a label it is shown by."""
+        manifest = {"name": "gitea", "label": "Gitea", "kind": "forge", "core": ">=9.1,<10"}
+        found = entry_of(DOCUMENT, "gitea", {"version": "1.0.0", "file": "gitea-1.0.0.tar.gz",
+                                             "sha256": "0" * 64, "kind": "forge", "forge": manifest})
+        assert found is not None
+        self.assertEqual((found.kind, found.fragment["name"]), ("forge", "gitea"))
+        self.assertIsNone(entry_of(DOCUMENT, "gitea", {"version": "1.0.0", "file": "f", "sha256": "0" * 64,
+                                                       "kind": "forge", "forge": {**manifest, "label": ""}}))
+
     def test_the_kind_is_read_from_the_manifest_where_the_field_is_missing(self) -> None:
         """A hand-written entry that forgot `kind` works rather than vanishing."""
         found = entry_of(DOCUMENT, "lens", {"version": "1.0.0", "file": "lens-1.0.0.tar.gz",

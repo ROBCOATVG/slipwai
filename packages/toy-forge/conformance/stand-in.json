@@ -1,0 +1,12 @@
+{
+  "routes": {
+    "GET /api/repos/slipwai/conformance": {"status": 200, "body": {"name": "slipwai/conformance"}},
+    "GET /api/repos/slipwai/conformance/runs": {"status": 200, "body": [
+      {"done": true, "result": "success", "commit": "0123456789abcdef0123456789abcdef01234567",
+       "workflow": "verify", "link": "https://forge.example/slipwai/conformance/runs/2"},
+      {"done": true, "result": "failure", "commit": "89abcdef0123456789abcdef0123456789abcdef",
+       "workflow": "verify", "link": "https://forge.example/slipwai/conformance/runs/1"}
+    ]}
+  },
+  "tools": {}
+}

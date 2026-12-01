@@ -1,4 +1,4 @@
-"""`slipwai package new`: a language, an extension or a target package that loads on the first try.
+"""`slipwai package new`: a language, an extension, a target or a forge package that loads on the first try.
 
 Every kind of package is a directory, a manifest and some files, and each has a shape the loader refuses for
 reasons a publisher cannot guess from the outside — a `core` range, a module name derived from the package's
@@ -6,7 +6,7 @@ own, a `LANGUAGE` the fragment has to agree with, an entry point meeting six obl
 answering every member a managed target owes. Version 1 had no scaffold for any of them, and every package
 anyone wrote started as a copy of one that already worked, carrying whatever was wrong with it.
 
-**So the keel writes the skeleton, and the skeleton is one the keel reads.** An extension, a target or a
+**So the keel writes the skeleton, and the skeleton is one the keel reads.** An extension, a target, a forge or a
 quickstart passes `package check` the moment it is written, with the parts a publisher has to fill marked
 `TODO` rather than left out. A language is the one kind that cannot: a backend owes some thirty answers that
 are its language's and nobody else's, so its scaffold is a valid shape answering none of them, and the loader's
@@ -26,6 +26,7 @@ from pathlib import Path
 from .assets import this_command
 from .errors import GenerationError
 from .extension_shape import OBLIGATIONS
+from .forge_templates import FORGE_MODULE, FORGE_README, FORGE_SCRIPT, STAND_IN
 from .language_shape import name_fault
 from .language_templates import (
     BIOME_TREE,
@@ -55,7 +56,7 @@ from .target_templates import BOOTSTRAP_STACK, SCRIPT, SERVICE_STACK, SETUP_SCRI
 #: `package.yml` too, with different inputs — a package pointed at it would fail on the first push with
 #: inputs that workflow has never heard of. Version 2 merged back there (slice 8.5), so the two are one now.
 KEEL_REPO = "ROBCOATVG/slipwai"
-KINDS = ("extension", "language", "quickstart", "target")
+KINDS = ("extension", "forge", "language", "quickstart", "target")
 #: The release a package that has cut none is a snapshot of, which is what `conformance.version_rule` asks
 #: of one. Language, extension and target scaffolds open this release rather than claiming it was cut.
 FIRST_RELEASE = "1.0.0"
@@ -77,6 +78,11 @@ def title_of(name: str) -> str:
 
 def module_of(name: str) -> str:
     return f"slipwai_language_{name.replace('-', '_')}"
+
+
+def forge_module_of(name: str) -> str:
+    """The module a forge package's `FORGE` is imported from: `slipwai_forge_` and its name, dashes as `_`."""
+    return f"slipwai_forge_{name.replace('-', '_')}"
 
 
 def target_module_of(name: str) -> str:
@@ -241,6 +247,48 @@ def target_files(name: str, schema: str) -> dict[str, str]:
     }
 
 
+def forge_files(name: str, schema: str) -> dict[str, str]:
+    """A forge package whose `scripts/forge.py` speaks a made-up API its own stand-in answers, so it passes the
+    whole suite as written, contract included, and a publisher swaps in their forge's calls one at a time."""
+    variable = f"{name.replace('-', '_').upper()}_TOKEN"
+    manifest = {
+        "name": name,
+        "label": f"{title_of(name)} — TODO: which forge this is, in a line",
+        "description": f"TODO: one sentence `slipwai search` shows for {name}.",
+        "kind": "forge",
+        "core": core_range(schema),
+        # The hosts it claims outright, and the one GET that recognises a host none claims. Both may go: a
+        # forge with neither is chosen by name.
+        "hosts": [],
+        "probe": {"path": "/api/version", "status": [200]},
+        "credential": {"kind": "token", "env": variable, "where": "TODO: where on the forge a person makes one"},
+        "identity": "stored",
+        "ci": {"dialect": "actions", "directory": ".github/workflows"},
+        "capabilities": [],
+    }
+    filled = {"@NAME@": name, "@MODULE@": forge_module_of(name), "@TITLE@": title_of(name),
+              "@VARIABLE@": variable, "@COMMAND@": this_command()}
+
+    def fill(text: str) -> str:
+        for token, value in filled.items():
+            text = text.replace(token, value)
+        return text
+
+    return {
+        "forge.json": json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        "VERSION": f"{FIRST_RELEASE}.dev0\n",
+        f"{forge_module_of(name)}/__init__.py": fill(FORGE_MODULE),
+        "scripts/forge.py": fill(FORGE_SCRIPT),
+        "conformance/stand-in.json": STAND_IN,
+        "README.md": fill(FORGE_README),
+        "Makefile": MAKEFILE.format(name=name, kind="forge"),
+        ".github/workflows/verify.yml": WORKFLOW.format(name=name, kind="forge", keel=KEEL_REPO),
+        "CHANGELOG.md": CHANGELOG.format(name=name),
+        "changelog.d/README.md": FRAGMENTS,
+        f"changelog.d/first-{name}.md": FIRST.format(name=name, kind="forge"),
+    }
+
+
 #: Which scaffold each kind gets. One mapping rather than a chain of `if kind ==`, because a fourth kind
 
 
@@ -274,10 +322,11 @@ def quickstart_files(name: str, schema: str) -> dict[str, str]:
 
 #: should be a row here and nothing else.
 SCAFFOLDS = {"extension": extension_files, "language": language_files, "target": target_files,
-             "quickstart": quickstart_files}
+             "quickstart": quickstart_files, "forge": forge_files}
 #: What a scaffold writes that is run rather than read, and so lands with its executable bit set. A script
 #: a person has to `chmod` before it works is a script whose first run fails for a reason nothing said.
-EXECUTABLE = {"extension": ("init.py",), "target": ("scripts/bootstrap.py", "scripts/deploy.py")}
+EXECUTABLE = {"extension": ("init.py",), "target": ("scripts/bootstrap.py", "scripts/deploy.py"),
+              "forge": ("scripts/forge.py",)}
 
 
 def write(kind: str, name: str, into: Path, schema: str, parts: tuple[str, ...] = ("backend",)) -> list[str]:

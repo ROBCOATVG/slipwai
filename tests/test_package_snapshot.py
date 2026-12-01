@@ -16,7 +16,7 @@ import checkout_packages  # noqa: F401
 from slipwai.assets import relaunch
 from slipwai.conformance.version_rule import problems
 
-KINDS = {"language": "rust", "extension": "lens", "target": "cumulus"}
+KINDS = {"language": "rust", "extension": "lens", "target": "cumulus", "forge": "harbour"}
 
 
 class PublisherSnapshotTest(unittest.TestCase):

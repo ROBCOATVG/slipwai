@@ -87,6 +87,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
                   "extension_given",
                   "features", "extensions", "extension_shape", "extension_tools", "hooks", "guards",
                   "telegraph", "targets", "target_shape", "target_protocol", "target_directory",
+                  # The fifth kind: where a repository lives and its CI runs, read and imported as a target is.
+                  "forge_shape", "forge_protocol", "forge_directory",
                   "axes", "catalog", "rungs",
                   # Who signs in, asked once in place of the two identity axes. Here beside `axes` because
                   # it is a reading of the catalogue and nothing else: no prompt, no page, no flag.
@@ -173,6 +175,7 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "extension_upkeep",
               # The other kind of package: its install, its scaffold, and the two verbs over them.
               "extension_install", "extension_removal", "target_install", "cli_target", "cli_install",
+              "forge_install", "cli_forge", "forge_templates",
               "package_new", "package_templates", "language_templates", "target_templates", "package_release",
               "package_version", "package_sources", "cli_extension", "cli_package",
               "trust", "cli_trust", "channel", "channel_new", "channel_page", "cli_channel",
@@ -324,7 +327,7 @@ REASON_WORDS = 5
 # The kinds of package whose Python the keel imports, each in a directory of its own, loaded by name at run
 # time. Extensions are not here: an extension's executable half is the `init.py` that runs inside a
 # generated project, where the keel is not installed and nothing of it can be imported.
-PACKAGE_PREFIXES = {"language": "slipwai_language_", "target": "slipwai_target_"}
+PACKAGE_PREFIXES = {"language": "slipwai_language_", "target": "slipwai_target_", "forge": "slipwai_forge_"}
 PACKAGES = ROOT / "packages"
 SURFACE = ROOT / "import-surface.txt"
 # How many keel modules any one kind of package may be promised. The plan's number, read off what the six

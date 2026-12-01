@@ -16,6 +16,9 @@ from .catalog_merge import merge
 from .errors import GenerationError
 from .extension_directory import read as read_extensions
 from .extensions import merge_packages
+from .forge_directory import forget as forget_forge
+from .forge_directory import module_name as forge_module
+from .forge_directory import read as read_forges
 from .language_directory import directory, forget, module_name, read
 from .registry import registry
 from .target_directory import forget as forget_target
@@ -27,7 +30,7 @@ from .targets import required_axes
 # The keel's own file: the backends it still carries, each with an `order`, and the schema version a language
 # package's `core` range is held to.
 CORE = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
-SCHEMA_VERSION = "9.0"
+SCHEMA_VERSION = "9.1"
 
 
 def notes(unreachable: dict[str, list[str]]) -> dict[str, str]:
@@ -52,7 +55,9 @@ def built(core: dict[str, Any]) -> dict[str, Any]:
     here. Then phase 1 of the package directory: the fragments this keel can load, and the merge, which
     refuses a fragment alone. Last the other kind of package — an extension adds a catalogue entry and a
     directory of files `./init` runs, and merges nothing into the backends, so it is folded in after the
-    language merge rather than through it.
+    language merge rather than through it. The forges come last and merge nothing: they are kept as a list
+    beside the catalog rather than written into it, so installing one changes no menu and no byte of what a
+    project is generated from — which forge a project is on is chosen from this list, not offered by it.
 
     A function rather than the run of statements this was, because the board reads it twice: once at import
     like every other process, and again when a package has been installed into the directory underneath it
@@ -68,14 +73,16 @@ def built(core: dict[str, Any]) -> dict[str, Any]:
     catalog, merge_refusals, unreachable = merge(core, found, installed=True)
     extensions, extension_refusals = read_extensions(directory(), core["schemaVersion"], installed=True)
     collisions = merge_packages(catalog, extensions)
+    forges, forge_refusals = read_forges(directory(), core["schemaVersion"], installed=True)
     return {
         "targets": targets,
         "catalog": catalog,
         "unreachable": unreachable,
         "packages": [package for package in found if package.name not in merge_refusals],
         "extensions": [one for one in extensions if catalog["extensions"].get(one.name) == one.entry],
+        "forges": forges,
         "refusals": [*target_refusals, *target_merge_refusals, *fragment_refusals,
-                     *merge_refusals.values(), *extension_refusals, *collisions],
+                     *merge_refusals.values(), *extension_refusals, *collisions, *forge_refusals],
     }
 
 
@@ -86,6 +93,7 @@ UNREACHABLE = _FIRST["unreachable"]
 UNREACHABLE_NOTES = notes(UNREACHABLE)
 PACKAGES = _FIRST["packages"]
 EXTENSIONS = _FIRST["extensions"]
+FORGES = _FIRST["forges"]
 REFUSALS: list[str] = _FIRST["refusals"]
 
 
@@ -114,6 +122,8 @@ def reread() -> None:
         forget(module_name(package.name))
     for one in TARGETS:
         forget_target(target_module(one.name))
+    for forge in FORGES:
+        forget_forge(forge_module(forge.name))
     CORE.clear()
     CORE.update(core)
     CATALOG.clear()
@@ -125,6 +135,7 @@ def reread() -> None:
     TARGETS[:] = found["targets"]
     PACKAGES[:] = found["packages"]
     EXTENSIONS[:] = found["extensions"]
+    FORGES[:] = found["forges"]
     REFUSALS[:] = found["refusals"]
     # Both caches are "once per process", and this is the moment that stops being true. `loaded_targets`
     # is reached by name at call time, not imported: it reads this module, and a static import either way

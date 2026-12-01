@@ -185,7 +185,7 @@ class RefusalBoundaryTest(unittest.TestCase):
     def test_a_fault_reaches_the_reader_as_one_line(self) -> None:
         said = str(self.refuse({**CATALOG, "schemaVersion": "1.0"}))
         self.assertEqual(len(said.splitlines()), 1)
-        self.assertIn('catalog schemaVersion must be "9.0"', said)
+        self.assertIn(f'catalog schemaVersion must be "{SCHEMA_VERSION}"', said)
 
     def test_a_refusal_is_a_refusal_and_not_a_bare_value_error(self) -> None:
         """So a verb catches one kind of thing. `ValueError` is the validators' word, not the keel's."""

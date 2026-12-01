@@ -1,0 +1,23 @@
+{
+  "name": "toy-forge",
+  "label": "Toy forge — not a real forge: the fixture the conformance suite's forge profile is proved against",
+  "description": "An inert forge package: a stdlib scripts/forge.py speaking a made-up API that its own stand-in answers.",
+  "kind": "forge",
+  "core": ">=9.1,<10",
+  "hosts": ["forge.toy.test"],
+  "probe": {
+    "path": "/api/version",
+    "status": [200]
+  },
+  "credential": {
+    "kind": "token",
+    "env": "TOY_FORGE_TOKEN",
+    "where": "nowhere: the toy forge's only server is the conformance suite's stand-in"
+  },
+  "identity": "stored",
+  "ci": {
+    "dialect": "actions",
+    "directory": ".github/workflows"
+  },
+  "capabilities": []
+}

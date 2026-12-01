@@ -30,6 +30,7 @@ from .cli_brief import brief_main
 from .cli_channel import channel_main
 from .cli_extension import extension_main, hooks_main
 from .cli_fleet import fleet_main
+from .cli_forge import forge_main
 from .cli_generate import interview, prd_files
 from .cli_install import install_main
 from .cli_language import (
@@ -73,7 +74,7 @@ from .upgrade import main as upgrade_main
 # back, so an unknown argument is argparse's refusal rather than a stub that half-answers.
 VERBS = ("generate", "add-service", "add-frontend", "describe-service", "migrate", "replay",
          "adopt", "converge", "upgrade", "list", "search", "show", "install", "language", "extension",
-         "hooks", "package", "quickstart", "target", "trust", "channel", "telegraph", "fleet",
+         "hooks", "package", "quickstart", "target", "forge", "trust", "channel", "telegraph", "fleet",
          "bridge", "mcp", "brief", "release-state")
 
 
@@ -143,9 +144,9 @@ def dispatch(argv: list[str]) -> None:
                       ("describe-service", describe_service_main), ("migrate", migrate_main),
                       ("replay", replay_main), ("adopt", adopt_main), ("converge", converge_main),
                       ("extension", extension_main), ("hooks", hooks_main), ("package", package_main),
-                      ("quickstart", quickstart_main), ("target", target_main), ("trust", trust_main),
-                      ("channel", channel_main), ("telegraph", telegraph_main), ("fleet", fleet_main),
-                      ("bridge", bridge_main), ("mcp", mcp_main), ("brief", brief_main),
+                      ("quickstart", quickstart_main), ("target", target_main), ("forge", forge_main),
+                      ("trust", trust_main), ("channel", channel_main), ("telegraph", telegraph_main),
+                      ("fleet", fleet_main), ("bridge", bridge_main), ("mcp", mcp_main), ("brief", brief_main),
                       ("release-state", release_state_main)):
         if argv[:1] == [verb]:
             run(argv[1:])

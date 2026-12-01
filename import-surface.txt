@@ -70,3 +70,10 @@ slipwai.probes
 slipwai.services
 slipwai.project.flags
 slipwai.project.provisioning
+
+[forge]
+# One line, and deliberately one, as the target's section began. A forge package's module exists to export
+# `FORGE`, a `Forge` of `ForgeMember`s, and everything else a forge does is its `scripts/forge.py`, which
+# runs inside a project where the keel is not installed and imports nothing of it. A forge that needs more
+# of the keel than this is a forge the plan has not seen yet (`docs/forge-plan.md`, D3).
+slipwai.forge_protocol

@@ -42,7 +42,7 @@ CHANDLERY = "SLIPWAI_CHANDLERY"
 FORMATS = (1, 2)
 #: Where each format's entries live, and what version 1 called the one kind it had.
 BLOCK = {1: "languages", 2: "packages"}
-LANGUAGE, EXTENSION, TARGET, QUICKSTART = "language", "extension", "target", "quickstart"
+LANGUAGE, EXTENSION, TARGET, QUICKSTART, FORGE = "language", "extension", "target", "quickstart", "forge"
 #: In the order a reader meets them, which is the order they were published in. A kind arriving here is a
 #: kind every index in the world may already be listing: the block, the manifest key and the `kind` field
 #: are one word, so an index written for a keel that reads four kinds still loads on one that reads two —
@@ -50,7 +50,8 @@ LANGUAGE, EXTENSION, TARGET, QUICKSTART = "language", "extension", "target", "qu
 #: A quickstart is not code and installs nothing into the package directory — it is the set of answers
 #: somebody already settled — but it is published, versioned, searched and fetched the way a language is,
 #: which is the whole reason it is a package at all rather than a file people send each other.
-KINDS = (LANGUAGE, EXTENSION, TARGET, QUICKSTART)
+#: A forge arrived last, with schema 9.1: where a project's repository lives and its CI runs.
+KINDS = (LANGUAGE, EXTENSION, TARGET, QUICKSTART, FORGE)
 DIGEST = re.compile(r"[0-9a-f]{64}")
 #: The declared-never-required family members an entry's `answers` may name: what a verb needs to know a
 #: release answers before it is installed (D122, ADR 0010). A value a reader does not know is ignored.
@@ -207,7 +208,9 @@ def target_entry(name: str, fragment: Any) -> bool:
 
 #: Which reader holds each kind's manifest to the little a line is built from. Everything else a manifest
 #: declares is for the loader to refuse, on the machine that installs it, where the package's files are.
-READERS = {LANGUAGE: language_entry, EXTENSION: extension_entry, TARGET: target_entry,
+#: A forge's manifest is held to what a target's is — a `name` it is listed under and a `label` it is shown
+#: by — because a line is built from exactly those two, whichever of the kinds is listed.
+READERS = {LANGUAGE: language_entry, EXTENSION: extension_entry, TARGET: target_entry, FORGE: target_entry,
            QUICKSTART: is_document}
 
 

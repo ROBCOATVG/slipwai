@@ -321,6 +321,13 @@ class SurfaceTest(unittest.TestCase):
                 promised = structure.import_surface(listing, kind)
                 self.assertLessEqual(len(promised), structure.CEILING, sorted(promised))
 
+    def test_a_forge_is_promised_its_protocol_and_nothing_else(self) -> None:
+        """The fifth kind's section, as the plan sets it (D3): one line. Everything else a forge does is its
+        `scripts/forge.py`, which runs where the keel is not installed and imports nothing of it."""
+        listing = structure.SURFACE.read_text(encoding="utf-8")
+        self.assertIn("forge", structure.PACKAGE_PREFIXES)
+        self.assertEqual(structure.import_surface(listing, "forge"), {"slipwai.forge_protocol"})
+
     def test_a_language_still_promises_exactly_the_twenty_it_did(self) -> None:
         """The surface was already at the ceiling when targets arrived, which is what sections are for: a
         kind's own section widens without the language's being spent on it."""

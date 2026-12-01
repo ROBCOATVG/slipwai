@@ -16,7 +16,7 @@ import argparse
 from pathlib import Path
 
 from .assets import this_command
-from .catalog import REFUSALS
+from .catalog import CORE, REFUSALS
 from .errors import GenerationError, refuse
 from .language_directory import Refused, directory
 from .target_directory import MANIFEST, TargetPackage, fault_in, import_package
@@ -61,7 +61,7 @@ def check_main(path: str) -> None:
     times to find out what their package owes.
     """
     root = Path(path).expanduser()
-    manifest, fault = fault_in(root.name if root.name else path, root, "9.0")
+    manifest, fault = fault_in(root.name if root.name else path, root, CORE["schemaVersion"])
     if manifest is None:
         raise GenerationError(f"{root}: {fault}")
     name = manifest["name"]

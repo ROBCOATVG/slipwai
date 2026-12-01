@@ -1,27 +1,28 @@
 # The kinds of package
 
-The keel names no language, no extension and no cloud. Everything that names one is a package. Every
+The keel names no language, no extension, no cloud and no forge. Everything that names one is a package. Every
 package is found in the chandlery, signed, installed, loaded and released in the same way, and the same verb
 makes every package.
 
 ```
-slipwai package new <name> --kind language|extension|target|quickstart
+slipwai package new <name> --kind language|extension|target|forge|quickstart
 slipwai package check
 slipwai search --kind extension
 ```
 
-**There are four kinds.** `--kind` refuses any other value, and the refusal lists the four kinds.
+**There are five kinds.** `--kind` refuses any other value, and the refusal lists the five kinds.
 
 | Kind | Manifest | What it is | When the keel asks it |
 |---|---|---|---|
 | `language` | `language.json` | Every answer for one language family, or one framework of a family | At `slipwai generate`, to write the skeleton |
 | `extension` | `extension.json` | Developer tooling a project elects | At `./init`, after the skeleton exists. It never changes generated code |
 | `target` | `target.json` | Somewhere a project goes to production: the stacks, the pipeline, the preflight, [the two shapes](the-skiff-and-the-liner.md) | At `slipwai generate`, and at `add-service` |
+| `forge` | `forge.json` | Where a project's repository lives and its CI runs: the hosts it claims, the credential, the CI dialect, and `scripts/forge.py`, the one implementation of every call to its API | When a forge is chosen for a project, and whenever a project or a target asks the forge anything, by running `scripts/forge.py` |
 | `quickstart` | a `quickstart` block | The languages, answers and extensions somebody settled once, under a name | At `slipwai generate --quickstart <name>` |
 
 ---
 
-## A framework is not a fifth kind
+## A framework is not a sixth kind
 
 A **family** and a **framework** are both language packages. The package's `language.json` says which one
 the package is.
@@ -87,11 +88,11 @@ come from nothing.
 Lines before the first section header belong to the language section. Before there was a second kind, the
 whole file was the language list.
 
-The language section has twenty modules now, and the target section has six. `tests/test_structure.py` holds
+The language section has twenty modules now, the target section six, and the forge section one. `tests/test_structure.py` holds
 the ceiling. It also holds the language section at exactly twenty.
 
-**The rule also works in the other direction.** The keel must not name a product. A `slipwai_language_*` or
-`slipwai_target_*` import anywhere in `src/` fails the gate. This includes an import that is deferred
+**The rule also works in the other direction.** The keel must not name a product. A `slipwai_language_*`,
+`slipwai_target_*` or `slipwai_forge_*` import anywhere in `src/` fails the gate. This includes an import that is deferred
 inside a function, because that is still the keel knowing a product.
 
 **Extensions are not in the schema.** An extension's executable part is the `init.py` that runs inside a
@@ -105,11 +106,33 @@ Inside a package's source, the gate also refuses two things:
 
 ---
 
+## A forge, and its contract
+
+A forge package has a small module and a large script. `FORGE` answers two members — the `scripts` a
+project is given, which must hold `scripts/forge.py`, and the `tools` that file needs — and everything else
+a keel needs is in `forge.json`. `scripts/forge.py` is the standard library only, one file, and reads no
+`/dev/tty`, because it runs inside a project where no keel is installed, on every platform.
+
+Its verbs, JSON and exit codes are **contract 1** (`docs/forge-plan.md`, section 3): `describe`,
+`ensure-repo` and `ci-runs` are owed by every forge; every other verb is owed only where `capabilities`
+claims it, and exits 3 where it does not. The conformance suite runs `describe` and `ci-runs` against the
+package's own `conformance/stand-in.json`, served on `127.0.0.1`, with any tool the script calls stubbed on
+`PATH`. No network and no account:
+
+```
+python -m slipwai.conformance --forge <dir>
+```
+
+Two installed forges claiming one host are both refused, each naming the other. Nothing chooses between
+them. The in-tree fixture is `packages/toy-forge`, which is what `slipwai package new --kind forge` writes.
+
+---
+
 ## What each kind is proved against
 
 | Who | Proves | When |
 |---|---|---|
-| The keel's gate | That the conformance suite and the matrix work, against one toy package held in-tree as a fixture | Every commit |
+| The keel's gate | That the conformance suite and the matrix work, against the toy packages held in-tree as fixtures: a language and a forge | Every commit |
 | Each package's CI | That *that* package passes the suite against a pinned keel, and imports nothing off the surface | Every commit to that package |
 | The keel's release | That the published packages still pass against the keel about to ship | Once, at release |
 

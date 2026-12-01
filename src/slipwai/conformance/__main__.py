@@ -9,12 +9,17 @@ from __future__ import annotations
 import argparse
 import io
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from ..assets import VERSION
 from ..extension_shape import OBLIGATIONS
 from .extension import SHIPS
 from .extension import check as check_extension
+from .forge import CHECKS as FORGE_CHECKS
+from .forge import MANIFEST as FORGE_MANIFEST
+from .forge import check as check_forge
 from .run import CHECKS, Report, check, require_package_name, shown
 from .target import CHECKS as TARGET_CHECKS
 from .target import MANIFEST as TARGET_MANIFEST
@@ -61,15 +66,26 @@ def extension_report(parser: argparse.ArgumentParser, package: Path) -> int:
 
 def target_report(parser: argparse.ArgumentParser, package: Path) -> int:
     """`--target <dir>`: the four a target package is held to, in the order a publisher meets them."""
-    if not (package / TARGET_MANIFEST).is_file():
-        parser.error(f"{package} holds no {TARGET_MANIFEST}, so it is not a target package")
+    return kind_report(parser, package, "target", TARGET_MANIFEST, check_target, TARGET_CHECKS)
+
+
+def forge_report(parser: argparse.ArgumentParser, package: Path) -> int:
+    """`--forge <dir>`: the five a forge package is held to, the contract run against its own stand-in."""
+    return kind_report(parser, package, "forge", FORGE_MANIFEST, check_forge, FORGE_CHECKS)
+
+
+def kind_report(parser: argparse.ArgumentParser, package: Path, kind: str, manifest: str,
+                run: Callable[[Path], Any], checks: tuple[str, ...]) -> int:
+    """A target's or a forge's report: one line per check, its findings under it, and the verdict last."""
+    if not (package / manifest).is_file():
+        parser.error(f"{package} holds no {manifest}, so it is not a {kind} package")
     try:
-        report = check_target(package)
+        report = run(package)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"conformance: the suite could not run: {error}", file=sys.stderr)
         return 3
-    print(f"conformance: target {report.name} in {package}, against slipwai {VERSION}")
-    for name in TARGET_CHECKS:
+    print(f"conformance: {kind} {report.name} in {package}, against slipwai {VERSION}")
+    for name in checks:
         if name in report.not_run:
             print(shown(name, report.not_run[name]))
             continue
@@ -93,19 +109,24 @@ def main(argv: list[str] | None = None) -> int:
                         help="an extension package instead: the six obligations, run against a scratch project")
     parser.add_argument("--target", metavar="<dir>", type=Path,
                         help="a target package instead: its declaration, its TARGET, both stacks and its version")
+    parser.add_argument("--forge", metavar="<dir>", type=Path,
+                        help="a forge package instead: its declaration, its FORGE, its scripts, its contract "
+                             "against its own stand-in, and its version")
     parser.add_argument("language_dir", metavar="language-dir", type=Path, nargs="?",
                         help="the directory holding the package (and, for a framework, its family)")
     parser.add_argument("package", nargs="?", help="the package's directory name in it, e.g. go or java-quarkus")
     args = parser.parse_args(argv)
-    if args.extension is not None and args.target is not None:
-        parser.error("one package at a time: --extension or --target, not both")
+    if sum(given is not None for given in (args.extension, args.target, args.forge)) > 1:
+        parser.error("one package at a time: --extension, --target or --forge, not two")
     if args.extension is not None:
         return extension_report(parser, args.extension)
     if args.target is not None:
         return target_report(parser, args.target)
+    if args.forge is not None:
+        return forge_report(parser, args.forge)
     if args.language_dir is None or args.package is None:
-        parser.error("name a language package (<language-dir> <package>), an extension (--extension <dir>) "
-                     "or a target (--target <dir>)")
+        parser.error("name a language package (<language-dir> <package>), an extension (--extension <dir>), "
+                     "a target (--target <dir>) or a forge (--forge <dir>)")
     if not args.language_dir.is_dir():
         parser.error(f"{args.language_dir} is not a directory")
     try:

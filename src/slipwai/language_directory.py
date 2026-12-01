@@ -40,9 +40,10 @@ VARIABLE = "SLIPWAI_LANGUAGES"
 MANIFEST = "language.json"  # this walk's own, named so a caller can ask which of the four a directory is
 EXTENSION_MANIFEST = "extension.json"  # the other kind of package, read by `extension_directory`
 TARGET_MANIFEST = "target.json"  # and the third, read by `target_directory`
+FORGE_MANIFEST = "forge.json"  # and a forge's, read by `forge_directory`
 #: The manifests that say a directory belongs to another walk. Here rather than in each of those modules
 #: because this is the walk that has to know what is *not* its own, and the one they import from.
-OTHER_MANIFESTS = (EXTENSION_MANIFEST, TARGET_MANIFEST)
+OTHER_MANIFESTS = (EXTENSION_MANIFEST, TARGET_MANIFEST, FORGE_MANIFEST)
 NO_FRAGMENT = "has no language.json"  # not a language at all: removed, never installed back (T017)
 # Each required key of `language.json`, with what it must be.
 REQUIRED: tuple[tuple[str, type, str], ...] = (

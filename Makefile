@@ -81,6 +81,8 @@ SLOW += test_event_names_parity
 SLOW += test_existing_surfaces
 # A git repository made per case, and a submodule cloned into two of them, to pack what `HEAD` tracks.
 SLOW += test_release_tracked
+# The forge profile: a probe and `forge.py` once per verb, against a stand-in served per case.
+SLOW += test_forge_conformance
 # Stands up boards: the start pages answered while every tool is still out (#118).
 SLOW += test_machine_probe
 # A harness's event through `session.py` to a stand-in extension's guard, two processes per case.

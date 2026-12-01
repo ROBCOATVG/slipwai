@@ -116,8 +116,8 @@ class UpgradeTest(Case):
     def test_a_release_for_another_core_schema_is_held_back_in_the_words_a_language_gets(self) -> None:
         self.publish("codegraph", "2.0.0", core=">=10,<11")
         said = self.step(check=True)
-        self.assertIn(f"  codegraph 1.0.0 held back: 2.0.0 needs another core schema than 9.0 — {this_command()} "
-                      "upgrade, once a slipwai that speaks it is published", said)
+        self.assertIn(f"  codegraph 1.0.0 held back: 2.0.0 needs another core schema than {extension_upkeep.SCHEMA} — "
+                      f"{this_command()} upgrade, once a slipwai that speaks it is published", said)
         self.assertEqual([line for line in said if line.startswith("would run")], [f"would run: {self.finish}"])
 
     def test_a_keel_that_was_just_replaced_moves_them_as_the_copy_that_will_load_them(self) -> None:

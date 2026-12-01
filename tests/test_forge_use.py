@@ -23,7 +23,7 @@ from slipwai import forge_use, loaded_forges, preflight
 from slipwai.errors import GenerationError
 from slipwai.forge_directory import ForgePackage
 from slipwai.layout import Layout
-from slipwai.project import adopted_ci
+from slipwai.project import adopted_ci, renovate
 from slipwai.target_templates import target_scripts
 
 
@@ -91,6 +91,40 @@ class ReadFromTheForgeTest(unittest.TestCase):
         self.assertIn("Generate token", rows[0][2])
         with mock.patch.dict(os.environ, {"GITEA_TOKEN": "t0ken"}):
             self.assertEqual(preflight.forge_needs(self.gitea), [])
+
+    def test_generate_given_a_gitea_remote_asks_for_its_token_and_never_for_gh(self) -> None:
+        with tempfile.TemporaryDirectory() as held:
+            shutil.copytree(FIXTURE, Path(held) / "gitea", ignore=shutil.ignore_patterns("__pycache__"))
+            manifest = Path(held) / "gitea/forge.json"
+            declared = json.loads(manifest.read_text(encoding="utf-8"))
+            declared["hosts"] = ["git.example.dev"]  # claimed outright, so nothing is probed
+            manifest.write_text(json.dumps(declared), encoding="utf-8")
+            with mock.patch.dict(os.environ, {"SLIPWAI_LANGUAGES": held, "GITEA_TOKEN": ""}), \
+                    mock.patch.object(preflight, "managed", return_value=True):
+                forge = preflight.forge_for("cloud", "https://git.example.dev/me/demo.git")
+                assert forge is not None
+                self.assertEqual(forge.name, "gitea")
+                self.assertEqual([what for what, _, _ in preflight.forge_needs(forge)], ["GITEA_TOKEN"])
+
+    def test_a_target_that_asks_forge_py_is_refused_beside_a_remote_no_forge_claims(self) -> None:
+        with tempfile.TemporaryDirectory() as held, \
+                mock.patch.dict(os.environ, {"SLIPWAI_LANGUAGES": held}), \
+                mock.patch.object(preflight, "managed", return_value=True), \
+                mock.patch.object(preflight, "needs_forge_script", return_value=True), \
+                self.assertRaises(GenerationError) as refused:
+            preflight.forge_for("cloud", "git@git.example.dev:me/demo.git")
+        self.assertIn("asks the forge through scripts/forge.py, and no installed forge handles git.example.dev",
+                      str(refused.exception))
+        self.assertIn("forge install <name>", str(refused.exception))
+
+    def test_a_target_with_its_own_forge_code_and_github_keep_today_s_row(self) -> None:
+        with mock.patch.object(preflight, "managed", return_value=True):
+            self.assertIsNone(preflight.forge_for("cloud", "git@github.com:me/demo.git"))
+            self.assertIsNone(preflight.forge_for("cloud", ""))
+
+    def test_renovate_s_pattern_follows_the_forge_s_ci_directory(self) -> None:
+        self.assertEqual(renovate.workflows_pattern(".github/workflows"), renovate.WORKFLOWS)
+        self.assertEqual(renovate.workflows_pattern(".forgejo/workflows"), "/^\\.forgejo/workflows/[^/]+\\.ya?ml$/")
 
     def test_ci_files_go_where_github_and_gitea_both_read_them_with_no_forge_chosen(self) -> None:
         self.assertEqual(loaded_forges.ci_directory(), ".github/workflows")

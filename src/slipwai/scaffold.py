@@ -83,6 +83,7 @@ FACTORY_IDENTITY = os.environ | {
 def project_files(
     project_name: str, profile: str, target: str, apps: list[App], layout: Layout = AT_ROOT,
     adoption: Adoption | None = None, shape: str | None = None, state: str | None = None,
+    forge: str | None = None,
 ) -> dict[str, str]:
     """Every file a generated project starts with, keyed by its path in the new repository.
 
@@ -105,7 +106,8 @@ def project_files(
     repository that already existed: `project.json` records it, `docs/adoption.md` explains it, and the set is
     cut to what such a repository takes from the keel (`project/adopted.py`). An application on `apps` that
     the keel did not make (`generated: false`) is recorded and otherwise nothing any part here names —
-    `services_of` and `web_apps` mean the generated ones.
+    `services_of` and `web_apps` mean the generated ones. `forge` is the one `project.json` records, read back
+    on a replay: the CI files and Renovate's pattern follow its `ci.directory`.
     """
     if managed(CATALOG, target):
         shape = selected(shape) if shape is not None or answer(target, DEPLOYMENT_SHAPES, default={}) else "liner"
@@ -113,12 +115,14 @@ def project_files(
     else:
         shape = None
     event = profile == "event-modelling"
+    # Where the CI files go: the recorded forge's `ci.directory` on a replay, `WORKFLOWS` when generating.
+    workflows = ci_directory(forge) if forge else WORKFLOWS
     generated = {
         "README.md": readme(project_name, profile, apps, target, shape or "liner"),
         "project.json": metadata(project_name, profile, target, apps, layout, adoption, shape, state),
         "init": init_script(apps, target, layout),
         ".gitignore": build_artifacts(event, apps, target),
-        "renovate.json": renovate_config(apps),
+        "renovate.json": renovate_config(apps, workflows),
         "Makefile": makefile(project_name, profile, apps, target, layout, shape or "liner"),
         "AGENTS.md": agent_guidance(profile, apps, target, shape or "liner"),
         ".claude/settings.json": claude_settings(apps, target, layout),
@@ -128,13 +132,13 @@ def project_files(
         "harbour.json": harbour_config(),
         **domain_files(),
         ".specify/cruise.json": cruise_config(),
-        f"{WORKFLOWS}/verify.yml": workflow(apps, layout, event),
+        f"{workflows}/verify.yml": workflow(apps, layout, event),
         "docs/architecture.md": architecture(profile, apps),
         f"{PACKAGES}/.gitkeep": "",
         "skills/run-the-app/SKILL.md": run_skill(project_name, apps, layout),
     }
     if event:
-        generated[f"{WORKFLOWS}/event-model.yml"] = event_model_workflow(layout.make)
+        generated[f"{workflows}/event-model.yml"] = event_model_workflow(layout.make)
     if adoption is not None:
         generated["docs/adoption.md"] = adoption_page(project_name, apps, adoption, layout)
         generated["docs/convergence.md"] = convergence_page(
@@ -164,10 +168,10 @@ def project_files(
             for app in services_of(apps)
             for axis in ("auth", "users")
         )
-        generated[f"{WORKFLOWS}/deploy.yml"] = deploy_workflow(apps, target, auth0, shape or "liner")
+        generated[f"{workflows}/deploy.yml"] = deploy_workflow(apps, target, auth0, shape or "liner")
         if shape != "skiff":
-            generated[f"{WORKFLOWS}/production.yml"] = promotion_workflow(bool(web_apps(apps)), target, auth0)
-        generated[f"{WORKFLOWS}/rollback.yml"] = rollback_workflow(target, auth0, shape or "liner")
+            generated[f"{workflows}/production.yml"] = promotion_workflow(bool(web_apps(apps)), target, auth0)
+        generated[f"{workflows}/rollback.yml"] = rollback_workflow(target, auth0, shape or "liner")
     generated.update(pin_files(apps))
     generated[".gitattributes"] = GITATTRIBUTES
     generated.update(repository_files(project_name, profile, apps, target))

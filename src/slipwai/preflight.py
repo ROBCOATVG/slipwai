@@ -21,14 +21,17 @@ import os
 import shutil
 import subprocess
 
-from .catalog import CATALOG
+from .catalog import CATALOG, TARGETS
 from .errors import GenerationError
 from .forge_directory import ForgePackage, import_package
 from .forge_protocol import TOOLS as FORGE_TOOLS
+from .forge_offer import offer
 from .language_directory import Refused
+from .loaded_forges import choose, installed
 from .loaded_targets import answer, setup_for
 from .target_protocol import REGION, TOOLS
 from .targets import managed
+from .versions import satisfies
 
 FORGE = (
     "gh or GITEA_TOKEN",
@@ -94,7 +97,36 @@ def missing_for(target: str, forge: ForgePackage | None = None) -> list[tuple[st
     return found
 
 
-def check(target: str, skip: bool = False) -> str:
+def needs_forge_script(target: str) -> bool:
+    """Whether this target's scripts ask the forge through `scripts/forge.py` (contract 1) rather than carrying
+    their own forge code: a target whose `core` range no longer admits schema 9.0, the last before forges."""
+    for package in TARGETS:
+        if package.name == target:
+            try:
+                return not satisfies("9.0", str(package.manifest.get("core", "")))
+            except ValueError:
+                return False
+    return False
+
+
+def forge_for(target: str, remote: str) -> ForgePackage | None:
+    """The forge the remote a project will be pushed to is on, for a target that deploys; None where there is
+    no remote, the target deploys nothing, or the remote is on GitHub with no forge package (today's path).
+
+    Refused where the target asks its forge through `scripts/forge.py` and no installed forge claims the
+    remote's host: the project would be written with nothing to answer its bootstrap, so the refusal ends on
+    the forge to install instead."""
+    if not remote.strip() or not managed(CATALOG, target):
+        return None
+    choice = choose(None, remote)
+    if choice.package is None and choice.refusal and needs_forge_script(target):
+        named = {package.name for package in installed()}
+        raise GenerationError(f"--target {target} asks the forge through scripts/forge.py, and "
+                              f"{choice.refusal[0].lower()}{choice.refusal[1:]}. {offer(choice.where, named)}")
+    return choice.package
+
+
+def check(target: str, skip: bool = False, remote: str = "") -> str:
     """Refuse a target this machine cannot take a project to, naming each gap and the way past it — or, for a
     target whose own setup hook will put the gaps right, the notice that says so and what it will do.
 
@@ -103,7 +135,7 @@ def check(target: str, skip: bool = False) -> str:
     """
     if skip:
         return ""
-    missing = missing_for(target)
+    missing = missing_for(target, forge_for(target, remote))
     if not missing:
         return ""
     hook = setup_for(target)

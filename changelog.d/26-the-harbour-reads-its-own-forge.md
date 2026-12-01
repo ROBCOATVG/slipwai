@@ -15,3 +15,9 @@ forge. An adopted repository's gate goes where its installed forge keeps CI.
 
 **Catch-up:** nothing for a project on GitHub, or for one with `"ci"` set in `harbour.json`; both read CI as
 before. A project on a Gitea runs `slipwai forge install gitea` and then `slipwai forge use gitea`.
+
+**`slipwai generate --remote <url>` asks that remote's forge what this machine needs.** The board passes the
+repository it was given. For a Gitea remote, a target that deploys is checked for `GITEA_TOKEN`, never for
+`gh`. A target that asks its forge through `scripts/forge.py` is refused beside a remote no installed forge
+handles, and the refusal names the forge to install. On a migration, Renovate's workflow pattern follows the
+recorded forge's CI directory.

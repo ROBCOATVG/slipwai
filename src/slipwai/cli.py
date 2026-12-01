@@ -1,5 +1,5 @@
 """The command line: one question per answer, asked or passed, and the refusals in between."""
-# budget: 360 — one row of the dispatch table per verb, and every verb the command has is a row here
+# budget: 362 — one row of the dispatch table per verb, and every verb the command has is a row here
 from __future__ import annotations
 
 import argparse
@@ -287,6 +287,8 @@ def generate_main(argv: list[str]) -> None:
         "--skip-checks", action="store_true",
         help="do not check that this machine has what the target's ./init needs (its own tools and a forge)",
     )
+    parser.add_argument("--remote", default="", help="the repository the project will be pushed to: the forge it "
+                        "is on is asked what this machine needs (a token, a tool), never assumed to be GitHub")
     args = parser.parse_args(argv)
     try:
         named = {axis: getattr(args, axis.replace("-", "_")) for axis in CATALOG["axes"]}
@@ -309,7 +311,7 @@ def generate_main(argv: list[str]) -> None:
                 raise GenerationError(nothing_loaded())
             if (undeclared := undeclared_target(args.target)) is not None:
                 raise GenerationError(undeclared)
-            check_requirements(args.target, args.skip_checks)
+            check_requirements(args.target, args.skip_checks, args.remote)
         backend = resolve_requested_backend(args)
         if (unbuildable := no_browser(args.frontend)) is not None:
             raise GenerationError(unbuildable)

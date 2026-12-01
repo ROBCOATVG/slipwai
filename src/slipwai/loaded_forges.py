@@ -154,12 +154,12 @@ def recorded(root: Path) -> str | None:
     return forge if isinstance(forge, str) and forge else None
 
 
-def choose(root: Path, url: str) -> Choice:
+def choose(root: Path | None, url: str) -> Choice:
     """The forge `url` is on, by the rule this module's docstring gives. Makes the probes' GETs, and no other
     request: what could be installed instead is `forge_offer.offer`'s, asked only where a refusal is said."""
     at = located(url)
     forges = installed()
-    named = recorded(root)
+    named = recorded(root) if root is not None else None
     if named == NO_FORGE:
         return Choice(at, today=True)
     if named is not None:

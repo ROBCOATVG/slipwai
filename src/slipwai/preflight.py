@@ -51,7 +51,8 @@ def forge_needs(forge: ForgePackage) -> list[tuple[str, str, str]]:
     a token variable that is not set, or a sign-in tool that is not on the PATH. Read from the forge's
     package, never from a table here, so a Gitea project is asked for GITEA_TOKEN and never for `gh`."""
     try:
-        tools = tuple(import_package(forge).answers.get(FORGE_TOOLS) or ())
+        declared = import_package(forge).answers.get(FORGE_TOOLS)
+        tools: tuple[tuple[str, str, str], ...] = tuple(declared) if isinstance(declared, tuple) else ()
     except Refused as refused:
         return [(f"the {forge.name} forge", str(refused), f"slipwai forge install {forge.name}")]
     found = [(tool, why, where) for tool, why, where in tools if shutil.which(tool) is None]

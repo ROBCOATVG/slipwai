@@ -8,6 +8,3260 @@ between the version you had and the version you got, so this file and that comma
 
 Each entry's level — `PATCH`, `MINOR` or `MAJOR` — is the highest any of its changes claimed.
 
+## 2.1.0 — MINOR
+
+**A package's release holds what its tag holds, and registering by hand lists the file that was published.**
+`slipwai package release` and `package register` built the release file from the package directory as it
+stood, so a clone holding anything a clean checkout does not built a different file from the one CI built
+off the tag — an empty directory was enough, and it is how `codegraph` 1.0.1 was nearly listed under the
+digest of a file nobody had published. A `.DS_Store` or a scratch note in the directory would have been
+published with it. In a git repository the release now holds the files `HEAD` tracks under the package and
+nothing else, so two clones of one commit build the same bytes; both verbs refuse while the package's
+working tree differs from `HEAD`, naming what differs, as `migrate` does. Outside a repository the directory
+is read as before, and a clean checkout builds the same bytes it always did, so no published digest moves.
+The file is also compressed at a stated level, where a newer Python's default wrote a different file from
+the same contents.
+
+`package register` takes `--entry <file>`: the entry a release already wrote is listed as it stands and
+nothing is built. A package's CI, where it has no token for the channel, now names that command.
+
+**Catch-up:** nothing for a generated project. A publisher finishing a release by hand runs
+`gh release download <tag> -p '<name>-<version>.json'` and
+`slipwai package register . --entry <name>-<version>.json --channel <a channel checkout>`; a package
+repository whose `dist/` is not ignored adds it to `.gitignore`, since an untracked file in the package
+now refuses the next release.
+
+**An extension's files are listed in the same order on every platform.** The list of what an extension
+package gives a project promised a stable order and sorted paths as paths, which Windows compares without
+case: `README.md` came after `bin/` there and before it on Linux and macOS. It is now sorted on the path as
+a `/`-separated string, which reads the same everywhere. Nothing a project is given changes — the same
+files, written to the same places.
+
+**Catch-up:** nothing; only the order a list is read in moved, and no file's contents or place.
+
+**An extension that declares a hook or a guard and does not ship its script fails conformance.** The suite
+looked for the `init` script and no other, and reported a package missing even that one as "not run", which
+is a pass. So a package could declare a hook at any point, leave the file out, pass
+`slipwai package check` and be published: `codegraph` 1.0.0 declared `after-stage` as `hooks/sync.py`,
+shipped no such file, and synced its index after no stage for the life of that version. Conformance now
+prints a `ships` line before the six obligations and fails it for each declared script that is not in the
+package, naming the point and the path; the defaults count, so a package with no `init.py` that names
+another script at `init` has to name one at `project` too. `slipwai extension list` and
+`slipwai extension check` say which of an extension's points have no script, where they listed the point as
+though it were there. A manifest's `tools` are names an agent calls, not files, so nothing of theirs is held.
+
+`docs/extensions.md` gave `"stages": ["implement", "converge"]` as its example of an `after-stage` hook.
+A captain fires `before-stage` and `after-stage` with two names, `drive` and `decide`, so that example
+described a hook that never ran. The page now says which names are fired and its example uses one.
+
+**Catch-up:** nothing for a generated project. A publisher runs `slipwai package check .` before the next
+release, and a package whose hook names `stages` checks them against `drive` and `decide`. If
+`slipwai extension list` says an installed package is not whole, `slipwai extension install <key>` takes a
+release that is.
+
+**A crossing from version 1 says, as it moves version 1's run files, exactly how to put them back.** The
+crossing moves them into `.slipwai/run/v1/` and writes version 1's history into deck logs under
+`.slipwai/run/logs/`. Walking away — `git merge --abort`, or `git reset --hard ORIG_HEAD` — restores what
+git tracks and version 1's `.gitignore`, which names neither place, so the files stayed where the crossing
+put them and nothing said so. `slipwai migrate` now ends its report with one `mv` line for each file it
+moved and one `rm` line for the deck logs it seeded, and the catch-up page carries the same under *If you
+walk away from this crossing*. It does not guess that you walked away, and there is no verb that undoes part
+of a crossing: the lines are yours to run.
+
+**Catch-up:** nothing for a project that crossed and stayed. One that walked away from a crossing before this
+version has the files under `.slipwai/run/v1/` still: for each, `mv .slipwai/run/v1/<name> <where version 1
+wrote it>` — `specs/cruise-checkpoint.md`, and the rest under `.specify/`. Do that
+before crossing again: a crossing reads version 1's history from where version 1 wrote it.
+
+**A project's copy of an extension holds what runs or is read there, and no longer the package's repository.**
+Electing an extension copied every file of its package into `scripts/extensions/<key>/`: its `.github/`
+workflows, its `tests/`, its `CHANGELOG.md` and `changelog.d/`, its `.gitignore`. Nothing in a project runs
+any of them, and an agent reading the tree took them for the project's own. Those paths at a package's root
+now stay in the package, for every extension, with no line in any manifest, and a package can name more of
+its own under `withhold` in `extension.json`. A script the manifest declares at a hook or a guard is always
+given, with every module of the package it imports; so are `README.md`, a licence and a notice. What a
+release packs, and its checksum, are unchanged. `slipwai extension check <dir>` says what a project is
+given, and conformance runs the entry point against exactly that.
+
+**Catch-up:** `slipwai migrate` — the merge removes each of those files this project left as it was given;
+one somebody changed here is kept as it is, without a conflict, and `.slipwai/run/catch-up.md` names it
+under *Extension files a project is no longer given, and this one still has*: `git rm` it, or keep it on
+purpose. An extension author has nothing to do unless a hook opens a file under `tests/`, `.github/` or
+`changelog.d/` as data rather than importing it: move that file, then `slipwai conformance --extension <dir>`.
+
+**An extension can be un-elected, and can take back what it wrote outside its own directory.** An extension
+may write a file elsewhere in a project — `codegraph` writes `scripts/codegraph` — and nothing recorded that
+it had, there was no moment at which it could remove it, and no way to un-elect an extension at all. Three
+things are new. An `extension.json` may declare `writes`, the paths it writes outside
+`scripts/extensions/<key>/`, and an election records them. There is an eleventh hook point, `remove`, fired
+for one extension as it is un-elected. And `python3 scripts/extensions/hooks.py --remove <key>` un-elects:
+it fires that hook, names every recorded path still in the project, and takes the extension out of
+`.slipwai/hooks.json`, `.slipwai/extensions.json` and `AGENTS.md`. It removes no file itself, and a hook
+that crashes is reported and does not stop it. `slipwai extension remove <key>`, run in a project that
+elected the extension, does that first; anywhere else it prints the line to run in each project.
+
+**Catch-up:** `slipwai migrate`, which brings a project the runner that can un-elect; nothing else for a
+project that keeps its extensions. A guard an un-elected extension was agreed to stays in
+`.slipwai/guards.json` until a person withdraws it. An extension author who writes outside the package's own
+directory: declare each such path under `writes`, and a `remove` hook that takes back what is wholly the
+extension's — a package that declares either needs this version of slipwai or newer to load.
+
+**`slipwai upgrade` moves an installed extension as it moves a language.** It listed each extension against
+what was published and left the moving to you, one `extension install` at a time. Now an extension that a
+newer compatible release reaches is upgraded in the same run; `slipwai upgrade --check` prints the command
+that would run and changes nothing; and one whose newer release needs another core schema is held back, with
+that reason, in the words a language gets. `slipwai extension upgrade [<key>...]` is the same move by name,
+or for every installed extension where you name none. An upgrade agrees to nothing for you: a release from a
+publisher this machine has not accepted is refused, with the command that accepts them, and the upgrade
+exits non-zero; and a guard a newer package declares is still agreed to in each project, at election.
+
+**Catch-up:** `slipwai upgrade`, then `slipwai migrate` in each project that elected an extension that moved —
+the installed package is what moved, and a project's copy under `scripts/extensions/<key>/` follows at its
+next migration.
+
+**`check-dispatch` lets a finding id through after the slice it belongs to.** The ids the review, gaps,
+adversary and converge stages mint — `F1`, `G1`, `G-1`, `MS-1` — were refused as work no plan knows about
+even in a subject that named its slice first, such as `S61 F1: …`, which blocked the push and sent the
+mender round. A finding-shaped id that comes after a planned slice in the same subject, and does not open
+with that slice's letters, now qualifies the slice rather than claiming work: the slice is still held to
+the plan and the dispatch ledger. A subject whose only id is unknown, `UI3: …`, is refused as before, and a
+range of slices such as `SB4-SB7` still has each end judged as a slice.
+
+**Catch-up:** `slipwai migrate` carries `scripts/check-dispatch.py`. Nothing to change in a project; a
+slice that wrote `S62 G-1:` to dodge the rule can go back to `S62 G1:`.
+
+**A slice whose park is cleared no longer parks again because a sibling's berth was removed at that
+moment.** Finding a slice's berth looks through every worktree git lists for one left mid-rebase, and git
+lists a merged sibling's worktree until it is pruned. Where that sibling's folder was removed after its merge
+while the look ran, starting git in it raised, and the cleared slice parked on "the captain met
+FileNotFoundError" naming the sibling's berth. A folder that is gone is now stepped past: it holds no rebase
+of anything. The captain abreast case that let two slices go at once now lets them go one at a time, so
+`make parity` reads the same decks on every run (slipwai#154).
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/moorings.py`.
+
+**Every block on the board says why it is stuck and what to do about it, an answer that is held says so,
+and a mock-up verdict can be given from the card.** A parked slice's card read `waiting on you for 2546m
+(past wait bound): S97: S97 can…`, cut off, with nothing to do but chat; its owner answered three times and
+each answer was silently held by the decision ceiling. Now every parked or blocked card — `slipwai fleet` and
+the board page alike — carries `Why:`, one sentence in full, and `Do:`, numbered steps that each name the
+command or the board control that does them, for a question, the decision ceiling, a mock-up verdict, a
+person's need or a cloud grant, a hand-back, a run that stopped on the machine, a demo sent back, a pause and
+an unreadable log; a block of no known kind quotes its park whole. Where the harbourmaster's own rule would
+hold a person's answer — the decision ceiling, or a park only reading lifts — the card says `Your answer
+'<text>' (<time>) is HELD: 34 unread decisions, ceiling 12` and puts first the step that releases it. A
+block that waits on a mock-up verdict offers Approve and Reject (with a one-line reason) while a drawing waits
+on one: they write `mock-states.md` exactly as the storyboard's verdict does and answer the park through the
+card's own signed message, so it clears as any person's answer does.
+
+**Catch-up:** `slipwai migrate`, which carries the harbourmaster, `inbox.py` and `logs.py` that now share one
+rule for whether an answer can clear a park; the board's own changes need nothing.
+
+**What waits on you is only what you can move: needs trunk already has leave, a merged slice's hand-back is
+asked to be confirmed, a park from before the move to version 2 is dismissed once, and a refused merge is one
+sentence.** manda's Work tab said *53 waiting* over forty-seven *a slice needs this on trunk* items, most
+landed days before. Now the board asks trunk itself, by the harbourmaster's own reading, and a need trunk
+holds leaves before any receipt is written — including a check a shell left quoted (`has: '"intakeTagsOf"'`),
+which is now read as the words it quotes, by the harbourmaster too; on manda that alone closed thirty. A
+merged slice's need nothing can check goes under *Probably done — confirm?*, where a tick writes the usual
+`need-done`; one whose check trunk still fails stays, since a slice built on a stand-in has not landed the
+rest. A park an earlier slipwai wrote and the crossing carried is drawn once as *obsolete since 1.5.1 →
+2.1.0.dev93* with **Dismiss**, and once dismissed no captain, harbourmaster or board holds it open. Unread
+decisions say *N to review* rather than a second headline number. A refused merge reads *S81's merge gate
+failed 6 tests in the merge worktree, after its own gate passed in its berth*, with the gate's own words behind
+a disclosure; and a waiting card shows a person's answer once.
+
+**Catch-up:** `slipwai migrate`, which carries `need_check.py` and the harbourmaster, `inbox.py` and `logs.py`
+that read quoted checks and dismissed obsolete parks; the board's own changes need nothing.
+
+**Ringing the telegraph no longer changes what may merge unfixed, and some findings are never stowed
+whatever the bar.** The severity bar used to be one of each position's numbers: `full-ahead` set it to
+`HIGH`, so a project rung up for throughput quietly began stowing every MEDIUM finding into the careen. On
+one real run that was forty-six of them, among them a coerced request body that countersigned an
+agreement, a control character that forged a line in a signed PDF, and a rounding error that fed a
+valuation. The bar is now its own setting. It is `MEDIUM` unless a person changes it with
+`slipwai telegraph --set bar=HIGH`. No ring and no banking of the fires moves it, and `slipwai telegraph`,
+`slipwai fleet` and the board's Speed tab show it beside the position. A bar that is not a severity is
+refused. Separately, a finding that leaves a feature unusable or untrustworthy for its actor is never
+deferred. That covers a CRITICAL, as before. It now also covers these kinds, whatever their severity:
+`validation-bypass` (input coercion or validation bypass on a state-changing route), `document-forgery`
+(forgery or injection into a generated PDF or email), `erasure-leak` (personal data surviving or leaking
+after deletion) and `money-arithmetic` (wrong arithmetic in a money figure). Each parks or is fixed like a
+finding above the bar. `/adversary`, the budget section of `/sail`, the capability gates and the careen
+page all say so.
+
+**Catch-up:** run `slipwai migrate` to get the new `scripts/agents/telegraph.py` and the reworded
+`commands/adversary.md`, `commands/sail.md` and careen pages. Your `harbour.json` keeps its `bar`. If it
+reads `HIGH` because you rang `full-ahead`, or `LOW` because you rang `dead-slow` or `stop`, then a position
+chose it, not a person. Put it back with `slipwai telegraph --set bar=MEDIUM`. Leave it only if somebody
+chose that bar on purpose. Then reopen any row in `fairways/*/careen.md` whose finding is one of the four
+never-stowed kinds: it was stowed by the old rule and is now owed before the capability is done.
+
+**What a slice stows reaches the careen, and the careen runs.** Before this, `/sail` and `/adversary` told a
+slice to write its stowed findings into `fairways/<name>/careen.md`, and `check-slice-scope` refused a slice
+that file. A slice wrote the rows, was refused, handed them back, and then conflicted with the mender's
+landing of its own rows. On manda that cost S62 five merge attempts. Of 174 stowed rows, 41 reached a
+careen, and one fairway had no careen file at all. Now a slice stows only into its capability's record,
+`specs/<feature>/capabilities/<capability>/stowed.md`, which it may write, in the careen's row shape. On
+every merge that brings such a record in, the harbourmaster appends its new rows to
+`fairways/<fairway>/careen.md` under the capability's heading. It does this as a plain file operation in the
+merge's own worktree, before the gate, so trunk moves once. A row already there is never added twice, and
+the careen file is created where a fairway had none.
+
+**The captain starts the careen as the fairway's last slice.** Once every planned slice of a fairway is merged
+and its careen still has an open row, the captain starts `<fairway>-careen`, on `slice/<fairway>-careen`,
+running `/careen <fairway>`. Before, it reported "every slice is claimed or merged" and stopped. This
+happens whatever the release state. A pre-launch product hoists no flag, so a careen that waited "before
+its flag is hoisted" never ran. The careen slice is the one slice `check-slice-scope` lets write its
+fairway's `careen.md`, so it can close the rows. Its demo line, `deck_line.py demo --slice
+<fairway>-careen --verdict accepted`, is the gate the captain merges it on. A fairway whose careen has no
+open row ends as before.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/careen.py`, the changed `harbourmaster.py`,
+`captain.py` and `check-slice-scope.py`, and the reworded `commands/` and `agents/` pages. Rows a project
+already stowed in a capability's `gates.md` under *Stowed*, or anywhere but a `stowed.md`, are not carried.
+Move them into that capability's `stowed.md`, in the careen's row shape. The next merge that changes that
+`stowed.md` carries them. Rows already in a `careen.md` without a capability heading are kept, and are not
+added again.
+
+**The captain runs a capability's gates before it asks to merge the slice that makes it whole.** The
+harbourmaster refuses that merge until the capability's `gates.md` says `Cleared:` on the slice's branch, and
+the captain used to ask anyway, be refused, and only then send the slice back to run the gates — a refusal
+that was certain every time, 23 of them on one run. The captain now asks the same predicate the
+harbourmaster holds the merge on, which moved to `scripts/agents/capabilities.py` so there is one copy of
+it, and where the gates are owed it dispatches them first and asks for the merge once it would be granted.
+The harbourmaster still refuses an ungated last merge, whoever asks.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/captain.py`, `scripts/agents/capabilities.py` and
+`scripts/agents/harbourmaster.py`. Nothing to change in a project; restart a running fleet to pick it up.
+
+**A hand-back that needs the slice's own code now lands with the slice's merge, and a product question is
+no longer sent to the mender.** A slice that needs a change to a file it may not write can now carry it as
+a patch in its own record, `specs/<feature>/slices/<id>/handback/<name>.patch`, with its reason in the prose
+above the diff. At that slice's merge the harbourmaster applies each patch on the slice rebased onto trunk,
+in its merge's scratch tree, and runs the one full gate over both: both land, or the merge is refused and
+neither does. A patch that no longer applies refuses the slice with it. A patch that touches a gate or the
+cloud under `infra/` (other than the flag declaration) is not applied; the `granted` line names it under
+`withheld`, and it stays a need for a person. On manda 43 mender jobs failed because a hand-back sent on its
+own needed the slice's unmerged code, failed the full gate without it, or cited what only the slice's branch
+held.
+
+A need that is a product or model decision — `fleet.py tell --need … --check decide --slice <id>`, or a
+need checked in the chart, the event model or the story split — is now also written as a `question` against
+the slice, so the skipper decides it under `/cruise` and the person under `/sail`, and the `decision` that
+answers it ticks the need. The mender never takes one. Prose needs work as before for everything that
+cannot be a patch.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/harbourmaster.py`, `mender.py`, `fleet.py`
+and `commands/sail.md`; a slice in flight that already raised a prose need keeps it, and one written from
+now on can hand back a patch instead.
+
+**A merged slice's berth no longer stays on the machine because something was still running in it.** When a
+slice merged with its dev server or an index daemon still writing into its worktree, git deleted the folder
+while they wrote files back, failed with "Directory not empty" having already forgotten the worktree, and the
+folder stayed beside the project for good: no tidy saw it again, and a later berth for that slice id was
+refused as "already there and is not a worktree". Leaving a berth now stops the slice's own processes first —
+the Try it processes its berth recorded, as whole process groups, and any process whose working directory is
+inside the berth (read from `/proc`, or `lsof` on macOS; on Windows only the recorded ones) — then removes the
+worktree, and removes outright whatever git leaves of the folder, since its tracked files were already shown
+to hold nothing uncommitted. `fleet.py tidy`, and every cast-off, also sweeps the `<project>-<slice id>`
+folders of merged slices that are no longer worktrees (never one holding a `.git`, never one of a slice that
+has not merged), and removes the worktrees Claude Code made for delegated agents under `.claude/worktrees/`
+whose commit trunk already holds, with their branches — never one git does not list, one with tracked edits
+nobody committed, or one holding work trunk has not got; those are counted in one line.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/moorings.py`; then `python3
+scripts/agents/fleet.py tidy` clears what merged slices already left behind.
+
+**A decision, and a slice's adversary rows, are each written as a file of their own, and the two logs are
+rendered from them.** Every slice appended to one `specs/<feature>/decisions.md` and one `adversary-log.md`,
+and when two slices running abreast merged, the union of their two endings dropped the lines the endings
+shared — most often a record's `- **Status:** standing` — so `check-decisions` refused the next merge (six
+repair commits on one project in three days). Now a decision is `specs/<feature>/decisions/D<n>.md` and a
+slice's rows are `specs/<feature>/adversary-log/<slice>.md`; `make decisions` renders the two logs from them,
+`make check-rendered` holds the logs to them, `check-decisions` holds each record to one decision named for its
+id, and `check-slice-scope` lets a slice write its own. Two slices never write one file, and where both changed
+the rendered log the harbourmaster renders it again at the merge instead of weaving it. An entry a page older
+than this appends to the log is not lost: `make decisions` moves it into a record of its own.
+
+**Catch-up:** `slipwai migrate` splits each feature's existing `decisions.md` and `adversary-log.md` into one
+file per entry and renders both logs again, in its commit after the merge — the split loses no entry and keeps
+every number. A branch in flight that still appends to a log is carried across at its merge; anyone resolving
+a conflict in either log by hand takes either side and runs `make decisions`.
+
+**A capability built on a stand-in is a release blocker, not a finished one.** A capability whose path to its
+actor runs through a stand-in — a no-transport or drop-directory mailer, an empty source, a fake — now says so
+in its `gates.md` with a `Stand-in: <port> · <adapter> · <the missing piece>` line, and a screen the hand's walk
+could not reach from seeded state with `Unreached: <screen> · <why>`. A slice of it whose `try-it.json` is empty
+counts the same. Any of these keeps the capability out of done whatever `Cleared:` says:
+`capabilities.py --blocked` lists it, no demo is owed and neither the hand nor a person can accept it, and the
+board says *Merged, not done: … built on a stand-in* where it would have said *Built*. It ends when the stand-in
+is replaced and its line removed, or when a person adds `· Accepted-by: <who> <date>` to the line to say the
+stand-in is the intended behaviour; an `Accepted-by:` naming an agent is not read. The plan rung and `/chart` now
+ask for a missing cloud resource — a sending domain, an IAM grant, a queue — once and early, as one bundled
+question to a person, and have the slice build the real, contract-tested adapter behind the port so only the
+grant is missing. A story's `given` may name the fields its product seals and the key it seals them under,
+`"seal": {"key": "<whose key>", "fields": ["<field>"]}`, and `check-try` holds that to the event's data and the
+model; the language package's seed door does the sealing. A project that cleared an email capability on a stand-in
+found the BD was never told in any environment, and its founder screens were proven only by tests.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/capabilities.py` and `scripts/agents/try_it.py`
+and the new `/sail` and `/chart` pages. Then add a `Stand-in:` line to the `gates.md` of each capability that
+already cleared on one, and an `Unreached:` line for each screen its walk never reached, so the board shows
+them as release blockers.
+
+**A stream's captain session no longer grows for the whole run, or carries over into the next one.** The
+captain agent held one session per stream across every event and loaded it again at the next fleet start, so
+each wake-up paid for every one before it: manda's intake captain reached 655k tokens a call after 634 calls,
+while its brief says to believe the stream's state over anything it remembers. A captain program now always
+starts its session fresh, and at an event boundary closes it for a fresh one once its context passes
+`captain.context_ceiling` in `harbour.json` (150000 tokens), as the agent reports it over the protocol
+(`usage_update`). Where the agent never reports its context, `captain.wake_ceiling` (100 wake-ups) stands in
+for it. The captain's session also carries `SLIPWAI_STAGE=captain` in its environment, as it already did,
+which a prompt hook can read to stay out of it.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/captain_agent.py` and `scripts/agents/drive.py`;
+the next `fleet.py start` begins every captain fresh. Set `captain.context_ceiling` or `captain.wake_ceiling`
+in `harbour.json` only to change the defaults.
+
+**Your checkout now keeps up with trunk while the fleet merges, and commits only it holds are named instead of
+left silent.** Before, the harbourmaster pushed each merge to the forge and never touched your local `main`, so
+on a long run your checkout fell further and further behind. The board read that old project as if it were
+current, the harbourmaster ran the scripts it held, and commits you made on that `main` were never pushed and
+never mentioned. On manda that was 493 commits and three of the person's own records. Now, after each push:
+
+- **If your checkout is on trunk**, it is fast-forwarded with git's own `merge --ff-only`. Where an
+  uncommitted change would be overwritten, git refuses, the tree is left exactly as it is (never detached,
+  reset or rebased), and the merge's `granted` line says so.
+- **If it is on another branch**, the local trunk ref moves only as a strict fast-forward, the way `git fetch
+  origin main:main` would move it, and never under a worktree that has it checked out.
+- **If local trunk holds commits the forge's does not**, it is never moved. The harbourmaster names those
+  commits at start and at every merge. The board puts them under *Waiting on you* with their subjects and how
+  to land them: put them on a branch and push it.
+
+The board also says at the top when the folder it reads is behind the forge's trunk, and by how many commits.
+The harbourmaster says at start when its checkout is behind. After a merge that changes its own scripts on
+disk, it says it is running older code and wants a restart.
+
+**Catch-up:** `slipwai migrate` brings the new harbourmaster. Your checkout may already be behind, so before
+pulling, run `git log --oneline origin/main..main` (use your trunk's name if it is not `main`). Any commits it
+lists are yours alone: put them on a branch and push it (`git branch keep-local main`, `git push origin
+keep-local`), then `git switch -C main origin/main`. With nothing listed, `git pull --ff-only` is enough. Then
+restart the harbourmaster.
+
+**A slice may widen its context's events module: a new enum member, a new member of a union of literals or
+an optional field is no longer refused as a removed line.** `check-slice-scope` held the events module to
+"a line may be added, none removed", counted by line, so `z.enum(['alert', 'reminder', 'digest'])` gaining
+`'invite'` read as a removed line. manda's S115 was refused for exactly that, could land it no other way,
+and parked for good with its fairway's captain. The gate now reads the module as tokens, with comments and
+layout dropped, and lets a slice add lines, members of an enum or a union of literals, and optional fields.
+That covers TypeScript and zod (`z.enum`, `z.union([z.literal(…)])`, string-literal unions, `enum`,
+`field?:`, `.optional()` and `.nullish()`), Python (`Literal[…]`, enum members, unions), Go (literal slices,
+`const` blocks) and Java (enum constants, with or without a value, and `permits` lists). A reworded comment
+or a reflowed list is no change at all. A member removed or renamed, a field removed, renamed or made
+required, a type changed, a required field put inside an existing shape on its line, a member added beside
+`exclude`, `omit`, `pick` or `required`, and anything else the gate cannot read as growth are still refused.
+The refusal now names which of these it saw, quotes the tokens, and says the rule plainly: *the events
+module may only grow on a slice branch*.
+
+A slice parked on that rule now gets its own card on the board. The card names the rule and what the gate
+saw, says the change lands on trunk as a commit of its own, and offers **I have landed it, carry on**,
+which tells the slice to merge trunk and carry on. It no longer says *a person or the host*. The board has
+no button that lands the change itself yet.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/check-slice-scope.py`. Nothing else changes in a
+project: the board's card is the keel's.
+
+**A slice's `demo` and `seeded` lines count at its branch's head, whichever run wrote them, and a missed
+gate names everything still owed at once.** The captain counted only the lines the run that just ended had
+written, and its refusal named the first missing line of an if/else chain. manda's S114 spent its three
+attempts at one commit that way: run 1 demoed and was told it had not seeded, run 2 seeded and was told it
+had not demoed, run 3 demoed again and was told it had not seeded, and it parked for a person with nothing
+wrong with its code. The harbourmaster's own hold counted any `seeded` line ever written, so the two could
+disagree about the same slice.
+
+- One rule, in the new `scripts/agents/evidence.py`, read by the captain's gate and the harbourmaster's
+  hold: a line counts while the code it was written against is the branch's. A later commit makes it stale
+  where it changes the code or, for `seeded`, the slice's `try-it.json`; a commit that only adds records —
+  under `specs/`, a fairway's careen, the captain's dispatch ledger under `.slipwai/` — does not.
+- `deck_line.py demo` now writes the commit it was walked at, as `seeded` always has. A line that records
+  no commit is read as before: the captain counts it only where this turn wrote it, the harbourmaster
+  wherever it is.
+- The refusal, and the park it becomes, lists the marks, the demo and the seed still owed in one message,
+  says when a line is stale rather than missing, and tells the run to write what is owed after its last
+  commit.
+- A run that finishes with its evidence whole at the head, whichever runs wrote it, is through its gate and
+  spends no further attempt.
+- A fairway's careen can write its `demo` line: `deck_line.py demo --slice <fairway>-careen` was refused as
+  a slice on no chart, so manda's `modelling-careen` parked seven times with every row done. It is accepted
+  where `fairways/<fairway>/careen.md` exists, and a careen still sets no mark.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/evidence.py` and the changed `captain.py`,
+`harbourmaster.py` and `deck_line.py`. Nothing else changes in a project.
+
+**Waiting on you holds only what waits on you, each card says who acts and why, and it leads with a sentence
+in plain English.** manda's board showed seven things *Waiting on you* and one of them needed a person. The
+rest were the fleet's own work, stranded, and every card was in the slice agent's words for another agent.
+
+- **A plain line on every need and question.** `fleet.py tell --need` now takes a `--plain` per need: one or
+  two sentences saying what is wrong and why it matters, with no paths, ids or line numbers. It is held to the
+  rule a decision's **In short** is held to (one rule, `NOT_PLAIN`, now in the logs module and used by
+  `check-decisions` too), and a need without one is refused. A question asked for a decision carries its
+  need's plain line. The board and `slipwai fleet` lead with it and keep the agent's words under *Details*;
+  a card written before there was a plain line still draws, and says the wording is the agent's own.
+- **The card says who acts.** A need the mender takes is drawn as *The mender will do this*, in a card of its
+  own beside *Waiting on you* and not counted as a wait. *Have the mender try again* appears only where the
+  mender would take the need and has spent its attempts. A need that is a person's says why: the cloud, a
+  secret, nothing on trunk can prove it, an open slice is changing the file.
+- **No orphans.** A need on source or tests is the mender's where no open slice's branch changes that path,
+  and so is a merged slice's own folder; the full gate is still what lets it land. A hand-back that names
+  its patch lands with its slice's (or careen's) merge instead of being asked as a decision, and a patch to
+  the model or the chart lands there only where it adds no name the code does not already have and removes
+  or renames none; otherwise it is withheld as a decision. `NEVER` and the cloud rule are as they were.
+- **Stale cards close themselves.** A question whose need is met, or whose slice has merged and which a
+  recorded decision it cites answers, gets a `question-met` and leaves the board; a decision need of a
+  merged slice that cites a recorded decision gets a `need-met` saying so. A text check's `has` was already
+  read with one pair of surrounding quotes trimmed; the mender's brief now quotes it the same way.
+- **An attempt that changes nothing says why.** The staff-directory need that the mender tried twelve times
+  and never committed was pinned by a test, and a test was never a need's to change. The mender may now
+  change it with the seed in one commit. Where it still cannot land a need, it writes its reason, the
+  `mend-failed` line carries it as `declined`, the card shows it, and it is not sent again until a person
+  presses *Have the mender try again*.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/need_owner.py` and the changed mender,
+harbourmaster, `fleet.py`, `check-decisions.py` and the mender's brief. A session that raises a need now
+passes `--plain`; older lines need nothing.
+
+**The captain's own parks lead with a sentence in plain English, and a question the harbourmaster has
+closed no longer holds its slice.** Two things the plain-cards change left behind.
+
+- **Every park and need the captain writes has a plain line.** A slice out of runs, a gate's attempts
+  spent, a session that went quiet or exited, a park its captain agent ordered: each now says first, in one
+  or two sentences with no paths or ids, what is wrong and what lets it go on. The captain's own words stay
+  under *Details*, and the card no longer says the wording is the agent's own. A need the captain carries
+  leads with its own words where they pass the same plain-wording rule, and with a plain sentence where they
+  do not. A park that has no needs leads with its plain line too.
+- **"Is this question open" is one rule, read by the board, the captain and clearance.** A question is open
+  until a decision carries its id or the harbourmaster writes a `question-met` for it. Before, only the
+  board read `question-met`: a question closed that way left the board, but clearance still held its slice
+  and its capability's gates, and the captain still put it to the skipper. The harbourmaster clears a park
+  that waited on such a question by the same rule.
+
+**Catch-up:** `slipwai migrate` carries the changed captain, clearance, harbourmaster and logs scripts. Lines
+already written need nothing: a park without a plain line still draws, in the captain's words.
+
+**A split can no longer quietly make a fairway run one slice at a time.** The split template offered `—`
+for "none" in `depends_on`, and the fleet read the same `—` in `parallel_ok_with` as "runs beside nothing".
+A split written with nobody present put `—` on every row of a 38-slice fairway, which then ran serially all
+night with sessions free. `—` now means "nothing declared" in both columns. "Runs beside nothing" is the
+word `alone`. The split stage fills the column from what slices would actually collide on (the same
+stream, screen or file) with `python3 scripts/agents/beside.py --fill`, and records that as a decision for
+a person to confirm. `make check-chart` refuses a fairway of more than one slice whose column was never
+filled, or in which no two slices may run together, unless a decision says why. The board now says "can
+only run one slice at a time because the split says so" where it used to show an ordinary *working*.
+
+**Catch-up:** `slipwai migrate` lists any fairway whose split has `—` on every `parallel_ok_with` row and
+no decision about it. For each one, `/catch-up` runs `python3 scripts/agents/beside.py --fill --feature
+<feature>`, then `make check-chart`, and you commit the split and `decisions.md`. Until you do, those
+fairways run unrestricted: slices that share a stream or a screen are no longer kept apart. A running fleet
+picks up the refilled graph at its next boundary, with no restart.
+
+**Triage, and any stage run while a fleet is going, no longer commits onto your local `main`.** The board's
+triage used to commit its proposals onto local `main` in your checkout and push nothing. The harbourmaster
+could then not bring that `main` up to the forge's without throwing those commits away, so it left it, and
+the board — drawn from that folder — showed an ever older project. Triage now commits on `triage/<numbers>`,
+built from the forge's trunk, without touching your checkout. It pushes that branch, and the harbourmaster
+lands it through the full gate like a slice. Assess, draft and launch, while a harbourmaster is running,
+work on a branch of their own (`assess/<slug>`, `draft/…`, `launch/<feature>`) and are landed the same way.
+When local `main` does hold commits the forge has not got, the board says so once under *Waiting on you*,
+with the safe fix. A branch the harbourmaster would not land is listed there too. And the captain's
+timeline now shows a merge's `note` (why your checkout was not brought level) instead of hiding it.
+
+**Catch-up:** `slipwai migrate` and `/catch-up` check whether local `main` has commits `origin/main` has
+not got (`git log --oneline origin/main..main`), and the page lists them. Nothing moves them. Put them on a
+branch (`git branch keep-local main`, `git push origin keep-local`), open a pull request, and only once it
+has merged run `git switch -C main origin/main`.
+
+**`make crossing` no longer reports a finished careen as a slice folder in no chart.** A careen slice
+(`<fairway>-careen`) is started by the captain after every planned slice of its fairway and is never put on
+the chart, so its folder under `specs/<feature>/slices/` is finished work. The report flagged it anyway and
+told you to add it to the model, which would have been wrong. It now recognises a careen's id the way the
+captain names it, and still asks about any other folder the chart does not name.
+
+**Catch-up:** nothing; `slipwai migrate` brings the corrected `scripts/check-crossing.py`, and a careen
+folder it used to flag needs no change.
+
+**The folder `generate --brief` reads has a reference page, `docs/reference/the-brief.md`, and a worked
+example beside the suite.** The page says how the requirements document is found, where everything else
+lands, what a surface page has to carry for the board to read its states, and what each refusal means and
+how to fix it, so a person filling a folder by hand or a tool writing one has one shape to meet. The board's
+*Everything else* question and the runsheet point at it. `tests/fixtures/brief/` is a whole brief as a
+prototyping tool would export it, which the suite reads so the page cannot drift from the code.
+
+**Catch-up:** nothing; a page, and nothing a project carries.
+
+**`slipwai brief check <dir>` says what `generate --brief` will read from a folder, before anything is
+generated.** Five lines: the requirements document and how it was found, the surfaces and the states on
+their pages, the look, the people and the facts, and what the draft will have to assume because the
+document says it left it open. It reads with the same sorting, the same page reader and the same limits as
+the generate, so a page it counts is a page the board can approve. A folder with no document is an answer,
+not a refusal; a page with no state article is one state, `shown`, and the line names it. The page reader
+itself now lives in one module, `drawn.py`, so the Voyage window's approve button, the upstream stop and
+this verb cannot read a page three ways.
+
+**Catch-up:** nothing; it is a verb of the command, which `slipwai upgrade` brings.
+
+**The draft declares the people the brief names.** A folder handed over with `--brief` may carry a
+`people.md`: one `## ` heading per person, a `role:` line and a sentence of what they do. It lands as
+`docs/design/people.md` as before, and `commands/draft.md` now has a step that writes one
+`specs/<feature>/people/<username>.json` per heading, in the shape the try-it stories sign in as and
+`check-try` holds — the heading lowercased as the username, a generated password, the project's realm, the
+role, no email — and lists them under `## People` in the specification, so the first stories a slice
+writes sign in as people the brief named rather than people the plan invented. A project with no realm
+folder has nothing to sign in to: the draft writes the heading and no files, and says so. The draft's
+say-back names every person declared.
+
+**Catch-up:** `slipwai migrate` carries the page. A project whose draft has already run writes the files by
+hand from `docs/design/people.md`, in the shape `scripts/check-try.py` states, and runs `make check-try`.
+
+**The brief's `domain.md` lands as `.specify/domain/brief.md`, where a fact is cited.** A folder handed over
+with `--brief` may carry a `domain.md`: one `## ` heading per fact and a line saying where it came from.
+It used to land under `docs/design/` with the wireframes, where nothing cites it. Now the folder's
+top-level `domain.md` is lifted out of the material and written beside the project's own domain files,
+with a first line saying it was handed over, so a decision cites a fact by its heading the way the domain
+README says and the skipper reads what the business already knows rather than guessing it. The `brief:`
+line `generate` prints says so. A `domain.md` deeper in the folder still travels as material.
+
+**Catch-up:** a project generated from a brief that carried one: `git mv docs/design/domain.md
+.specify/domain/brief.md`, and add the first line that says it was handed over, or leave it where it is;
+nothing reads either place by name.
+
+**A handed-over surface page can say who chose each state, and the board keeps it.** `data-decided="person"`
+or `data-decided="proposed"` on a state's `<article>` says whether a person asked for the state or the
+prototyping tool put it in because every good version of the screen has it. The storyboard's note on the
+Voyage window counts them before you approve — *16 states: 10 decided by a person, 6 proposed* — and each
+line `mock-states.md` writes ends `(decided by a person)` or `(proposed)`, after the verdict, so
+`check-surfaces` and the split read the line as before. `slipwai brief check` says the same counts. A page
+that does not say is read and written exactly as it was.
+
+**Catch-up:** `slipwai migrate` brings the mock-up page that tells a redraw to keep the attribute; nothing
+else changes for a project whose pages do not carry it.
+
+**The board can hold a conversation that writes a brief, before a project exists.** `brief_session.py` is
+one session of the coding agent with a person, on the console's shape: turns behind a lock, a poll, a
+session id the first turn mints and every later one resumes. It has a workspace of its own under
+`~/.slipwai/sketches/<name>/`, with `brief/` for the folder the start page takes and `prototype/` beside
+it for the thing with taps, and it can read and write there and nowhere else. Its system prompt is the
+eight steps of the prototyping plan, `assets/brief/sketch.md`, with the brief's shape folded in and held
+to the reference page by a test; the three design skills it names are projected from the toolkit into the
+workspace before the first turn. After each answer it reads the brief back with the same check the start
+page uses. Nothing on the board shows it yet: that is the next slice.
+
+**Catch-up:** nothing; a project is not involved.
+
+**The board has a first page: Describe a product.** A tab beside *Start a project*, never in front of it:
+a person with a document, or with nothing, starts a project from the next tab exactly as before. On it, a
+conversation draws the product as a thing to tap through, the brief counts itself up beside it in the five
+lines the start page will read, and the prototype is embedded from the sketch's own folder. The header
+carries the four steps — describe, walk the states, check, hand over — with the one the session is at
+marked. The page's routes are its own, hand straight to the session, and serve files from the workspace
+and nowhere else. The check in plain words and the hand-over button are the next slice.
+
+**Catch-up:** nothing; a project is not involved.
+
+**The first page checks the brief in plain words and hands it over with one button.** The five lines the
+start page will read are shown with a green mark where the builder can start without asking and an amber
+one for what the draft will decide and say — the open questions, or a brief with no document yet. Once
+the brief has a document, a button opens *Start a project* with its last field, *Everything else*, already
+filled with the brief's folder; the person reads the form and presses Generate as anyone does. The start
+page takes that one answer from its address and nothing else about it changes: opened the old way it is
+byte for byte the page it was.
+
+**Catch-up:** nothing; a project is not involved.
+
+**The first page asks the right questions, and takes a document a person already has.** The session's
+prompt now carries the questions a builder will need answered — what problem and for whom, why now, the
+one thing that must get better and what must not get worse, what is out of scope; for each thing it does,
+where the information comes from, the rule, what happens when it fails, who may and may not; for each
+flow, stopping halfway, steps out of order, two people at once — asked in the person's words, one or two
+at a time, before the second drawing. The page with no sketch gains a field for a document, pasted or
+chosen as a file, which lands as the brief's own before the first turn; the session reads it first as a
+reviewer would, writes every miss under `## Open`, says what it settled, and only then draws. The check
+the page already shows is the verdict. The prompt also says a fact's shape, and that the person sees the
+prototype beside the conversation. Both doors are optional.
+
+**Catch-up:** nothing; a project is not involved.
+
+**The keel speaks the Agent Client Protocol's client half.** `slipwai.acp` is one session of whichever
+coding agent a person has: it spawns the agent, shakes hands, opens or loads a session, puts each turn as
+a prompt and hands every update to the caller as it arrives; it answers the agent's permission requests by
+a policy — a write inside the working directory is allowed this once without a word, anything else goes
+to the person — and its questions by handing them to the person, and it cancels a turn the way the
+protocol requires, answering every open permission `cancelled`. Written with the standard library: the
+keel still ships with no dependencies. Nothing on the board uses it yet; the slices after this one move the
+first page, the console and then the stages onto it.
+
+**Catch-up:** nothing; no project file changes.
+
+**The harness registry says how each coding agent is launched over the Agent Client Protocol.** Every row
+gains an `acp` column: an `npx` package with its arguments, or a binary with its arguments, copied from the
+protocol's own registry on the date the row says, with whether it is the agent itself or an adapter, and
+`proven: false` until a session has run on it from the board — 24 of the 36, Junie and Kiro among them,
+which have no headless row. The twelve without say why. `slipwai.harness.acp_launch` turns a row into the
+command this machine can make, or a sentence naming what is missing: Node for a package, the binary for
+the rest. Nothing reads it yet; the settings page and the sessions after this do.
+
+**Catch-up:** nothing; a generated project's copy of the registry gains the column on its next `migrate`,
+and no script in a project reads it.
+
+**The board gains a Settings tab: which coding agent its conversations run on.** *Runs on* lists every
+harness the registry can launch as an Agent Client Protocol agent, each with where this machine found it
+or what is missing — Node for a package, the binary for the rest — and *Auto*, the first found, as the
+default. The model beside it is only ever one the agent itself offered when a session began; the board
+names none of its own. Saved to `~/.slipwai/board.json`. A project's own answer to `./init` still wins
+for its console. Nothing here is required: a board with no file, or no agent it can launch, runs its
+conversations as it did before and says so on the page.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The first page's conversation runs over the Agent Client Protocol, on whichever agent the Settings tab
+names.** Where this machine can launch one, the page's session is that agent's: the eight steps go at the
+head of its first prompt, and every update the agent sends is on the page as it happens — its words, a
+tool call as a line that changes colour as it runs, its plan as a list that ticks. A permission the board
+cannot grant on its own, a write outside the sketch's folder, is a card with the agent's own options; a
+question the agent asks is a card with a box to answer in, and the conversation goes on in the same
+session. A turn under way has a Stop. The session is kept beside the brief, so a board restart loads it
+where the agent can, with the history the agent replays. The page says which agent it is on. Where no
+agent can be launched, the page runs as it did, on `claude` by name, and says so.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The console runs over the Agent Client Protocol too, on the project's own agent.** The dock on the
+Voyage page is a session of the harness the project's `./init` recorded, where this machine can launch it,
+and of the Settings tab's agent otherwise. It can still read and cannot do: a read or a search is allowed
+as it was, and any permission for a change is refused with the agent's own reject option and said on the
+dock. What the agent reads shows as it reads it, a question it asks is a card, a turn has a Stop, and the
+dock says which agent it is on. The session is kept under the project's `.slipwai/console/`, so a board
+restart loads it where the agent can. With nothing to launch, the dock runs as it did, on `claude` by name.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The first page has run on two real agents.** On 2026-11-06 one brief went through the first page on
+Claude's adapter and one on OpenCode signed in to OpenAI, each from *Make ready* to a prototype and a
+brief, and both registry rows now carry the proof. The captain's protocol path still waits on the board
+turning it on for a project; that is the next change.
+
+**Catch-up:** nothing; the rows are data.
+
+**The conversation shows the agent's work, not its inside.** On an agent that streams its reasoning —
+OpenCode does, Claude's adapter does not — the page drew every thought as a turn, and a tool call as the
+protocol gave it: the kind as a word, the whole shell command as the title, the path in full. Now a thought
+is never a turn; while one streams, the log's last line and the button both say *Thinking…*, and *Working…*
+otherwise, so the wait is explained without the reasoning being read. A tool call is one quiet line: a verb
+a person reads — Reading, Writing, Running, Searching — the title cut to a line with the whole of it on
+hover, and the path only when it is inside the sketch. The cards a person has to act on, a permission and
+a question, are unchanged.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A tool line says what the call is about.** An agent that titles a call with its tool's name — OpenCode's
+`shell`, `skill` — sends the command or the skill's name as the call's input, and the better title in the
+update that follows. The line now keeps the input's telling field and reads the update's title too, so
+"Working skill" becomes "Loading the skill frontend-design" and "Running shell" the command, cut to one
+line with the whole of it on hover. The prototype's frame says "Nothing drawn yet" in the page's own words
+where it reloaded before the first drawing existed.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**Every conversation says which agent and model it is on.** The head of the first page's conversation and
+of the console dock reads the agent as it named itself at the handshake, with its version, and the model it
+is on as the agent names it — "on OpenCode 2.2.5 · GPT-6.1 Sol fast" — and a stage's receipt says the same
+on its first line. On the Voyage there is no one answer, since the stage decides: the draft and the surfaces
+on the project's agent with the board's model, the captains on the cruise settings' model, so each running
+part says its own. *Make ready* now opens and closes a session as well as shaking hands, so the models an
+agent offers are on the Settings tab to pick from before the first conversation rather than after it.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A reopened sketch picks its conversation up at once.** The board keeps a conversation in memory, and a
+restart lost it from the page until the next message, when the agent loaded the kept session and replayed
+it. Opening a sketch now loads the kept session straight away where the agent can, so the box shows what
+was said before and the person can go on, on the agent and model it names.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A replayed conversation keeps the person's messages apart.** When a sketch's kept session is loaded, two
+messages sent with no answer between them came back as one bubble. The agent replays each message whole,
+so each is now a turn of its own, and the agent's words before a message stay before it.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The draft runs over the Agent Client Protocol from the board, and can ask instead of assume.** Where the
+board can launch the project's agent, the draft after `./init` is a session of it rather than a headless
+child: the agent's words and tool calls are lines on the receipt as they happen, a permission the board
+cannot grant and a question only the person can answer are cards under it, answered there, and a turn under
+way has a Stop. Every stage's prompt now carries one rule: ask the person what only they can decide, one
+thing at a time, and write it down; assume only what the project already settles. `make draft` from a
+terminal, and the draft on a project whose agent has no launch row, run as they did.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The surfaces and the assessment run over the Agent Client Protocol from the board, as the draft does.**
+Where the board can launch the project's agent, Draw the surfaces and the next-feature assessment are
+sessions of it: what the agent reads and writes is on the receipt as it happens, a permission the board
+cannot grant and a question only the person can answer are cards under it, and a turn under way has a
+Stop. `make surfaces` and `make assess` from a terminal, and both on a project whose agent has no launch
+row, run as they did. The model, triage, launch, the adoption steps and the captain's drives still run
+headless; each has more than one session in it, and comes in its own change.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The model, triage and launch run over the Agent Client Protocol from the board, as the draft does.**
+Where the board can launch the project's agent, approving a storyboard, Send on the Feedback card and
+Continue the build are sessions of it, with the agent's words and work on the receipt, its questions as
+cards, and a Stop. The model is asked with the project's own script's prompt (`scripts/agents/model.py
+--prompt`), less the sentence written for a session with nobody to ask; triage is given the numbers nobody
+has routed; a launch charts and splits over the protocol and then enables `/cruise` and casts off as the
+script does. A stage that ended without what it was for — no slice in the model, a record left unproposed,
+no split — is a failed step that says so, and each stage's end is said in its own words rather than a
+`make`'s. A running model or drawing is seen from another window of the project by the same marker the
+scripts write. The scripts from a terminal, and every stage on a project whose agent has no launch row, run
+as they did. The adoption steps and the captain's drives still run headless.
+
+**Catch-up:** `scripts/agents/model.py` gains `--prompt`; a project generated before it runs the model
+headless from the board until `slipwai migrate` carries the script in.
+
+**An adoption step only the agent can take runs over the Agent Client Protocol from the board.** The
+build floor, `smoke`, the parity list and the rest of what a decided strategy hands to the agent are, where
+the board can launch the project's agent, sessions of it: the agent's reading and writing on the receipt
+as it goes, a question only the person can answer as a card, and a Stop. The step is asked with the
+project's own script's prompt (`scripts/agents/step.py --prompt`), so the words are one place's. The chain
+still reads the tree afterwards, and the step is done when the tree says so. A project whose agent has no
+launch row, and the script from a terminal, run as they did.
+
+**Catch-up:** `scripts/agents/step.py` gains `--prompt`; an adoption refreshed before it runs its steps
+headless from the board until `slipwai adopt --refresh` writes the script again.
+
+**The captain's drives can run over the Agent Client Protocol.** The toolkit carries the keel's protocol
+client (`scripts/agents/acp.py`, written by `make shared`), and `scripts/agents/drive.py` is a `/sail`
+session on it with a process's face: the captain's watch on the deck log drives it as it drives a print
+session, the agent's words and tool calls are lines in the fleet's stream, the model `cruise.json` names is
+set where the agent offers it, and a stop is the protocol's cancel. Nobody is in the berth, so a write
+inside it is allowed this once, one outside it refused with a line, and a question declined; a stage that
+must ask parks on a `question` line as it did. The skipper's round takes the same way. Opt-in by
+`SLIPWAI_ACP`: `1` takes the initialised harness's launch row, any other value is the command that starts
+an agent. Unset, every drive runs in the harness's print mode exactly as it did; the launch rows are
+unproven, and the board will turn this on for a project once one is.
+
+**Catch-up:** the two scripts arrive with the toolkit on `slipwai migrate`; nothing changes for a project
+that does not set the variable.
+
+**The board reads a project's script for its prompt flag before it runs it.** The model stage and the
+adoption step ask the project's own script for their prompt with `--prompt`. A project generated before
+that flag existed keeps the older script, which ignores its arguments and runs the stage: asked for its
+prompt, it started the very session the board was about to start, under a timeout that killed it thirty
+seconds later, and the Voyage meanwhile showed the run as somebody else's. The board now reads the script's
+text for the flag and never runs a script that does not know it; such a project runs its stage headless,
+once, as before.
+
+**Catch-up:** nothing; `slipwai migrate` carries the scripts with the flag in.
+
+**Make ready and Sign in, on the Settings tab.** Under each agent this machine can launch, *Make ready* does
+the handshake once, ahead of the first conversation — the agent started exactly as a session starts it,
+through the board's own client, in a folder of the board's — and keeps what the agent said of itself: its
+name and version, how long it answered in, whether it can pick a conversation up again, and the ways it
+offers to sign in. An agent fetched with `npx` is fetched here, with its lines shown, so the first turn of
+somebody's first conversation is not also a download. *Sign in* calls the agent's own `authenticate` for
+a method of its kind; for a method of the terminal kind the page shows the one line to run. An agent that
+cannot start is a recorded fault on its row, and one this machine cannot launch gets no button.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**Install an agent from the Settings tab.** A harness distributed as a binary now carries, on its registry
+row, the protocol registry's archive for each platform — the URL, the command inside it, and the sha256
+where the manifest gives one. On a row this machine cannot launch the page offers *Install*: the archive
+is fetched, its sha256 checked against the registry's, and its command unpacked under `~/.slipwai/agents/`,
+where the board's launch finds it from then on; *Make ready* is its first start. Where the manifest gives
+no checksum — Cursor, Devin and Junie, on 2026-11-05 — the board fetches nothing and shows the link and
+the one command to put on PATH. A fault is said on the row. Nothing here installs Node, the board or a
+cloud target.
+
+**Catch-up:** nothing; the rows are data, and the board is served from the installed command.
+
+**Auto on the Settings tab picks what was made ready, not the first `npx` row.** With Node present every
+package row can be launched, and *Auto* took the first in the registry's order — Auggie — over the Claude
+Code and OpenCode the machine had. It now takes the first agent made ready that needs no sign-in or has
+had it, then the first made ready, then the first found as a binary, on PATH or installed by the board,
+and a package `npx` would fetch last; the row says which. A row installed but never started no longer
+reads as ready. And every page's script is parsed by Node in the suite, after a Python escape that was not
+a JavaScript one broke the Settings tab's buttons on 2026-11-06 with nothing to say so.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A project's captains can run over the Agent Client Protocol, switched on from the board.** `sessions`
+joins the cruise settings: `print`, the agent's print mode as it always has been, or `protocol`, where a
+captain's `/sail` session is one the board can see into — its work shown as it goes in the fleet's stream,
+and a stop that stops. The *Who answers* card on the Voyage sets it, through the project's own
+`/cruise-settings` script, and the captain reads it. A project that never flips it runs exactly as before;
+`SLIPWAI_ACP` in the environment still says first.
+
+**Catch-up:** `slipwai migrate` carries the new setting's explanation into `commands/cruise-settings.md`; a
+`.specify/cruise.json` without the key reads as `print`.
+
+**The app checks that it is the same release as the project it opens.** A project records the newest
+slipwai that wrote it, `generator.updatedWith` in `project.json`. 2.1 moved a run's state under
+`.slipwai/run/`, so an older app opened on a migrated project would show an empty board and write your
+answers where no captain reads them. Now:
+
+- If the project is newer than the app, every page says so, and the app changes nothing until you update
+  it.
+- If the project is older than the app, the board works and suggests `slipwai migrate`.
+
+From 2.1, the app also tells the scripts it starts which release it is. The project's own
+`scripts/agents/fleet.py` then refuses `start`, `relight` and `tell` from an older app. Running it yourself
+from a terminal is never refused. An app older than 2.1 cannot be held to this, so update the app at the
+same time as you migrate.
+
+**Catch-up:** `slipwai migrate` brings in the new `fleet.py`. Update the app in the same sitting.
+
+**A cruising run no longer stops to wait for a reply nobody owes it.** Under `/cruise` with
+`decide: recommended-first` or `skipper-always`, a slice's note that has gone unanswered past `wait_bound`,
+and a count of unread decisions over `decision_ceiling`, used to park the whole fairway. One of these stopped
+a fairway overnight because of a slice's own note about an ignore file. Both now stay on the board under
+*Waiting on you*, to be read whenever you get to them, and the fairway carries on. A cruising fairway still
+parks for anything no agent may supply. Outside cruise, both rules work exactly as before.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/inbox.py` and `captain.py`.
+
+**Everything a run writes about itself now lives in one folder, `.slipwai/run/`, and the ignore file has one
+line for it.** Deck and harbour logs, `running/` and its pid files, berth records, the ACP, console and stage
+sessions, `activity/`, `try-it/`, `walks/`, the catch-up page and its archive, `run-state.json`,
+`harbourmaster.json`, `preflight.json` and the merge and mend scratch worktrees all moved there. Before this,
+the run's files were ignored one name at a time, and the list kept falling behind: `.slipwai/acp/`,
+`console/`, `stages/` and two pid files were never ignored, so `check-slice-scope` failed every slice's berth
+on files no slice wrote. What stays at `.slipwai/` is committed: `dispatch/`, `extensions.json`,
+`hooks.json`, `guards.json`, `quickstart.json`, `packages/`, `migration.json` and `shape-transitions/`.
+
+**A project that has not migrated keeps working.** The board and the toolkit read the layout from
+`.gitignore`. Until the line `.slipwai/run/` is there, they read and write the old places. Log refs keep the
+old path spelling, so a machine not migrated yet still receives every line from one that is.
+
+**Catch-up:** stop the fleet first (`python3 scripts/agents/fleet.py stop`), then run `slipwai migrate`.
+It moves the run's state from `.slipwai/<name>` into `.slipwai/run/<name>` and rewrites the ignore lines,
+including an adopted repository's marked block. It refuses while any process under `running/` is still
+alive. Running it a second time changes nothing. Restart the fleet afterwards.
+
+**A red trunk stops the line, and an agent is sent to fix it.** When trunk's CI goes red, every captain
+holds at its next boundary and starts nothing new until trunk is green again. The harbourmaster sends the
+new trunk mender (`agents/harbour-trunk-mender.md`) into a worktree of its own, with the red commit, the job
+that failed and its log. The mender fixes forward, or reverts the merge that went red, and its branch lands
+through the same `make verify` gate as a slice's. Before this, a red trunk only refused merges, and the
+order to fix it could go missing: it went to the captain whose `merged` line named the commit, and that
+line can arrive many minutes after the red. Each attempt shows on the board as `mend`, then `mended` or
+`mend-failed`. After `attempts` failed tries the red parks for you, with the mender's last reason. To be
+asked about every red straight away instead, set `"mender": "off"` in `harbour.json`.
+
+**What the mender may change is checked, not trusted.** It may never edit a gate or what runs one:
+`scripts/`, `tools/`, the hooks, the `Makefile`, the controlled files and the agents' own material are all
+refused. In `.github/workflows/` it may only move an action's `uses:` to another ref of the same action, for
+example `upload-artifact@v3` to `@v4` when GitHub refuses the old one at *Set up job*. A revert may touch
+only what the reverted merge touched.
+
+**It also lands what slices hand back.** While trunk is green, the mender takes one open need at a time:
+the `.env.example` lines, a `docs/design.md` section or a `packages/` change that a slice may not make
+itself. It takes needs written `by: fleet`, and under `/cruise` also needs written `by: person`, as long as
+their check reads a shared file. The need's own check then ticks it on trunk, and the slice's park clears
+without anybody being asked.
+
+**Catch-up:** `slipwai migrate` brings in `scripts/agents/mender.py`, the new brief, and the updated
+harbourmaster and captain. Restart the fleet afterwards.
+
+**A forge is a fifth kind of package.** Where a project's repository lives and its CI runs — GitHub, a
+Gitea, later a GitLab — can now arrive as a package, as a language, an extension and a cloud already do.
+A forge package carries a `forge.json` (the hosts it claims, the one GET that recognises a host it does
+not, the credential every refusal should name, whether a pipeline there can become a cloud identity, and
+the CI dialect it runs) and a standard-library `scripts/forge.py` that is the one implementation of every
+call to that forge's API. `slipwai forge list|install|remove|check` manage them, and
+`slipwai package new <name> --kind forge` writes one that passes its own checks as written. Two installed
+forges claiming one host are both refused, each naming the other, since nothing could choose between them.
+
+`python -m slipwai.conformance --forge <dir>` holds a forge package to its manifest, its `FORGE`, the
+scripts it ships, its version, and **contract 1**: `forge.py describe` and `ci-runs` are run against the
+package's own stand-in, served on this machine, and every verb it does not claim must exit 3. No network
+and no account. The catalog schema is 9.1; every language, extension and target package built for 9.0
+loads unchanged, and the `[forge]` section of `import-surface.txt` promises one module,
+`slipwai.forge_protocol`.
+
+Nothing yet asks a forge anything: pushing, creating a repository and reading trunk's CI do exactly what
+they did. The plan that follows is `docs/forge-plan.md`.
+
+**Catch-up:** nothing; no project changes, and a machine with no forge installed behaves as before.
+
+**Cast off makes the repository on the forge your remote is on, through that forge's package, and never runs
+`gh` for a remote that is not on GitHub.** The board works the forge out from `origin`: an installed forge
+that claims the host, else one whose probe the host answers. That forge's `scripts/forge.py` makes the
+repository (always private) and main is pushed; a missing token or sign-in is refused by name, for example
+"set GITEA_TOKEN where the board runs". A remote given when a project is made, or added on the board, also
+records `"forge"` in `project.json` and gives the project `scripts/forge.py`. Where no installed forge
+handles the host, nothing is guessed: the board looks in the package index for a forge whose probe answers
+there and says which to install (`slipwai forge install gitea`), and never installs it for you. A github.com
+remote with no forge package installed works exactly as before. The keel's own Gitea call is gone; it lives
+in the gitea forge package.
+
+**Catch-up:** nothing for a project on GitHub. A project on a Gitea runs `slipwai forge install gitea`
+before its next Cast off; nothing is recorded in its `project.json` until `slipwai forge use` arrives.
+
+**`slipwai forge use <name>` chooses a project's forge, and the harbour reads trunk's CI on that forge, not
+always with `gh`.** In a project, `slipwai forge use gitea` records the forge in `project.json`, gives the
+project the forge's `scripts/forge.py`, and commits both. `slipwai forge use none` says the project has no
+forge. While a fleet is out, the command is refused. From the next merge, the harbourmaster reads trunk's CI
+through `scripts/forge.py ci-runs`, and the mender gets a failed run's log through `failed-log`. A remote that
+is not on GitHub, with no forge chosen, is never asked with `gh`. It reads "CI unread: no forge for
+<host>", and the message names the install, not `gh auth login`. Wherever a chosen forge says its CI lives,
+that place is guarded as `.github/workflows` is.
+
+`./init` no longer installs or signs in `gh` for a project whose recorded forge is not GitHub. A new target
+from `slipwai package new --kind target` gets a `bootstrap.py` that asks `scripts/forge.py` and names no
+forge. An adopted repository's gate goes where its installed forge keeps CI.
+
+**Catch-up:** nothing for a project on GitHub, or for one with `"ci"` set in `harbour.json`; both read CI as
+before. A project on a Gitea runs `slipwai forge install gitea` and then `slipwai forge use gitea`.
+
+**`slipwai generate --remote <url>` asks that remote's forge what this machine needs.** The board passes the
+repository it was given. For a Gitea remote, a target that deploys is checked for `GITEA_TOKEN`, never for
+`gh`. A target that asks its forge through `scripts/forge.py` is refused beside a remote no installed forge
+handles, and the refusal names the forge to install. On a migration, Renovate's workflow pattern follows the
+recorded forge's CI directory.
+
+**A slice's worktree left in the middle of a rebase is put back on its branch.** A session rebasing its
+slice when the fleet is stopped leaves the worktree on a detached HEAD with the rebase open. Nothing then
+had the branch checked out, the folder stood in the way of a new worktree, and the slice parked for a person
+to move it or check the branch out. The open rebase is aborted, which leaves the branch as the session last
+committed it; the harbourmaster rebases at the merge.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/moorings.py`. Nothing to change in a project.
+
+**A freed slot is taken, and a cleared slice is carried on, while the turn is still running.** Two faults
+left a cleared slice unstarted beside a free slot until the fleet was stopped. A `slots` line that already
+counted the ended slice out was read as the number from before it whenever the harbourmaster wrote it ahead
+of the captain's own `merged`, so the stream stayed at the sessions it had. And a park that names its slice
+only at the head of its why, as a captain's own park of one slice does, was not recognised once cleared.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/captain.py`. Nothing to change in a project.
+
+**A slice in flight takes a migration even where trunk's other work conflicts with its own.** The captain
+brought a migration into a slice's worktree by merging the whole of trunk. The day after that shipped, three
+of lean-coffee-club's five slices refused it: a sibling's merged code touched what the slice was writing, the
+merge was abandoned, and those slices ran on the pages the migration had replaced. Now only the files the
+migration changed are taken, as trunk has them, and committed in the worktree; a sibling's work is met at
+the slice's own merge, as before, and the harbourmaster's rebase drops the commit because trunk already says
+the same. A file of the migration that the slice changed itself is left as the slice has it, and the captain
+names it.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/moorings.py`. Push the migration and start the fleet
+again.
+
+**A test of the board no longer fails at random on a slow runner.** A start page asks `git`, `node`,
+`python` and `make` for their versions before it answers, and the board the suites drive asked the
+runner's own: one Windows run took twelve seconds over that while the test's window waited five. A board
+under test now has a machine that lacks nothing unless a case says otherwise. Its server is also stopped
+before its socket is closed, where it was closed first — the `WinError 10038` a Windows log carried once
+a case, from a thread still selecting on a socket that had gone.
+
+**Catch-up:** nothing; it is this repository's own tests.
+
+**A brief can say where the product runs, and the hand-over starts it there.** *Who runs it* takes a third
+line, `- Where it runs:` — your AWS account, your Azure subscription, a platform another team runs, or
+nowhere yet — and the first page proposes it from what was said or asks. The hand-over then starts from the
+quickstart that place names (`aws-customer-product`, `azure-staff-service`, `existing-platform-service` or
+`internal-tool`) instead of always the laptop, so the shape the brief's other two lines give reaches
+`generate --shape`. It does so only where this machine can reach the place; otherwise it starts on this
+machine and says what is missing. On the laptop the page no longer promises a staging environment while
+deploying nowhere: it says what the build will be when it goes live.
+
+**Catch-up:** none. A brief without the line starts on this machine, as before.
+
+**A park you clear is carried on even where the fleet was stopped while it stood.** A captain that was
+asked to stop wrote `stopped` after the slice's `parked` line, and the check that picks a cleared park up
+mid-turn read only a park as the slice's last word. So a slice parked, stopped with the fleet and then
+cleared was stepped past until the turn ended: a finished slice waited one merge request from trunk while
+its captain started the next one.
+
+**Catch-up:** `slipwai upgrade` carries the new `scripts/agents/captain.py` into the project.
+
+**A conflict at a merge is settled where the rebase stopped, and a capability's last slice can record its own
+gates.** A project's second feature, five slices at once, was refused 53 times for 34 merges. Three causes
+are answered here.
+
+- *The feature's record files are woven.* `decisions.md`, `adversary-log.md` and `benchmark.md` are added to
+  by every slice. The rule for them held only a commit that added to the very end of the file and changed
+  nothing else; a slice that reworded a line of its own entry in the same commit was refused. Now the
+  commit's changes and trunk's are both applied wherever they do not touch the same lines, and two additions
+  at one place are both kept, trunk's first. Only the same lines changed two ways is still a conflict.
+- *Any other conflict is the mender's before it is the slice's.* Under `/cruise`, one bounded session of
+  `agents/harbour-trunk-mender.md` runs in the harbourmaster's scratch worktree, mid-rebase, on the files git
+  stopped on — code included, and a rendered file such as the draw.io canvas by its `make` target. It is held
+  mechanically: the rebase must be where it was left, no other file may have changed, and no conflict marker
+  may remain. The whole gate runs on the result. Where the mender does not settle it, the merge is refused as
+  before, with the reason, and the slice resolves it in its own worktree. Each session is a `mend` line and
+  its outcome in the harbour log, job `conflict`. `harbour.json`'s `conflict_minutes` bounds it (15 where
+  unsaid); `0` turns it off.
+- *A capability's record is its slices' to write.* The harbourmaster holds the merge that makes a capability
+  whole until `specs/<feature>/capabilities/<capability>/gates.md` says `Cleared:` on that slice's branch,
+  and `check-slice-scope` refused that path to every slice, so each one handed the record back and was
+  refused until the mender had landed it on trunk. A slice may now write its own capability's folder, under
+  the feature that capability's slices are under, and is told that path where it wrote another.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/conflicts.py`, `harbourmaster.py`, `mender.py`,
+`scripts/check-slice-scope.py` and `agents/harbour-trunk-mender.md`. Nothing to change in a project. A
+project that wants every conflict to go back to its slice sets `"conflict_minutes": 0` in `harbour.json`.
+
+**A prototype and a storyboard can be sent to somebody who is not at the board.** Both were served from
+this machine only, so there was nothing to link to, and a storyboard is a folder: its file alone is a page
+of empty frames. *Save a copy to send* — under the prototype on the first page, and under the storyboard on
+the Voyage — downloads one HTML file with everything the page shows inside it: stylesheets and scripts
+written in, pictures as data, each framed page in its frame, each linked page drawn at the end. A strip on
+the copy says what it is and when it was made; a storyboard's says where its verdict stood. A copy carries
+only what the board would have served for that page, names what it left out, and says how much of it still
+loads from the internet. Nothing is uploaded and nothing is written to the project; a verdict is still
+given on the board.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A crossing from version 1 can be confirmed.** `python3 scripts/check-migration.py --confirm` could never
+succeed on some projects, and until it does nothing can be claimed in the proposed fairways, so `/cruise`
+and `/sail` could take no work. Two things were wrong:
+
+- The crossing searched a story split's whole text for anything shaped like an id. Scenario, requirement and
+  rule ids quoted in its notes (`CS-3`, `FR-006`, `V-10`) were listed as slices to place. It now reads a
+  split's slices from the first column of its `## Slice graph` table, and from the `slices/` directories.
+- On the event-modelling profile it listed slices only the split holds. The chart is rendered from the
+  model, so those could never be placed. They are now left out of `unplaced` and named on the catch-up page,
+  under *Slices the model does not hold*.
+
+`--confirm` now judges the chart: it passes when no slice on the chart sits outside a named fairway. A name
+the crossing listed that the chart does not hold is reported, not refused.
+
+**Catch-up:** `slipwai migrate`, which brings the corrected `scripts/check-migration.py`. A project that
+already crossed and could not confirm then runs `make chart` and `python3 scripts/check-migration.py
+--confirm`: it passes once the chart has no `unplaced` slice, and prints the listed names it set aside.
+
+**The Decisions tab lists each decision once.** A decision a launch took was written to the deck log with
+its number as the line's `id` and a sentence as its words, so the tab showed it as "D9 (not in
+decisions.md)" and showed the `decisions.md` entry again beside it: twenty rows for ten decisions. The
+line is now matched to its entry by that `id`, and one row carries the question, the options and the
+receipt.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A decision the chart took is said as one, not asked.** The chart recorded its context decision and then
+posted it as a question, so every launch stopped a person to confirm what the stage had already decided
+with its reasons written down. It posts a `decision` line now, worded with the way to overturn it, which
+the board lists under *Read and mark read*; a `question` is kept for a seam the evidence cannot settle. The
+box under a question answers that question — the answer is the `decision` that closes it, written by the
+person, as `decided_by: human` — where it used to write a note beside it and leave the question standing.
+
+**Catch-up:** a project regenerates its command pages with `slipwai migrate` to get the chart's new words;
+nothing else changes.
+
+**A fairway that is waiting for its first slice is "not started", not "stalled".** A launch writes its
+decisions into the fairway they are about, so a fairway whose slices all wait on another's had lines in
+its log and no captain writing more. After the stall bound the Fleet tab's headline read "Stalled: nights
+stopped writing without a word" over a fleet that was working. A fairway is stalled only once a captain
+has claimed a slice of it or written a heartbeat.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A further feature is drawn, modelled and split before it is built, and a launch no longer skips all
+three.** In a project that had finished a feature, **Continue the build** on the next one exited in a second
+and said the fleet was cast off: every stage above the chart asked whether the *project* had a model, a chart
+and a storyboard, the first feature answered yes, and the fleet started on a chart with nothing left in it.
+**Draw the storyboard** drew the finished feature, **Model** was never offered, and the stage strip read
+done. Each stage now asks about the feature in hand, the one `.specify/feature.json` names. A slice in
+`docs/event-model/model.yaml` may say which feature it belongs to (`feature: <its directory under specs/>`),
+`make chart` carries that into the chart, and a slice that says nothing belongs to the feature the chart is
+written under, so a project with one feature reads as it did. The model step for a further feature adds its
+slices to the model and leaves the ones already there alone. Still one chart per project: where a further
+feature's slice records and deck logs live is not changed by this (#131).
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/feature_stages.py`, `launch.py`, `model.py` and
+`surfaces.py`, `scripts/event-model/chart.py` and `model.ts`, `commands/launch.md` and the re-rendered
+`commands/sail.md`. An existing model and chart need no edit. For a further feature that was launched before
+this and built nothing: press **Draw the storyboard** again.
+
+**A further feature's slices are built, merged and logged like the first feature's.** A project has one chart,
+written under its first feature, and a later feature's slices are rows on it that name their own feature. The
+fleet took the chart's feature for every slice, so a later feature's slice was read in the wrong folder: its
+hand-overs counted as failed attempts, its story was never owed a seed, its capability's gates were not found
+at the merge, `clearance.py --feature <later feature>` refused to answer, and its decisions hid behind the
+first feature's of the same number. A slice's files are now read under the feature its chart row names. A
+stream has one log, under the chart's feature, and a session is told where it is in `$SLIPWAI_DECK`; lines a
+session already wrote to a log under the later feature are still read, and still travel. A project with one
+feature behaves as it did.
+
+**Catch-up:** `slipwai migrate` carries the toolkit's scripts under `scripts/agents/`, `scripts/render-fairways.py`
+and the three pages that say where a session writes its lines (`/sail`, `/chart`, the captain's brief).
+
+**A remote on Gitea is created, as one on GitHub always was.** A project given `https://<gitea>/<owner>/<name>` and a target that deploys nothing had its `origin` added and a push tried, and only GitHub was ever created on: moustache-rating-app's push found no repository, and the project was finished without one. Where `GITEA_TOKEN` is set and the host answers as a Gitea, the board now creates the repository, private, by the calls the cloud targets' `bootstrap.py push` makes, then pushes `main`. With no token, the line that says the push failed says to create it or set `GITEA_TOKEN`.
+
+**A fleet never casts off onto a remote nothing was pushed to.** Cast off and Continue the build publish an `origin` that has never been pushed to first, and refuse with what the forge said where it is still not there. moustache-rating-app's three captains spent an hour on their first claim, each a push to a repository that did not exist.
+
+**A refused claim says what the forge answered.** The captains said "a forge that cannot be reached, not a race" of a forge that answered every push with *Repository not found*. A claim refused because `origin` does not exist now says so and how to make it; any other refusal carries git's own reason.
+
+**Catch-up:** `slipwai migrate` brings the new `claims.py`; restart a running fleet to pick it up. The board's changes need nothing beyond upgrading slipwai.
+
+**A slice is no longer parked in the second it asks for its merge, and a park about a merged slice clears
+itself from the harbour's own answer.** A slice's merge requests are numbered from nought at every run, and
+an answer already in the harbour log under that number is the earlier asking's. The guard for that compared
+against the new request's time, which a request did not have until its line was written, so it never held:
+the captain was handed an hours-old refusal at once, ran the slice again to resolve nothing, and parked it as
+out of runs while the harbourmaster was gating and granting the merge it had just asked for. The request is
+now stamped when it is made. And the
+receipt that clears a park about a merged slice reads the harbourmaster's `granted` as well as the captain's
+`merged`, so a slice that is on trunk never waits for a person to say so.
+
+**A slice in flight takes every migration, not only the first.** The files an earlier take had put in a
+slice's worktree counted as the slice's own changes from then on, so a second migration left them as they
+were: a slice in flight through two migrations ran on the first one's scripts until it merged.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/captain.py`, `harbourmaster.py` and `moorings.py`. Nothing to change
+in a project.
+
+**A test of the captain no longer fails at random on a slow runner.** The case holding that a park cleared
+mid-turn takes the free slot kept its other slice in flight with a twenty-second sleep, and the refill
+looks every fifteen: a berth and a session had five seconds to start, and a Windows runner took 5.7. The
+slice is now held by a file the case lets go of once it has seen the cleared one start, so the order is
+forced rather than raced, and a refill that stopped reading cleared parks still fails it.
+
+**Catch-up:** nothing; it is this repository's own tests.
+
+**A test that hangs fails its CI job in half an hour, and the test that hung no longer can.** Nothing a
+project receives changes. The keel's own gate had no time limit on a job, and one test read a captain's
+output after ending it at a limit while the sessions it had started still held the pipes; that read never
+returned, and a macOS job sat for two hours with trunk's next run queued behind it.
+
+**Catch-up:** nothing; this is the keel's own gate.
+
+**The mender settles up to twelve stops of one merge's rebase, and a merge that outruns them says so.** A
+slice far behind trunk stops on the same file once per replayed commit; at four stops the merge was refused
+part-way with nothing in the refusal saying the mender had been sent.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/conflicts.py` and `harbourmaster.py`. Nothing to change.
+
+**A slice parked on something other than its questions is no longer re-run every turn.** Under `/cruise`
+the captain resumed a parked slice as soon as every question it had asked was decided, even when the park
+holding it was written afterwards about something else — a merge only a person could grant. The session
+re-entered, found nothing to do, parked again, and was resumed again: game-club-manager's three streams
+made over a hundred claims each, a paid session every time. The captain now resumes such a slice only when
+its newest park was waiting on questions that were still open when it was written, which is the rule the
+harbourmaster already cleared those parks by.
+
+**Catch-up:** `slipwai migrate`.
+
+**A question on the Waiting card reads once, in its own words.** A stage's question showed three times —
+cut short in the heading, whole underneath, and again as the log line it came from, in field syntax — with
+a raw timestamp beside it. The row now carries the question whole, the slice and the id as a tag, the time
+as a clock, and the log line folded away. A time written with an offset and microseconds reads as a time.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A gate refusal carries the failure, not what was printed round it.** The lines a refusal quotes from a
+failed check leave out a package manager's account of its own exit, rules of dashes, a test runner's tally
+and warnings, so the eight lines it carries are the check's own.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/harbourmaster.py`. Nothing to change in a project.
+
+**A run no longer stalls on a worktree git refused once, a refusal that names no reason, or a conflict git
+hid.** A project's second feature stopped with every remaining slice waiting for a person, for three causes.
+
+- *A slice's worktree is made without an upstream, and tried again where only the branch was made.* Cut
+  from `origin/main`, git wrote each new branch an upstream in `.git/config`; with several made at once one
+  attempt lost that file, the branch was left with no worktree, and the slice parked for a person on a
+  command that works when run again.
+- *A refused merge says what the failed check said.* The refusal carried make's line alone, such as
+  `make[1]: *** [check-decisions] Error 1`. It now carries the failing target and the check's own last
+  lines, so the slice is told which decision, row or file the check named.
+- *The harbourmaster's rebase does not use `rerere`.* Where a checkout has it on with `rerere.autoupdate`,
+  git staged a conflicted file from a recorded resolution and still stopped, leaving no path unmerged: the
+  merge was refused for "files git did not name", and nothing could weave the file or send the mender.
+
+- *Merge attempts are counted per cause.* A slice refused for its capability gates, then for a conflict,
+  then for a check, has answered each one; it parks only when the same refusal has come back `attempts`
+  times. The runs one slice may have between a person's words still bound the whole.
+- *A park answered from the terminal gives the slice its runs back.* `harbourmaster.py --clear` writes its
+  `cleared` line `by: person`, and it counts as a person's word as a `told` does. A slice cleared that way
+  parked again on its next run as spent.
+- *A park about a slice that has merged since clears itself.*
+- *Another slice's `code` list follows a file this slice moved.* `check-model` wants every path a block's
+  `code` names to exist; a slice that renamed or deleted a file an earlier slice lists could not correct the
+  list, and the fleet could not land the correction ahead of the slice. `check-slice-scope` now allows that
+  one change to another slice's block: paths gone from the tree leave its `code` list, and paths added to
+  it exist.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/harbourmaster.py`, `captain.py`, `moorings.py` and
+`scripts/check-slice-scope.py`. Nothing to
+change in a project. A slice already parked on *a worktree … could not be made* is answered once (say go)
+and carries on.
+
+**A run stops waiting on a person for things that were never a person's.** One afternoon of a real run left
+104 items under *Waiting on you*, and about three of them were decisions. The rest were these.
+- **A slice could not say it was built.** `mark-set` and `demo` had no command, so a session appended them to
+  the log by hand, and a harness that judges each action refused a session editing the record it is judged
+  by. `python3 scripts/agents/deck_line.py mark-set --slice <id> --mark <mark>` and `… demo --slice <id>
+  --verdict <verdict>` write them now, held to the chart's `sets` and the three verdicts; `/sail`, the
+  captain's and the watch's briefs, the stop hook and the gate's own refusals name them.
+- **A mark is set once.** The gate asked for every `mark-set` again on every run. A mark already in the
+  slice's log stands; the `demo` line is still owed by each run, since it is the one that is true of this
+  head.
+- **A park was lifted that trunk had nothing to do with.** A merge refused on a red trunk cleared every later
+  park on that fairway once trunk was green, whatever it was for, so a slice that could not pass its gate
+  was dispatched about once a minute and `attempts` bounded nothing. One refusal now clears the one park it
+  caused.
+- **The usage limit was read as a crash.** `You've hit your 5-hour limit · resets 6:50pm` names none of the
+  words the pause looked for, and a limit said as the last line of a turn that ended normally was not
+  looked at at all. Five fairways spent their attempts in seconds and parked. Any limit that was hit or
+  that says when it resets is a pause until then, with no attempt spent.
+- **The mender failed where it had succeeded, and could not start where it was needed.** Every need it
+  landed was sent a second mender, which found nothing to do and was recorded as a failure. A landed
+  branch was never deleted, and a need was named by its fairway and position alone, so the next hand-back's
+  first need met a branch already called that and never started. A landed need is not tried again, its
+  branch goes, each need's branch carries its own hand-back's instant, and a feature's mock-ups are a
+  shared surface the mender may land.
+- **The same note said again was listed again.** A slice's hand-back asking for the same thing — word for
+  word, or in other words that share half of them — is one row, the newest, which says how many times it
+  was said; answering it answers the earlier ones.
+- **Stopping the fleet left a captain waiting ninety minutes.** `fleet stop` signals every process at once,
+  a captain gives its claim back only once its last line is on the forge, and the harbourmaster that puts
+  it there died on the signal. It now goes on publishing until the captains stopping beside it have left.
+- **A berth made before a migration kept a link to where the logs used to be.** A link is held to where it
+  goes, made again where that is not the project's logs, checked before every run, and a berth still on the
+  old layout is given the new place too, for the rebase that is coming.
+- **A need in another fairway's code was nobody's.** The mender may not touch application code, and no
+  session of the fairway that owns it was told. A captain now puts an unmet need whose check reads a path
+  its fairway owns to that fairway's next session.
+- **Two slices that each added a decision were sent back to their berths.** A rebase that stops only on a
+  feature's `decisions.md` or `adversary-log.md`, where the commit only added to the end, is carried on by
+  the harbourmaster: trunk's file, then what the commit added. An entry that was edited is still a conflict.
+- **A story's dates went stale, and a berth's seed reached another berth's database.** `try-it.json` may
+  write a date relative to the day it runs — `{today+3}`, `{next-thu}`, `{next-thu+7}` — and `try_it.py seed
+  --slice` and `people` run with what their caller exported ahead of `.env.example`.
+- **The captain asked for `/drive`.** The command has been `/sail` since the rename and the word stayed in
+  the captain's prompt, so a harness that takes slash commands was sent one no project has.
+
+**Catch-up:** `slipwai migrate` brings the command, the gate and the wording. Then, for a slice that is
+built and parked for a line it could not write, write the line with `deck_line.py` and start the fleet
+again; a story with fixed dates in its `try-it.json` can take the relative ones. Branches named `mend/*`
+left by earlier runs are safe to delete once their work is on trunk. One thing no release can do for you: a
+print-mode session of a harness that asks whether to trust a workspace can ignore the project's allow-rules
+in a workspace nobody has opened interactively; open the project in the harness once and accept its
+question.
+
+**A slice can add a dependency without stopping, and a park on something the fleet is already landing clears
+itself.** Where a workspace keeps one lock at its root (`package-lock.json`, `pnpm-lock.yaml`, `uv.lock`),
+that lock was the host's: a slice that needed a dependency handed it back, the mender landed it, and the slice
+waited. The lock is derived from the manifests, so it is the slice's now, written in the same change as its
+own service's manifest line. Where two slices' locks conflict in the harbourmaster's rebase, trunk's is taken
+and the lock is written again from the merged manifests by its own tool; the gate runs on the result. And a
+slice that parks on a need it has already handed to the fleet, with no check of its own, takes that hand-back's
+check: the park clears when trunk has it, without a person saying what trunk already says.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/lockfiles.py`, `harbourmaster.py`,
+`scripts/check-slice-scope.py` and the re-rendered `commands/sail.md`. Nothing to change in a project; a
+workspace whose lock is not one of the three named still hands a dependency back as before.
+
+**A stage that ends a moment before its captain ends it no longer parks its slice.** On macOS a signal to a
+process group whose only member has exited and not yet been collected is refused, and the captain took the
+refusal for a fault: the slice parked on "the captain met PermissionError: Operation not permitted". The
+refusal is read as what it means, that the stage is gone.
+
+**Catch-up:** run `slipwai migrate` to carry the corrected captain into a project; nothing else to do.
+
+**An adopted repository's stages go to the agent the board runs on, and say so when they cannot.** `./init`'s
+"Hand it to" offered whatever the tree or the environment read first, and every stage after it runs through
+the harness picked there — so a board running on Claude could hand the build floor to Cursor, whose handshake
+it had never signed in to, and the step stopped on "Authentication required". The menu now offers the agent
+the board runs on first, after anything Spec Kit already recorded. Where an agent's handshake is refused for
+want of a sign-in, the step says which agent, where to sign in, and — where the project was set up for another
+agent than the board's — the `./init --integration` that switches it.
+
+**Grounding says when nothing was chosen.** Record the answer pressed with no answer selected now says so on
+the page, before anything is sent, instead of "pick one of the answers on offer".
+
+**Catch-up:** nothing for a new adoption. A project already set up for an agent the board is not signed in to:
+`./<delivery>/init --integration <the board's agent>`, or Sign in under it in Settings.
+
+**Adopting a repository whose `.gitignore` matches a delivery path no longer stops half-done.** An older
+`.gitignore` with a bare `bin`, `build` or `scripts` rule — the Python template has `bin` — matched a file
+the adoption writes, such as the codegraph launcher under `scripts/extensions/codegraph/bin/`, and `git add`
+refuses an ignored path it is named. The adoption wrote everything, staged it, and failed before its commit
+with a traceback, so `init` never ran. Slipwai now force-adds the files it writes itself, so they are
+committed whatever the repository's ignores say; grounding, the strategy decision and the migration
+manifest stage their files the same way.
+
+**Catch-up:** nothing for a repository that adopted cleanly. One that stopped at this error: reset it to
+the commit before the adoption (`git reset --hard HEAD && git clean -fd` with nothing else uncommitted) and
+adopt again.
+
+**Two captains starting at once no longer lose a slice's live session to npm.** An agent launched through
+the package runner (`npx`) is fetched into a cache the launches share. Two captains launching the same agent
+in the same second met there — `ENOTEMPTY: directory not empty, rename …` — and one slice fell back to print
+mode for its whole run: no messages, no interrupt, no pause. Such launches now take turns on a machine until
+each has shaken hands, and one that falls over because the runner itself exited is tried once more.
+
+**Catch-up:** run `slipwai migrate` to carry the corrected launch into a project; nothing else to do.
+
+**An agent the board fetched can be signed in to from the board.** On a machine with nothing but the board
+and the tools it installed, the first conversation ended with "the agent refused session/prompt:
+Authentication required" and there was nowhere to sign in: Claude Code's only sign-in is a command run in a
+terminal, the board never told the agent it could run one, so the agent offered none, and the `claude` the
+agent carries is not a command on the machine. The board now says so at the handshake. *Settings* shows a
+**Sign in** button per way the agent offers; pressing one opens a window running the agent's own sign-in,
+which opens the browser, and the page waits and says how it ended. On Linux the page gives the line to run,
+now the whole command the agent named rather than `npx` with the arguments. A conversation refused for want
+of a sign-in says where to sign in instead of the bare refusal.
+
+The sign-in follows what each agent offers, checked at the handshake of twenty-one of the registry's agents.
+A sign-in that names a command is run as one whatever type the agent gave it: Copilot, Auggie, Kilo and Kimi
+give none, and were asked to sign in over the protocol, which did nothing. The command is the one that
+works for that agent: the one it named where that says more than its arguments (`opencode auth login`, not
+`opencode --login`), the launch with the arguments where the named one is no command at all (Qoder's
+`node login`, pi's `pi-acp`), and never another agent's (Kilo names `opencode`). An agent that opens no
+session until somebody signs in — thirteen of them — is made ready and offered its sign-ins, where it used
+to be recorded as one that could not be made ready and passed over by *Auto*; what it said is kept, since
+Droid's carries the code to enter. An agent that gives no name of its own is called by the registry's.
+
+**Catch-up:** none. On a machine made ready by an older build, press *Make ready again* in *Settings* once:
+the ways to sign in are what the agent said at that handshake.
+
+**On Windows a conversation no longer stops at the first `❌` the agent reads.** The board read an agent's
+stream in the platform's own encoding, which on Windows is cp1252, and five bytes of UTF-8 mean nothing in
+it. The first file the agent read that held one — a `❌`, a `”` — ended the board's reader mid-turn: the
+page showed the session stopped while the agent worked on unseen, and the next thing said was answered
+*The session ended with status 1 and said nothing*. The stream is now read as UTF-8 everywhere — the
+sketch, the console, and a session over the protocol. Nothing changes on macOS or Linux.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**Answer works: a question or a park is answered from a box in its own row.** *Answer* opened the row's Details, whose question was folded again inside, so a person pressed it and saw nothing happen. The box and its Send now sit in the row, aimed at the slice that asked and carrying what it answers; a chart question keeps *Keep the recommendation* beside it.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**An answered card says what was chosen.** A permission or a question answered on the board dimmed its
+card and said nothing, which read as a card still waiting. The card now carries the answer — *You: Allow*,
+or the words typed — and on a stage card it folds to one quiet line.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The app wears the slipwai mark, not PyInstaller's Python icon.** The Mac app in the disk image and the
+Windows app now carry the tug on a tile, made from `assets/brand/slipwai-app-icon.svg` into the
+`slipwai.icns` and `slipwai.ico` beside it by `scripts/build-icons.py`, and the executable smoke fails a
+build whose app does not carry them. The command keeps no icon, as before.
+
+**Catch-up:** nothing; the app's look, and nothing a project carries.
+
+**The architecture page states a service's purpose once.** Under *Bounded contexts*, `docs/architecture.md`
+used to print a service's whole purpose under every context it holds. A service with seven contexts printed
+the same paragraph seven times, and that is what conflicted when such a project was migrated. A context now
+names only the service it lives in. The purpose stays on the services line at the top of the page, and
+beside the context when a service holds just one.
+
+**Catch-up:** `slipwai migrate` rewrites the page. A project that kept its own version during an earlier
+conflict gets the *Bounded contexts* list on its next migration.
+
+**A slice in flight takes a migration before its next session.** A slice's worktree met trunk only when the
+slice merged, so one already running when `slipwai migrate` landed kept the scripts and the ladder it was cut
+with for the rest of its life: after lean-coffee-club's migration on 2026-11-18, the one slice cut afterwards
+had the new rules and the four in flight did not, until trunk was merged into each by hand. Now the captain,
+before it starts a session in a worktree, merges trunk into it where trunk's `generator` in `project.json`
+has moved on from the worktree's, and projects the agent files again. Only a migration is taken, never a
+sibling's work. A merge that conflicts is abandoned and said in the captain's output, and the slice runs on
+what it has until it merges.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/moorings.py` and `captain.py`. Push the migration and
+start the fleet again (`make cruise-stop`, `make cruise`): a running captain keeps the code it started with.
+
+**The app's own board finds the tools it installed too.** The fix that put the board's tools on its own path
+was made where the command and the login service start a board, and not where the app opened by a
+double-click does — which is the board a person on Windows has. *Generate* there still made the project and
+answered `[WinError 2] The system cannot find the file specified`. It is now done at the one place every
+board is started from.
+
+**Catch-up:** none.
+
+**The board finds the tools it installed when it runs one itself.** On a machine whose only Git was the one
+the board installed, *Generate* made the project and then answered `[WinError 2] The system cannot find the
+file specified`, and `./init` never started. The tools the board installs are put on the path of the
+children it starts, but the board also runs `git` itself, by name — is there a remote, what is committed —
+and a bare name is looked for on the board's own path, where its tools were not. They are now on the end of
+it from the moment the board starts, and from the moment one is installed, so nothing of the machine's own
+is passed over.
+
+**Catch-up:** none.
+
+**A further feature can be handed over on the board.** A project with its first specification now always has
+the **Next features** tab on its Voyage window, with ideas waiting or without, and on it **Hand over a
+further feature**: say what it is, or attach its document (Markdown or plain text, up to 256 KB), and the
+agent the Settings tab names reads it, asks what it needs to, and says when it is one clear idea. **Capture
+this idea** then writes `docs/intake/<slug>/` exactly as `/sail` would, and the idea waits for **Continue the
+next feature** as before: capturing does not confirm. The conversation runs over the Agent Client Protocol,
+reads the project and cannot change it, and is picked up again when the window is reopened. Before this the
+first step of a second feature was a terminal, and the button that said so was not drawn until an idea
+existed.
+
+**Catch-up:** `slipwai migrate` brings `docs/intake/README.md` and the docs index their new wording; the
+board itself needs nothing, since the tab is the app's and not the project's.
+
+**The board installs the coding agent's own command where the machine has none.** On a machine with nothing
+but the board and the tools it installed, `./init --integration claude` ended *claude not found*: Spec Kit
+looks for the harness's command before it installs an integration, and the agent the board fetches over
+`npx` is an adapter in npm's cache that puts no command on any path. The project was left without Spec
+Kit's commands and the draft went on without them. The registry now names, for fifteen harnesses, the npm
+package that installs the command and the command's name. Where the machine has no such command and has
+`npm`, the board installs it under `~/.slipwai/tools/` as the step before `./init`, and every child the
+board starts finds it. A machine that has the command is left exactly as it is, and a person's own
+terminal is not touched.
+
+An agent the board installed from its archive that is the harness's own command — opencode, Goose, Kimi,
+Kiro — is put on that same path, when it is installed and before `./init` for one installed earlier. The
+board kept it under `~/.slipwai/agents/`, launched it by its whole path, and put it on no path, so on a
+machine whose only opencode was the board's, `./init` could not find it.
+
+**Catch-up:** none.
+
+**The Voyage window keeps itself current from one poll, and says what waits on you in one place.** The page
+asks `/live.json` every few seconds and swaps only the bands that changed — Needs a look, the work, what the
+streams asked, the feedback points, What to expect, the Fleet tab and the Decisions count — never closing a
+card a person has open or a box they are typing in. Behind it the board reads a project once and keeps the
+read for about two seconds for every poll and window, drops it on any action a person takes, asks the
+project's clearance script once a read rather than twice, and asks the login shell once for the board's
+life: one poll cycle went from about two seconds of server time to about a quarter of one, and to a few
+milliseconds while the read is kept. `/now.json` and `/work.json` are gone.
+
+*Waiting on you* is one list in two groups — holding work up (a slice parked on you, a stage's card, the
+button the run waits on, a log nobody can read) and when you have time (a capability ready to see, a
+feedback proposal to confirm) — read by the strip, which opens on both groups, the Work tab's count and the
+Waiting on you column alike. A note nobody has read and a slice paused until a set time are not counted. The
+Now strip is *Needs a look*: only a slice stuck on a task, going in circles or gone quiet, a refused merge,
+and a red trunk, each linked to where to look, and one line when nothing is wrong. The work has a Cards /
+Compact switch, remembered per browser. The Fleet tab is the machinery: sessions in use and who takes the
+next, today's tokens against the budget, trunk, a row per process, the settings and Stop; what the streams
+asked of you moved under the work.
+
+**Catch-up:** nothing; the board is the app's, and an existing project's next Voyage window has it.
+
+**The board's chrome, polished.** Buttons share one radius, and only a status chip is a pill. The ready
+hand-over button no longer glows; the strip and its colour say it. Titles carry their weight in size, not
+boldness. Each question on the start form keeps its help text to the width of its field. The Board's
+*Start something* card lists all three doors. The question box on the Voyage pushes the page up when it
+opens, so nothing sits under it. Found by an audit against the unslop signs, by Damir Sokolovsky.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The draft follows `./init` when the brief carried the document.** The board queued the draft only
+where a document was given in the PRD field; a brief with its own requirements document generated, ran
+`./init`, and stopped there, which the first live run through the first page showed. The board now reads
+whether `generate` wrote `docs/prd.md`, whichever door it came in by, and drafts after `./init` when it did.
+
+**Catch-up:** a project generated from a brief that stopped after `./init`: `make draft`.
+
+**Hand-over from a brief is a confirmation, not a questionnaire.** A person who has just finished a brief
+on the first page has answered everything in plain words, and the start page met them with its seventeen
+questions. Now it reads the brief and says, in a few lines, what it will make: the project named for the
+sketch, a browser app where the brief drew surfaces, who signs in from *Who runs it*, the service's purpose
+from the brief's first paragraph, the agent from the Settings tab, and for the builder's own choices the
+smallest start — one service on this machine, a real store in one file, nothing to install. One button
+makes it; *Change something* opens the whole form, prefilled. The start page reached from its own tab is
+unchanged.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The brief can be read as a document.** The first page writes `prd.md`, `people.md` and `domain.md` as it
+goes, and showed them only as counts and open lines. Under the brief's check there are now links to read
+each as a document — headings, lists, bold and code rendered, the way a drafted specification is read on
+the voyage — with the way back to the brief; the hand-over's confirm page carries the same link. Nothing
+is followed or run, and only a sketch's own folder is read.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The start page gives a brief's shape only to a target the keel deploys.** A brief's *Who runs it* lines
+were passed as `--shape` whatever the target, and `generate` refused a shape for a project that goes nowhere,
+so a hand-over to a local-only project stopped at the first press. The shape now rides along only where the
+target is a managed one.
+
+**Catch-up:** nothing.
+
+**The brief says who runs it, and the first build is sized from that.** Two lines under `## Who runs it`
+in the requirements document — who uses it, staff or customers, and what an afternoon without it is, an
+annoyance or an emergency — in the person's words and none of ours. The first page works them out from
+what was said and drawn and writes them `(proposed)`, which the check shows amber; where it cannot tell it
+asks the two questions in plain words, one at a time. A staff tool whose outage is an annoyance starts as
+a skiff, one environment on the smallest compute; anything else as a liner. The start page passes
+`--shape` from the lines; a brief without them starts small, as before. `slipwai brief check` gains the
+line *runs for*.
+
+**Catch-up:** nothing; a brief folder made before this has no such lines and starts small as it did.
+
+**The captain agent, the board's cards and the captain's own reads work on Windows.** The captain-agent stream
+had only run on macOS and Linux. On Windows it failed in several places:
+
+- **The captain's agent never started** (`[WinError 2]`). Its command was split as POSIX splits it, which
+  drops a Windows path's backslashes. It is now split as a slice's agent command already was.
+- **The board's slice and captain cards crashed.** They formatted dates with `%-d`, which Windows refuses.
+- **The captain was refused its own events.** The check for what lies under its run folder appended a
+  `/`, and a Windows path has none.
+- **A process probe killed what it asked about.** `drive.alive` used `os.kill(pid, 0)`, which Windows
+  treats as a Ctrl-C. It now asks the process handle, as `fleet.alive` already did.
+- **Ending an agent left what it started running.** A tree is now ended with `taskkill /T`.
+- **A print-mode harness installed by npm would not start.** It is a `.cmd` shim, which a bare name does not
+  find. It is now looked up on PATH first, on Windows only.
+- **The pruner's `git check-ignore` read `target\r`.** Its input and output are now NUL-separated.
+
+macOS and Linux run exactly as before.
+
+**Catch-up:** `slipwai migrate` carries the changed `scripts/agents/` files, `scripts/check-dispatch.py` and
+`scripts/backing-services.py`.
+
+**A captain agent's orders, asks and pauses do what they say.** Fixes from a review of the whole captain-agent
+build, each proved through the real captain program with a stand-in captain:
+- **An order whose words hold ordinary punctuation is no longer refused.** The captain session's policy read
+  the whole command for `;`, `$`, a backtick and the like, so a `--why` quoting a failure or a price was
+  refused and the event went to the rule. It now reads the command as a shell would: anything inside single
+  quotes is words, and what a shell would run as more than the one order is refused, with the rule that
+  refused it in the `noted` line. The captain's brief and prompt say to single-quote every prose value.
+- **A captain's `ask` reaches a person.** It is listed under *Waiting on you*, holding work up, in every run —
+  no skipper answers a captain — drawn once in the captain's window with its options and a box, and the
+  answer is put to the captain naming the ask it answers.
+- **A captain's pause holds from the moment it is given**, as a person's does, so a slice whose turn a bound
+  ended is not run again until it is resumed; a person's hold still outranks it.
+- **Words a captain acted on are read.** The `told` a person's words to the stream became gets a `read`
+  receipt, tied to it by its inbox id, so it no longer parks the stream as unanswered an hour later.
+- **A captain may allow a slice a read inside the project from a berth of its own**, as the rule always said;
+  measured against the berth, it could allow none.
+- **What a captain reads, and lets be read, is decided on the real path.** A link is what it leads to, case
+  is no disguise, and the conversation key, environment and key files, `.slipwai/` and `.git/` are read by
+  nobody through a captain; a slice may be allowed one plain file of the project, and the captain's own
+  session reads only the project. Its policy judges any request carrying a command as a command, decides on
+  everything the session already said of a tool call, refuses an order command with its own environment,
+  folder or extra words, and names the keys of any request shape it did not expect in the `noted` line.
+- **Only words answer words.** A person's message to the stream is read when the captain says something,
+  asks, or routes it on — not because it paused a slice on the same event.
+- **A slice a captain paused before it started is listed and said**, with who holds it and why.
+- **Smaller.** A stuck slice's park carries the needs the captain named. A `start` or a stuck slice's `park`
+  says on its result whether it was carried out, and *What it decided today* says so. `SLIPWAI_CAPTAIN` in
+  the environment changing what `harbour.json` would give is said once, on the stream's output and beside its
+  events for the board — never in the deck log. `orders.py` writes an unsigned order only in the
+  evals' own project. *Interrupt now* on a captain's queued message keeps it the captain's. A project's first
+  decision appears on an open board. The console's model is told it answers questions and is no part of
+  the fleet. A pause or stop in the deck's own words says whose it was. An answer from a parked slice's card
+  is the answer on its park's row. A question no slice owns is answered to its stream's captain. A long
+  *Tell every captain* is kept whole, and turns said in one second draw in the order they were said.
+
+**Catch-up:** run `slipwai migrate`, which carries the new scripts and brief; a project migrated by this build must be
+opened with this build, since another build with the same version string may not know its deck kinds.
+
+**A captain's output reads as lines, not JSON.** A captain whose sessions run in print mode has their event
+stream in its output file, so the *Captain output* pane of its window was a wall of JSON events: two
+megabytes of it for one slice. Each event is now said the way a stage's card says it — what the session
+wrote, ran and said — and the harness's own plumbing is left out. The captain's own lines are as they were.
+
+**Catch-up:** nothing; the board reads the captain's output file as it is, and is served from the installed command.
+
+**The app verifies HTTPS on a new Windows.** On a Windows nobody had browsed on yet, every fetch the board
+made failed with `CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`: the language index
+could not be read, Node could not be installed, and with no Node the settings page said *nothing this
+machine can launch yet*. Windows fetches most of its certificate roots only when a Windows program first
+needs one, and Python does not ask. The app and the executable now carry Mozilla's roots (the `certifi`
+package, pinned in the build) and trust them beside the machine's own, so a root an organisation installed
+for its proxy still counts. A keel installed with pip is unchanged and has no new dependency.
+
+**Catch-up:** nothing; install the new build.
+
+**Every change now says what it asks of a project that already exists.** A migration's catch-up page reads
+each change's **Catch-up:** line. Six changes in the 2.1 entry had none, so the page said "its author wrote
+no catch-up paragraph", which leaves the reader guessing what it costs. `make check-release` now refuses a
+change note without the line. A change that costs nothing says so with `**Catch-up:** nothing; <why>`.
+
+**Catch-up:** nothing; a rule for the keel's own changelog.
+
+**A crossing from version 1 moves that version's run files instead of leaving them to be committed.**
+Version 1 ignored what its cruise wrote a name at a time — `.specify/cruise-run.log`,
+`.specify/cruise-stream.jsonl`, `.specify/cruise-watch.cursor`, `specs/cruise-checkpoint.md` and five more —
+and 2.1's `.gitignore` has one line, for `.slipwai/run/`. The files stayed where they were, no longer
+ignored, and a `git add -A` while resolving the crossing's merge committed them: fifty-five thousand lines
+of run log in one project. The crossing now moves each one git does not track to `.slipwai/run/v1/`, before
+anybody is asked to resolve anything, and the catch-up page names what went where. Nothing is written over:
+a file already at the new place is left and named. Until they have moved they never make a tree dirty and
+are never staged with the projections.
+
+**Catch-up:** `slipwai migrate` moves any that a project which has already crossed still has. Where a
+crossing committed them, take them out yourself: `git rm --cached .specify/cruise-run.log
+.specify/cruise-stream.jsonl .specify/cruise-watch.cursor specs/cruise-checkpoint.md`, commit, then migrate.
+
+**The decision log a person can read.** A decision entry was written by agents for agents — a question citing
+requirement and decision numbers, options a paragraph each, a decision reading `(a).` — and a product owner
+could not tell from it what had been decided.
+- **One plain sentence.** The entry gains `**In short:**`: one sentence a product owner reads without the
+  specification open, saying what the product now does, with no requirement, decision or event ids and no file
+  names. Whoever decides writes it at the time; `/cruise` and the skipper's brief say so, and the shape the owner
+  brief shows has it. `make check-decisions` asks it of every entry written since the rule, and refuses one that
+  leans on a requirement, decision or example id as the records write them, a backticked name or a path.
+- **Only new entries are held.** `slipwai migrate` writes `.specify/decisions-in-short.json` once, into a project
+  that already has decisions (on trunk or in any berth), with the instant it brought the rule in and the slices
+  already in flight then. The gate holds only entries whose `When` is at or after it from other slices, so the
+  entries a project already has pass as they did; a `When` it cannot read is reported as that. A project made
+  under the rule never gets the file, and every entry it writes is held.
+- **A card per decision.** The board leads each decision with its sentence — with its question, for an entry
+  written before the rule — then the options with the chosen one marked and the recommended one named, who
+  decided, how sure, what would change it, and its status; the entry as written is behind "Why, in full".
+- **The Decisions tab opens on what nobody has read**, least sure first, then the rest, each grouped by
+  capability and then slice, with filters for stream, slice, who decided and status kept in the address. The
+  count on the tab is the unread, which is what the decision ceiling counts; "awaiting your confirmation" is a
+  status and a filter. The tab is a band of the page's one poll: a decision landing appears without a reload,
+  and a card a person has open stays open.
+- **Confirm** keeps a record beside the logs (`decisions-confirmed.json`) and writes the read receipt; it edits
+  and commits nothing in the project. **Change this** opens the Feedback box with the decision quoted and its
+  slice as the context — from a slice's window, the Voyage window's box, with the context in the address.
+- **Each slice's window** has a Decisions tab beside "Where it is" and "Example map".
+- A person's own answer written straight into the record (`Decided by: human`) is shown as theirs; only a
+  deck line's answer was before.
+
+**Catch-up:** run `slipwai migrate` and commit what it writes; it records `.specify/decisions-in-short.json`
+once, so your existing decisions keep passing `make check-decisions` and every decision written after it says
+what was decided in one sentence. A slice already in flight on its branch picks up the new command pages when
+it next takes trunk.
+
+**The Decisions tab counts and leads with what is worth a person's eye.** manda's tab said *319 to review* over 518 essays drawn open, 218,000 pixels with a thousand buttons. The count is now the unread decisions taken with medium or low confidence; they come first, each as one line with Confirm, Change this and Mark read, the options and the whole entry under one fold. The unread high-confidence calls are folded beneath with **Mark all read** in one press, and what is read is folded under that.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**A window whose project was deleted goes back to the harbour.** It answered every request with
+`[Errno 2] No such file or directory` until the board was restarted.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**Nobody is asked to accept a demo by default: the hand's verdict is the acceptance, and the film is an
+opportunity to say what it showed.** `.specify/cruise.json` has a new setting, `demos`: `hand`, the
+default, or `person`. Under `hand` the hand's `accepted` at a capability's walk accepts the capability —
+`python3 scripts/agents/deck_line.py accepted --capability <name> --by sail-demo-hand` writes the line —
+its slices read as done, nothing is listed as waiting on a person for it and nothing parks. The film on the
+Voyage tab offers **Say what it showed**, which opens the Feedback box with the capability on it, and no
+Accept or Not yet. Under `person` the board is as it was: `deck_line.py demo-due` makes a capability due,
+the film says *Ready for you*, and the Feedback card offers Accept and Not yet; an `accepted` line the hand
+wrote is the last reading before a person's and closes nothing. A verdict of `behaviour` or
+`implementation` re-enters the ladder or becomes a task under either, as before.
+
+Before this, nothing wrote `demo-due` or `accepted` at all — `deck_line.py` wrote only `mark-set` and
+`demo` — so a capability the hand had accepted was never accepted anywhere: `capabilities.py` listed it as
+owed a demo for good, and the Voyage tab's last stage said no capability had been demoed. Both lines now
+have a door, and both are refused unless the capability is whole and its gates record says `Cleared:`.
+`deck_line.py` writes only the hand's acceptance (and `demo-due` only under `person`); a person's is written
+by the board when they press Accept, so no session can accept as a person. Under `hand`,
+`capabilities.py --due` says nothing is owed a person and lists what still owes the hand's line. The setting
+is on the board's **Settings**, **Who answers** tab, as *A capability's demo*, beside the other stops, and
+`/cruise-settings demos=person` sets it in the agent. The demo stop is the one place that says how an
+acceptance is written; the hand protocol, the cruise page, the stops table, the hand's brief, the captain's
+line table and the board guide point to it.
+
+**Catch-up:** `slipwai migrate` brings the new `scripts/agents/` and command pages. A project with no
+`demos` in its `.specify/cruise.json` reads as `hand`; set `demos=person` with `/cruise-settings` to keep a
+person accepting each capability. Nothing to run per capability: under `hand`, a whole, cleared capability
+whose `demo-log.md` ends on the hand's `accepted`, or whose every slice has a register row naming
+`accepted-by: sail-demo-hand`, reads as accepted where no `accepted` line exists.
+
+**Each dev build of main now has its own version number.** Every build published from main used to say
+`2.1.0.dev0`, though each was different code. Each now carries the number of commits since the last release,
+for example `2.1.0.dev52`. Every new build sorts above the last and below the release itself. This lets
+catch-up tell which builds a migration crossed, and lets the app tell when a project was written by a newer
+dev build than the app.
+
+**Catch-up:** nothing; install the next dev build.
+
+**slipwai as an app.** The release carries `Slipwai.app` in a disk image for macOS; the Windows app is built
+and held back until a generated project's gate passes on Windows. Both are unsigned for now. Opened, the app moves itself to Applications if you agree, keeps the board running each time
+you log in, and opens it. A new *This machine* card on Settings shows what the board's routes need here
+(Git, Make, Python, Node, and each language's tools), and installs Git, Python or Node only where the
+machine has none or only one too old; a good copy is always used as it is. The PRD and codebase pages say at the top when something is missing. On a Mac, Settings
+can also add the app's `slipwai` to terminals you open, as one marked line in your shell's profile,
+and take it out again. The Board tab
+says when a newer slipwai is out. The command line is unchanged.
+
+**Fixed:** every standalone executable had shipped without the keel modules that only a language imports,
+so it could not load a language.
+
+**Catch-up:** nothing.
+
+**A draft that drafted nothing says so, and can be run again.** One agent read AGENTS.md's first step —
+check the harness, `make agents`, start a new session — as an order to stop, ended its turn cleanly with no
+specification, and the stage said the specification was there to read. Every stage is now told that the
+board started it after `./init` projected everything and that it does the work here; the guidance says the
+same of a dispatched session. The draft stage checks that `specs/<feature>/spec.md` exists before calling
+itself done. A project with a document and no specification is drafted the moment the board sees it,
+once — nobody holds a draft off — and a draft that drafts nothing leaves *Draft the specification* on the
+Voyage, which the wait strip names.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The button reads Draw the storyboard.** It draws the surfaces and storyboards them, and the storyboard is
+what a person opens and gives a verdict on, so the button is named for what they get. The wait strip says
+the same.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A slice's session is held open, and what is said to a slice reaches it.** Over the Agent Client Protocol a
+slice's session was one prompt: the agent started, read the slice cold, ran the ladder and was closed, and a
+retry started another one that read it cold again. What a person said to a slice was a line in its stream's
+deck log that nothing delivered.
+- **One session, many prompts.** The slice's driver stays up between turns: the captain's retry is the next
+  prompt into the same session, and a turn ending is not the driver ending. A driver that is up and idle is
+  not a stalled session and is not watched for silence.
+- **Saved and loaded.** When the driver closes — the slice merges, parks, is paused or stopped — the session's
+  id is kept beside its conversation, and the next driver loads it where the agent can, a fresh session
+  otherwise. A slice whose newest stage is a review, an attack or the hand's walk starts fresh: those read
+  the slice with no memory of building it.
+- **The conversation files.** `.slipwai/run/talk/<stream>/<slice>/`: an `inbox/` a message is dropped into
+  whole, a `thread.jsonl` the driver alone writes, and receipts folded from the two — queued, delivered,
+  answered with the reply, not delivered with why, delivered and not addressed, withdrawn. `slipwai.talk`
+  reads them for the board and writes a person's message (`send`); the pages move onto it next.
+- **Send or interrupt.** A message waits for the turn under way and is the next prompt; an interrupt cancels
+  the turn first. A turn cancelled for a message costs the slice no attempt. A message to a slice nobody is
+  driving waits for its next run; one a person sends a slice parked on a question is the answer to the park,
+  as a `told` from the board was.
+- **Pause, resume, stop, one slice.** Pause lets the turn finish, keeps the session and gives the slot back;
+  stop ends it now and puts the slice back in the queue with a `stopped` line naming who and why, its branch
+  and berth as they were.
+- **What the agent does is on the board**: its tool calls as they finish, its plan, and its last sentence,
+  in the slice's activity log; what it asked mid-turn and the answer, on its thread.
+- **Held for the merge.** From a slice's merge request to its answer nothing is delivered to it, and the
+  receipt says so: a refusal takes the message back to the berth with the slice, and the slice's own gate is
+  read again before the merge is asked for where a message's turn committed; a merge that lands answers it
+  not delivered. A message's turn is bounded by the stage's time from its delivery; the captain's own turn
+  still only by the deck lines and commits it writes, so an agent busy on tools and writing neither is ended.
+- **Every message is signed, for its slice.** The board and the fleet sign what they send; a file that is not
+  signed for the slice it sits in, or that was handled already, is refused with a receipt saying so, and a
+  delivered message is fenced off from the rest of the prompt. A stop by a person holds the slice, across
+  restarts, until a person resumes it; nobody else's resume lifts it. A message to a paused, stopped or
+  merged slice says why it waits, or that it never will.
+- **The protocol is the default for a new project.** `sessions` in `.specify/cruise.json` gains `auto`, which
+  a newly generated project is written with: over the protocol where the registry marks the harness's launch
+  proven and this machine can make it, print mode elsewhere, said in one line when it falls back. An agent
+  that cannot be started at all puts that slice in print mode, said, at no attempt's cost. `print` and
+  `protocol` mean what they did, and a file that says nothing is print mode, as before. In print mode a
+  slice's messages are handed to it in the prompt of its next run, with no interrupt.
+- **Known limit: a person's stop and pause stay on this machine.** They are on the slice's thread, which is
+  in the run folder and does not travel, and a stream taken over by another machine does not see them.
+  Written into the deck log they would travel, but the resume that lifts them is dropped in an inbox here
+  and would not, so the hold would land somewhere nobody could lift it; that waits for the inbox to travel.
+
+**Catch-up:** run `slipwai migrate`, which brings the new driver, `talk.py`, the captain and `auto`. Migrating
+switches no project: a project's sessions stay in print mode, whether its `cruise.json` says `print` or says
+nothing. To take the protocol where the harness's launch is proven — today two harnesses in the registry
+are — and print mode for every other, choose it on the board's settings card under *A captain's session*,
+or run `python3 scripts/agents/cruise.py --set sessions=auto`.
+
+**The captain agent's four decisions can be evaluated against recorded moments, and the score is advice.**
+`make evals` puts each case under `evals/captain/cases/` to the captain through the project's own harness,
+several times, and reports for each decision how often the agent gave an order a person would accept, gave a
+plainly wrong order, gave an order nobody foresaw, or gave nothing within its bound. It also reports how often
+the agent agreed with itself and what each run cost, beside what always giving the same order or saying
+nothing would score. It scores the order, never the wording, and an accepted order with another order beside
+it is not right. `make evals-rescore` judges a saved run again after labels change, and calls no agent. Of the
+41 cases, 30 were cut from two recorded fleets and 11 are synthetic, made up for moments the fleets never
+had. Each one is unsigned until a person confirms it. Nothing gates on the score (`docs/captain-evals.md`).
+
+**Catch-up:** nothing; the evals are the keel repository's own, and a project carries none of them.
+
+**A slice's window has its example map.** The examples a slice is built and demoed against were a file on
+its branch that nobody on the board was shown. A slice's window now has two tabs, *Where it is* (what it
+showed before) and *Example map*, drawn from the slice's own `examples.md`: the story across the top, a
+column a rule with its examples under it, and the questions last. An example is a button that opens in place
+on its Given, When and Then, and says *Proven by a test* once `tasks.md`'s `## Examples proven` names it
+beside a test. A question is red while open and faded once its line says what answered it. A line under the
+story counts it all: `11 rules · 16 examples · 4 questions, 1 open · 14 of 16 proven`.
+- **Read from where the slice is.** Its `slice/<id>` branch while it is in flight, trunk's working tree once
+  that branch is merged, and read again only when the branch or the files move.
+- **The tab is in the address**, so a reload keeps it, and the window's poll swaps the map only when the
+  file changed, with the examples a person opened opened again and the row of rules where they scrolled it.
+- **A done slice has a window too**, linked from its card at its map. A card in flight says the counts under
+  its Examples step: `11 rules · 16 examples · 1 question open`.
+- **A file that strays from the shape is a partial map**, never an error: a rule with no example yet still
+  shows, a scenario written as a list keeps its words, and a slice with no file says it has no map yet.
+
+- **Cheap on the board's poll.** A card in flight reads its map with the branch head the card already
+  resolved, and a done slice from trunk, so the map adds no git process to a poll; only an open window asks
+  git, once a poll.
+- **Known limit:** in flight the map is read off the slice's branch, so a map its session has written in the
+  berth and not yet committed shows once it is committed.
+
+**Catch-up:** nothing to run: the window and the card are the board's, and read the files a slice already
+writes.
+
+**`slipwai upgrade` lists each installed extension against what is published, and a migration names an
+elected extension whose copy in the project is not the installed package.** Nothing said either. `upgrade
+--check` reported the keel and each language, and listed every extension as a language it could not upgrade;
+`slipwai extension` had no verb that compared. One project ran `ux-gates` 1.0.0 for a day after 1.0.1 had
+fixed the path its CI job calls. `upgrade` now ends with an `extensions:` section — `ux-gates 1.0.0 → 1.0.1
+available: slipwai extension install ux-gates`, or `(newest published)` — and its `languages:` section holds
+languages only. It moves no extension itself. A project's `scripts/extensions/<key>/` is brought forward by
+`slipwai migrate`, which merges what the installed package changed; the catch-up page now has a section
+naming each elected extension whose copy still differs afterwards, with both versions, the files, and the
+`diff -r` that shows how — and one elected here that is not installed on this machine. No file of a
+project's is rewritten to make the two agree: a difference is a change somebody made there, and theirs to
+keep or drop.
+
+**Catch-up:** `slipwai upgrade --check`, then `slipwai extension install <key>` for each extension it shows
+behind, then `slipwai migrate` in each project that elected it.
+
+**Feedback's New scope opens the hand-over conversation.** Confirming a feedback item as **New scope** on the
+board used to write its words straight under `docs/intake/`, with nobody asking whether they were one feature
+and no way to send a document along. It now opens **Hand over a further feature** on the **Next features**
+tab with the item's words as your first: the same conversation with the project's agent, over the Agent
+Client Protocol, with the same limits, and a document attached as to any other turn. The item stays a
+proposal until **Capture this idea**, and is then recorded as having become that idea, as before
+(`became: docs/intake/<slug>`). One hand-over is open at a time, so a second item waits for the first.
+
+**Catch-up:** nothing; the door is the board's, and an item already confirmed as new scope keeps the idea it
+became.
+
+**The first merge gives a new remote its trunk.** The harbourmaster pushed a merge only where the remote
+already had trunk, so a project given a remote on the board — an empty repository on the forge — merged on
+this machine indefinitely: nothing reached the repository and its CI never ran, without anybody being told.
+The first merge now pushes trunk there and moves the local branch with it, and every merge after pushes as
+before. Where the forge cannot be asked although there is a remote, the refusal says to create the
+repository or sign `gh` in, rather than to add a remote that is already there.
+
+**A brief naming a cloud whose package is not installed is still read as naming it.** The places a brief
+can say were read off the installed targets alone, so on a machine without that target's package the line
+read as not said and the build started on this machine with no word about why. The clouds the carried
+quickstarts start on count too, and the hand-over says the target is what is missing. The first page asks
+for "your own cloud account (which one?)" rather than offering two by name.
+
+**Catch-up:** a project whose remote never got trunk: its next merge pushes it, or `git push -u origin main`
+now.
+
+**The first page reads the way people read it: a name, then what it is, then a document if they have
+one.** The big box under the name was for a finished document, and a description typed there landed as the
+sketch's `prd.md` and then waited for the person to say something more, so it read as ignored. The box is
+now the first thing the person says, and the conversation begins from it as soon as the page opens; a
+document they already have goes in through the file button, lands as `prd.md`, and the session reads it
+first in the same way, or recognises one pasted into the box. The door also wears the board's clothes: a
+labelled field, a button in the board's style with the chosen file's name beside it, and the sketches to
+pick up again as chips under their own heading.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A park written before needs were records no longer stops its captain, and a log nobody can read is
+waiting on you.** A park whose `needs` were sentences, as they were before each need became `{"what", "by"}`,
+is read as needs only a person can tick; writing one is still refused. Before, the captain refused the
+whole log at that line and exited at every relight, and the board drew the stream with nothing waiting —
+recap's library sat like that for twelve days behind LB10's park. Now any deck log the board cannot fold is
+listed under *Waiting on you* as *Repair a log*, naming the line that broke, and `slipwai fleet` lists it
+the same way.
+
+**Mark every one shown as read no longer fails on your own answers.** A decision you answered was drawn
+unread on the Decisions tab — counted in its badge, shown under *Unread* and sent with *Mark every one shown
+as read*, which then said `nothing to mark read`. It is drawn read, as the log already held it.
+
+**A build with every slice merged says it is built, and says what it has not been shown.** The voyage held
+the Slices stage at *stopped until you act* over notes and old questions once every slice had merged, the
+Fleet headline called a stream with nothing left in it *stalled* because a person's read receipts came
+after its last merge, and the Accepted stage read *every capability demoed* over a run with no `accepted`
+line at all. Now Slices is done once every slice has merged (an open park still holds it), the headline
+reads *Built: every stream has merged what it claimed*, and Accepted says no capability has been through
+its gates or demoed yet, and that `/sail` is what takes each one there.
+
+**A slice with a try-it story cannot merge until the story ran green, or says what keeps it dark.** The
+captain's `seeded` check ran after the turn, and a turn that had merged was counted as done before the check
+was reached, so recap merged five slices whose stories never seeded, two of which never could. The
+harbourmaster now refuses that merge, as something the berth can fix: seed the story with
+`try_it.py seed --slice <id>`, or, where it is dark until a shared need lands, hand the need back as what
+keeps it dark — `fleet.py tell <fairway> <message> --slice <id> --dark --need '<what>'` — and ask again. Only
+that hand-back counts: one about anything else, as recap's LB13 merged on, does not let a dark story through.
+`fleet.py tell` also takes its message after the options now, as `sail.md` has always spelled it.
+
+**Try it signs a declared person in by the name their realm stores.** In a realm with
+`registrationEmailAsUsername`, a person declared as `ines` is stored under her email, so every story signed in
+as `ines` was refused `invalid_grant`, and the next start looked her up by the short name, found nobody, and
+stopped on a 409 creating her again. Try it now uses the email where the realm makes it the username, and the
+card shows that name.
+
+**Try it starts what a project's stories connect to.** A project lists the processes to run beside its apps
+in `docker/try-it/alongside.json`, each a `name`, a `run` command and the `answers` address Try it waits on,
+such as a stub of a server a story connects to. Try it starts them before the apps and stops them with the
+apps. recap's six stories that connect an Audiobookshelf server answered `serverUnreachable` on every run
+until its stub was listed there.
+
+**Catch-up:** `slipwai migrate` brings the toolkit's reader to an existing project, so its captains read the
+older parks; the board's part arrives with the upgrade itself.
+
+**The board's controls work from the downloaded app.** The Fleet tab's answers and settings, the clearance
+gate the agent asks for, and the adoption steps started a project's own script with the running program —
+which, in the standalone app, is `slipwai` itself, so every press ended in its usage error. They now start
+it with the project's `python3`, as the fleet and Try it already did (`python.exe` on Windows), and the
+adoption steps that run `slipwai` start the app itself where it is one.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The glossary names the run folder.** `GLOSSARY.md` gave the deck and harbour logs' old places under
+`.slipwai/logs/`. Since 2.1 they live under `.slipwai/run/logs/`.
+
+**Catch-up:** nothing; the glossary is the keel's own.
+
+**Agreeing to an extension's guard, or taking the agreement back, no longer leaves the gate red.** An
+extension's block in `AGENTS.md` can say whether its guard is agreed to here, and
+`python3 scripts/extensions/guards.py --elect <key>` and `--remove <key>` changed the agreement without
+rewriting that block, so `make check-extensions` failed until somebody ran `make agents`. Answering *yes*
+at the question `make agents` asks did the same. Both commands now bring what follows from the agreement up
+to date before they return: the harness's row, the guidance of the extension named (its `project` hook is
+fired for it alone), and the copy of that guidance a harness such as Gemini CLI reads. They print what
+they brought up to date. A `project` hook that crashes or runs over its budget does not undo the agreement
+or fail the command: it is named, and `make agents` runs it again.
+
+**Catch-up:** `slipwai migrate` brings the scripts. If you agreed to a guard and `make check-extensions`
+has been red since, run `make agents` once.
+
+**Agreeing to one extension's guard no longer withdraws the others.** `guards.py --elect <key>` wrote the
+registry from the keys it was given and nothing else, so a second agreement silently removed the first,
+and `./init --extension <key>` on a project that already had an agreement did the same. `--elect` now adds
+to what is agreed, and `./init` asks only about the extensions it was given. Taking an agreement back is
+its own command: `python3 scripts/extensions/guards.py --remove <key>`.
+
+**Catch-up:** `slipwai migrate` brings the script, and `.slipwai/guards.json` is read as it is. If you
+agreed to more than one extension's guards and only the last one fires, run
+`python3 scripts/extensions/guards.py --elect <key>` once for each of the others.
+
+**The contract page says which harness holds which guard, and an extension is told at `init` and
+`project`.** Only Claude Code runs a guard before a tool call; Cursor and Gemini CLI hold `before-stop` and
+nothing else, because the harness registry records no pre-tool hook for either whose shape was read, and
+slipwai does not write a hook file from a guess. That was true before and nothing said it, so an
+extension's guidance could promise a refusal that never came. `docs/extensions.md` now carries the table,
+a hook at `init` or `project` receives `SLIPWAI_GUARDS_HELD` (a JSON object: each installed harness and
+the moments that hold there), and `python3 scripts/extensions/guard_harness.py --held` prints the same.
+
+**Catch-up:** `slipwai migrate` brings the scripts; nothing else for a project. An extension author whose
+guidance mentions a guard reads `SLIPWAI_GUARDS_HELD` and says the rule is advice on a harness that is not
+listed for that guard.
+
+**A guard that an extension gained on an upgrade is now said, with the command that agrees to it.** A guard
+was only ever offered at `./init`, so a project that elected an extension before it had a guard was never
+asked, and the guard never fired. `slipwai migrate` now prints a line for each elected extension with a
+guard nobody has agreed to, and writes it on the catch-up page. `make agents` prints the same line every
+run, and asks at a terminal. Neither agrees for you: with no terminal, `.slipwai/guards.json` is left
+exactly as it was. A guard whose declaration changed since you agreed to it is said in the same way, and
+the one you agreed to goes on firing until you agree again.
+
+**Catch-up:** `slipwai migrate`, then read its last lines or run `make agents`. For each extension named,
+`python3 scripts/extensions/guards.py --elect <key>` agrees; doing nothing leaves the guard off. An
+extension author does nothing: declare the guard in `extension.json` and never write the registry.
+
+**A `before-search` guard is handed the search, and not only the word searched for.** It used to receive
+`SLIPWAI_QUERY` and nothing else, so it could not tell a search of `specs/` from a search of the source, a
+`Glob` from a `Grep`, a shell command from a pattern, or one session from another. It now reads one JSON
+object on its stdin: the tool, the pattern, the path, the glob and file type, the shell command, the
+session's directory, and the session and sub-agent that made the call. A field the search did not name is
+absent rather than empty. `docs/extensions.md` lists the fields, and a test holds that list to the code.
+Every tool-call guard also receives the `SLIPWAI_TOOL` the contract already promised, and `SLIPWAI_POINT`.
+A shell command too long to be passed as an argument used to reach no guard at all; it now reaches one.
+
+**Catch-up:** `slipwai migrate` brings the scripts. A guard written against `SLIPWAI_QUERY` needs no
+change: that variable carries what it carried, cut at 16,000 characters. An extension author who wants the
+rest reads the event from stdin.
+
+**A guard can be told when its extension's own tools are used.** A guard that must refuse *until this
+session has asked the index* could not know that a session had asked: an ask over MCP is a tool call that
+reached no guard. A guard can now declare `"sees": ["mcp__<server>__.*"]`, and slipwai runs it with
+`SLIPWAI_POINT=tool-use` and a small JSON event on stdin when one of those tools is about to be used. The
+guard is told which tool and whose call, never the call's arguments, and it cannot refuse there: the exit
+code is discarded. `sees` is limited to one MCP server's tools per entry and 8 entries, so no extension can
+put a guard in front of every tool call. On Claude Code the matcher for it is written into
+`.claude/settings.json` from the guards a person agreed to.
+
+**Catch-up:** `slipwai migrate` brings the scripts; nothing else for a project whose guards declare no
+`sees`. An extension author adds `sees` to the guard in `extension.json`; a project that already agreed to
+that guard is told it changed and agrees again with `python3 scripts/extensions/guards.py --elect <key>`.
+
+**The hand-over says which existing surfaces an idea seems to touch.** The agent in **Hand over a further
+feature** is now asked to name the screens or other surfaces the project already has that the idea seems to
+change. What it names is saved with the idea as `docs/intake/<slug>/surfaces.json` and shown under the idea on
+the **Next features** tab as *Seems to touch (a suggestion)*. It is a hint and says so in itself
+(`"authoritative": false`): nobody checked it against the app, nothing acts on it yet, and the storyboard
+stage is free to start from it and end somewhere else. An agent that names none leaves no file.
+
+**Catch-up:** `slipwai migrate` brings `docs/intake/README.md` its description of the file; ideas captured
+before this have no hint, and need none.
+
+**The hand-over ticks every extension this machine has.** The page a brief is made from kept no question
+on it, and the dev tooling — `./init`'s own menu, which the brief cannot answer — was elected silently as
+nothing: a project made from a brief had no code index and no screen gates however many were installed.
+The confirm page now carries the Dev tooling rows, all ticked, to untick before pressing *Make it*.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The hand-over warns where a document names requirement ids the project already specifies.** When a
+document attached on the **Next features** tab names ids that a specification under `specs/` already lists —
+`FR-003`, `SC-001` and the like — the card lists them beside **Capture this idea**, each with the document it
+is in and the specification that holds it, and says so again when the idea is captured. It is a match on the
+ids only, and the warning says that: the board does not compare what the two say, and two features can both
+number from one. Nothing is refused. With no ids in the document, no match, or no specification, nothing is
+said.
+
+**Catch-up:** nothing; the warning is the board's and reads the specifications a project already has.
+
+**With no agent to launch, the hand-over captures a raw idea instead of nothing.** Where the board can launch
+no agent, **Hand over a further feature** used to say so and stop: the words and the document went nowhere.
+The card now says before you type that there will be no conversation, keeps what you say and attach, and
+offers **Capture as an idea, not discussed**. The idea is written under `docs/intake/<slug>/` as any other,
+with a `not-discussed` file beside its brief; the **Next features** tab lists it as *not discussed with an
+agent*; and `/assess` is told what that means — nobody asked whether it is one feature or what is being asked
+for, so the assessment asks first, and answers `needs-clarification` rather than guessing its way to a `go`.
+`make assess` says so as it starts. Where an agent can be launched nothing changes: the conversation is the
+only way in, and there is no button that skips it.
+
+**Catch-up:** `slipwai migrate` brings `commands/assess.md`, `scripts/agents/assess.py` and
+`docs/intake/README.md` their new wording; an idea captured before this has no mark and is read as discussed.
+
+**Slices stop being refused for files they never wrote, and a hand-back the fleet cannot tick gets a Done
+button.** A project the board started left what `./init` wrote uncommitted, so every berth installed Spec Kit
+again and `check-slice-scope` refused every slice for it; the board now commits it as one change, as an
+adopted repository already did. The generated `.gitignore` names `__pycache__/` and the event model's
+`package-lock.json`, which the gates and `make model` write in every berth. A slice may write
+`specs/<feature>/people/`, which `/sail` already told it to, and on the event-modelling profile the
+re-rendered `chart.yaml`, which `check-chart` holds to the model as `check-drawio` holds the canvas. A need
+marked for the fleet with no check is refused when written and read as a person's when it already was, so it
+can be ticked; and the console says a need's `by` is who ticks it, not who does it.
+
+**Catch-up:** `slipwai migrate`, then commit Spec Kit's untracked files under `.specify/` on `main` if the
+board started the project.
+
+**A fleet taking or releasing a fairway no longer fails `make verify` on trunk.** The split's `held_by`
+column is filled in from the claim refs. `make check-rendered` used to check it against those refs, which
+change whenever a captain takes or gives back a fairway. So trunk went red mid-run, and the only fix was to
+commit a machine's name. The check now leaves `held_by` alone. `make decisions` still writes it from the
+refs, and a name typed in by hand is still overwritten at the next fold.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/render-fairways.py` and the Makefile's help line.
+
+**A slice's chip on the board says what the slice is doing now.** Three things made it say otherwise, all
+seen in one afternoon of a real run.
+- **The task count moved in jumps** (`0/13`, then `13/13`), because `tasks.md` is ticked a batch at a time.
+  A task is now also counted from the slice's own commit that names it (`GN2 T004: …`), as it lands, and
+  `/sail` and the shipwright's brief ask for that subject and for each tick to be committed as its delegate
+  reports.
+- **`Merging` meant any merge request ever made.** The chip now reads the harbour's answer: `Merge
+  requested`, `Merging` once granted, `Merge refused` with the reason on the opened card, `Held · trunk
+  red`, and the slice's own stage again once it has committed since a refusal.
+- **`Implementing` stayed up through other work.** A stage a session left open is not believed past a later
+  line of the slice's log; a gate refusal being mended says `Fixing gate refusal`; implementing after a
+  review says `Review fixes`; and a list ticked to the end with nothing open says `Tasks done`.
+
+The captain's ranking of slices is unchanged.
+
+**Catch-up:** nothing to do — the board changes arrive with the app, and the wording with `slipwai migrate`.
+
+**A checkout whose hooks path names its own `.githooks` in full is now treated as set up.** Some tools write
+`core.hooksPath` as an absolute path. `make crossing` read that as somebody else's hooks and asked you to
+chain them. In a slice's worktree, that absolute path also pointed at the main checkout's hooks rather than
+the worktree's own. `make hooks`, `make crossing --fix-hooks` and `slipwai migrate` now rewrite it as
+`.githooks`. A path to any other folder, such as husky's or lefthook's, is still left alone.
+
+**Catch-up:** `slipwai migrate`, then `make hooks` once in each checkout.
+
+**`slipwai hooks` says where a point's script is not in the package.** `extension list` and `extension check`
+have said "not in the package, so it never runs" of a declared hook whose file the package does not ship;
+`slipwai hooks` still listed that extension on the point as though it ran. It now names the script beside the
+extension, in the same words, so the two listings cannot be read as disagreeing.
+
+**Catch-up:** nothing; it is what a listing prints. Where it names a script, install a release of that
+extension that ships it: `slipwai extension install <key>`.
+
+**The fast suite no longer hangs when it is started with a standard input nobody closes.** The interview's
+order test patches every question the interview asks and counts which were asked; the design prompt
+("Everything else: a folder") was not in its list, so that one question read the real standard input. At
+a terminal or under `/dev/null` that is end-of-file and the prompt answers "none"; started with a
+socket for its standard input it waited forever, which looked like a suite that took all night. The list is
+complete now, and says why it has to be.
+
+**Catch-up:** nothing; a test in the keel's own suite.
+
+**A slice costs less to run.** One lean-coffee-club slice read 113 million tokens of its own conversation to
+write 224 thousand, because a single session carried it from its example map to its merge and was resumed the
+next morning where it stopped. Now every run of the ladder the fleet dispatches is a session of its own, and
+a slice is worked in parts: the session ends its turn once the tasks are written and again once the review's
+findings are closed, and the next part starts at once in a new session that reads the slice from its files.
+Those handovers cost no attempt. A person's own `/sail` runs through as before.
+
+**A slice is walked twice at most.** `walks` in `harbour.json`, two where it names none: the walk, and one
+more to see what it sent back put right. After that, a finding that is not critical is fixed or written into
+the careen as a task, and the verdict is recorded with `deck_line.py demo --verdict accepted --stowed <n>`.
+A third walk is opened only by saying what is critical: `benchmark.py start <dir> demo critical="…"`.
+
+**A pre-launch product is read once per capability, not once per slice.** `open` — what a pre-launch product
+merges under — ran converge, the gaps trace, the design review and the hand's walk on every slice, and
+attacked a slice that widened authorisation, identity or money, because its merges are visible. They are
+visible to nobody: the product has no users yet. Those readings now wait for the capability in every release
+mode. A project whose merges do reach somebody at once asks for them with `"readings": "slice"` in
+`harbour.json`, and even then a slice that only shows — a view over events other slices write — waits for the
+capability.
+
+**The fleet lands a hand-back that names a local service's file.** A slice that needs something under
+`docker/` — a client in the local sign-in realm, a database's init script — hands it back as a need, and the
+mender now takes it as it takes `.env.example` and `docs/`. And the pages say what the scope gate always
+allowed: the manifest and lock of the service that owns a slice are the slice's to change.
+
+**The walk and the delegated gaps trace run on the `fast` role** in a new project's `.specify/models.json`.
+
+**A merged slice's containers and its local branch go with its worktree.**
+
+**Catch-up:** `slipwai migrate` carries the scripts and pages. An existing `.specify/models.json` is the
+project's own and keeps its roles: to move the two stages, set `"demo-hand": "fast"` and
+`"gaps-lookout": "fast"` under `stages`. Add `"walks": <n>` to `harbour.json` only to change the two, and
+`"readings": "slice"` only to keep every slice read. A pre-launch project stops reading each slice at its
+next `/sail` with nothing to do.
+
+**A locked Continue the build stays shown.** The session card's poll hid it again whenever it could not be pressed, after the strip had shown it disabled with its reason, so the live board showed the reason and the unlock button but not the step they unlock.
+
+**A launch held by an earlier feature's changed storyboard carries that storyboard's verdict.** The Screens tab draws the verdict of the feature in hand only, so the lock said to approve 002's storyboard again over a page whose one Approve was 003's, given already and disabled. The lock line now links that storyboard and draws its Approve and Disapprove.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**The folder the board looks at is chosen, not typed.** The Board tab's *Looking at* box opens the
+machine's own folder dialog, the same control the interview and the adoption tab already use, and the
+folder picked moves the window there at once. Where the machine has no dialog the box is typed and
+*Look here* moves it, as before.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**`make agents` rewrites a drifted extension block in `AGENTS.md` for every elected extension, so the fix
+`check-extensions` names is one.** The gate said "run `make agents` or `slipwai migrate`", and for an
+extension that attaches nothing to the `project` hook point neither rewrote the block — only running the
+extension's whole `init` again did. `codegraph` 1.0.0 is one such. `scripts/extensions/project.py` still
+fires the point first; then, where an elected extension's block still differs from the `GUIDANCE` its
+`init.py` declares, it writes the block from that text, in place. The extension's set-up is not run again,
+and nothing outside its own markers is touched. The gate's message now names the file the block is held
+against.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/extensions/project.py` and runs it; a project whose
+gate is red on a drifted block before then runs `make agents` after migrating and commits `AGENTS.md`.
+
+**A migration no longer stops on `project.json` because its keys are in another order.** A project that
+crossed from version 1 holds its manifest sorted, and the factory writes its own in the order it assembles
+it, so git read every line as changed by both sides and each later `slipwai migrate` stopped on a conflict
+whose only real difference was `generator.updatedWith`. `migrate` now merges `project.json` as the record it
+is: a key only one side changed is taken, a key the project added (a `releaseMode`, say) is kept, and the
+result is written in the order the project's copy already has. Where it was the only conflict the migration
+is the one merge commit it always should have been. A key both sides gave different values is still a
+conflict, left exactly as git leaves it. `slipwai replay` writes its `project.json` in the project's key order
+too, so a merge made by hand meets a difference only where an answer differs.
+
+**Catch-up:** nothing; the next `slipwai migrate` merges `project.json` this way, whatever order it is in.
+
+**A merge no longer fails on an extension that installs a skill.** The harbourmaster runs the gate in a
+scratch worktree and links into it what Git ignores under `tools/`. An extension that is a skill, such as
+unslop or UI/UX Pro Max, installs under `skills/`, which was not linked, so `check-extensions` failed at
+every merge while passing in the slice's own berth, and no slice of a project with one elected could reach
+trunk. Both folders are linked now.
+
+**Catch-up:** `slipwai upgrade` carries the new `scripts/agents/harbourmaster.py` into the project. Stop
+the fleet and cast off again so the harbourmaster starts from it.
+
+**A merge is refused when the gate skipped part of itself.** The harbourmaster granted a merge on `make verify`'s exit code alone, and a gate that ran nothing still exits 0: every one of recap's slices with a screen merged over `render gate(s) SKIPPED, not passed`, for fifteen days, while 22 of its screens ran 91px off a phone. A gate whose output says `SKIPPED, not passed` is now refused, as something the berth can fix. The scratch worktree the merge is gated in also gets what extensions installed under `tools/` and Git ignores, so an installed kit is no longer *not installed in this checkout* there.
+
+**A capability's last slice merges only once its gates have cleared.** The capability gates — converge, gaps, design review, adversary, mutation and the walk — were due *after* the last merge under every release mode but `keystone`, and nothing owned *after*: the captain dispatches slices, found none left, and exited. recap merged all 34 of its slices, the board said *Built*, and none of its eight capabilities was ever gated; when a person finally ran them on one, they found 34 findings, two HIGH. The harbourmaster now refuses the merge that would make a capability whole until its `gates.md` says `Cleared:` on that slice's branch, in every release mode, and `/sail` runs them there. The board says *Merged, not yet gated* rather than *Built* while a whole capability is owed its gates.
+
+**A merge parks when trunk's CI cannot be read, unless `harbour.json` says `ci: off`.** A forge that could not be asked — no remote, `gh` missing or refused — read as *unverified*, and only red stopped a merge: recap had no remote for fifteen days and every merge was granted `ci=unverified` over a CI workflow that would have failed from its first commit. Such a merge is now refused for a person, naming why the forge could not be asked, and clears itself the first pass it can. A project with no CI says `"ci": "off"` and merges as before.
+
+**And two that only a second checkout could see.** `check-decisions` refuses an absolute path, or one that climbs out of the project, in *Written to* or *Evidence* — recap's LB9 named its recordings by a path on the machine that walked it. The integration job's container checkout names its workspace `safe.directory`, which git otherwise refuses as dubious ownership when the container runs as root.
+
+**Catch-up:** `slipwai migrate` brings the toolkit's harbourmaster, `capabilities.py` and `check-decisions.py` to an existing project. A project with no remote adds one, or sets `"ci": "off"` in `harbour.json`, before its next merge.
+
+**`slipwai migrate` no longer refuses a project over the run state it is about to move.** A 2.0 project can
+have untracked `.slipwai/console/`, `.slipwai/stages/` and `.pid` files that the old ignore list missed.
+`migrate` counted them as uncommitted changes and refused to start, even though moving them into
+`.slipwai/run/` is part of what it does. Untracked files under `.slipwai/` no longer count. A new committed
+record such as `hooks.json`, a changed tracked file, and anything outside `.slipwai/` still do.
+
+**Catch-up:** nothing; it is the installed `slipwai` that runs `migrate`.
+
+**`slipwai migrate` commits its own ignore rewrite, and never commits the run's state.** Two things went
+wrong migrating a project a second time:
+
+- A migration that stopped at a conflict rewrote `.gitignore` but did not stage it. Resolving the conflict
+  left the rewrite behind, and the next `migrate` refused it as uncommitted. A clean migration with nothing
+  to re-derive did the same. The rewrite is now staged where it is made, so whichever commit follows carries
+  it.
+- The projections commit staged everything, including run state left at the old place under `.slipwai/` in
+  the rare case a newer copy was already in `.slipwai/run/`. One project's commit held six activity logs and
+  nothing else. Anything under `.slipwai/` that is not a committed record is now taken back out before the
+  commit.
+
+**Catch-up:** nothing; it is the installed `slipwai` that runs `migrate`. A project that already committed
+run state under `.slipwai/` can drop it with `git rm -r --cached .slipwai/<name>`.
+
+**A further feature that is modelled and waiting for Continue the build now says so, ahead of an earlier
+feature's stopped fleet.** The strip's *Now* line took the first stage that was working or waiting, so once a
+project's second feature had a fleet stopped on a park, a third feature, approved, modelled and needing only
+its chart, read *Now: slices — stopped until you act … Next: make cruise*, and the button that moved the
+project went unmentioned. While the feature in hand is not split, the slices and acceptance stages speak for
+the features before it: the *Now* line names the feature in hand's own next stage, and says the earlier
+features' stop after it, as *Meanwhile*.
+
+The chart's context question, the one posted with `"slice": "chart"` *so nothing waits on it*, no longer
+says that the chart *waits for it*. Its card says the chart goes ahead on the recommendation, and asks for a
+correction only where the recommendation is wrong.
+
+**Continue the build is never hidden while it is the next step.** Where the board holds it back, it stays in
+its row, disabled, with the reason under it and a link to where that is undone. manda's third feature showed
+only *Open spec.md*, because drawing it had changed two pages the second feature's verdict covered and the
+launch was held until that storyboard was approved again; the reason was only ever said to a press of the
+hidden button. The reason now names the pages that changed.
+
+**Catch-up:** nothing to do beyond upgrading slipwai; the board's changes reach every project.
+
+**No test of the board asks the machine running it for its tools any more, whichever suite starts the
+board.** One board fixture had been given a described machine; three other suites started boards of their
+own and still asked the runner's `git`, `node`, `python` and `make`. The described machine now stands in
+for every board a suite starts, from the one module all of those suites already import, and a test starts
+a board with no fixture at all and fails if the real machine is what answered. The four suites also start
+and stop their boards through one helper: stopped, its thread seen out, then closed.
+
+**Catch-up:** nothing; it is this repository's own tests.
+
+**The app on Windows no longer opens a blank terminal for what it starts.** The app is a windowed program,
+and Windows gives a console program started by one a console of its own, and shows it: every agent session
+and every `git` opened a terminal window that stayed blank, because its output goes down a pipe to the
+board. It looked stuck, and closing it ended the session. The app's children are now started with no
+window. A window somebody asked for — the sign-in, *Open a terminal here* — still opens, and `slipwai` run
+from a terminal is unchanged, as is everything on macOS and Linux.
+
+**Catch-up:** none.
+
+**A pre-launch slice is no longer walked and attacked because other pages still said so.** The ladder
+stopped reading each slice under the `open` release mode, and `AGENTS.md`, the tasks template, the converge
+hook, the first-feature guide and three lines of `/sail` went on saying that under `open` a slice is converged,
+walked by the hand and attacked before its push. lean-coffee-club's sessions quoted them: after the change
+every slice was still walked and attacked "because the product is pre-launch in release mode `open`". Each
+now says what the ladder says — only where `harbour.json` has `"readings": "slice"`. `/sail` also says what
+the `demo` line is where nobody walks the slice: `accepted`, with no `--by`, once every example is under
+`## Examples proven`. And the two-walk rule names the capability, and a slice only where slices are read.
+
+**Catch-up:** `slipwai migrate` carries the pages, the template and `AGENTS.md`. A slice already in flight has
+a `tasks.md` written from the old template: where it says a walk, a `Reviewed:` line or a converge is owed
+"under the `open` release mode", that is no longer owed, and the slice's next `/sail` reads `readings` again.
+
+**The first page stops saying "Nothing drawn yet" under a prototype it has drawn.** The line stayed under
+the prototype for a conversation that began with nothing drawn, until the page was reloaded.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The fleet no longer says it is waiting on you when nobody has anything to do.** lean-coffee-club's board
+said *12 things waiting on you* over nine notes, two merges waiting for trunk's CI and one question.
+
+- A merge the harbourmaster refuses only because trunk is red is now a pause: the park carries
+  `waiting: green-trunk` and the cause `trunk`, every reader lists it under *paused, nothing for you to do*,
+  and the harbourmaster asks for the merge again when trunk turns, as it always did.
+- A usage limit met while a slice is back in its berth resolving a refused merge is a pause with its time on
+  it, as it already was at a slice's first run. It was read as a run that failed: the stream parked on
+  "`/sail` exited 1" for a person and its captain left, while the streams beside it started again at the reset.
+- A merge request is answered only by an answer written after it, where its id has been asked before. A
+  slice's requests are numbered from nought at every run, so a slice refused one evening was told the same
+  refusal the next morning, in the second it asked, while the harbourmaster gated and merged it: the stream
+  parked for a person on a slice that was on trunk, and its worktree and containers were left.
+- `slipwai fleet`, the fleet's headline and the agent inbox count only what holds something up. A note a slice
+  left that needs nothing on trunk, and decisions under the ceiling, are listed under *left for you to read,
+  holding nothing up*, which is what the board's page has always said of them.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/captain.py` and `logs.py`; start the fleet again.
+
+**The Voyage's two "Continue the build" buttons no longer share an id.** The strip's button and the one on
+the *Made* card were both `id="launch"`, so the poll showed and hid only the first, and the card's could
+stay on the page after the build had been continued.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A Pages deploy that fails no longer turns trunk red.** The event-model workflow publishes the model's
+page to GitHub Pages. In a repository where Pages is not turned on, that deploy gets a 404. The failed job
+used to fail the whole run, so the harbourmaster read trunk as red and refused every merge, over a
+repository setting that no agent may change. The deploy job now has `continue-on-error: true`: it still
+runs, and still shows as failed, but the run is judged on the job that renders and checks the model.
+
+**Catch-up:** `slipwai migrate` rewrites `.github/workflows/event-model.yml`. To publish the page, turn
+Pages on: Settings > Pages > Source: GitHub Actions.
+
+**A fairway parked on an overdue message says who wrote it.** The park used to call every late message "a
+message from a person". That included a slice's own note asking a person for something, which sent people
+looking for a message they had never written. It now says whether it waits on a person's message, on the
+fairway's own notes, or on both.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/captain.py`.
+
+**Every press on the board says it was heard, and what came of it.** An answer sent in under a second looked like nothing had happened: the page then reloaded, which on a large project took thirty-eight seconds with the old page standing as it was. A press that sends something now marks its button pressed at once, a status line at the foot of the window says *Working…* and then the board's own answer or why it was refused, and says *Updating the page…* while a reload is under way. `alert()` says its words in that line instead of blocking the window.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**A project on a Homebrew or recent Debian Python runs its scripts from the board.** Where `python3` refuses
+pip (PEP 668), `./init` puts PyYAML in `.delivery-tools/venv` and tells a person to put it first on their
+`PATH`; what the board starts in that project — its steps, the agents' sessions, Try it, the fleet's reads
+and the terminal on Windows — now has it first, so the project's scripts find PyYAML instead of stopping at
+their first `import yaml`.
+
+**Catch-up:** nothing.
+
+**A prototype that does not run says so, and can be played at full width.** On the first page a session could
+draw a prototype, say "tap through it on the right", and leave a white box: one name a browser page may not
+declare at the top of a script (`function top`) and the browser drops the whole script without a word. The
+page now says under the prototype what failed and on which line — a script that would not parse or that threw,
+or a page that loaded and drew nothing — with one button that says it to the session in your conversation.
+Nothing is said to the session until you press it. The sketch's instructions tell the session to keep its
+script out of the page's globals. Under the prototype there is also *Show it full width*, which the browser
+remembers, and *Open the prototype in a full window*. Typing in the conversation and pressing Enter now takes
+you to what you just said, wherever you had scrolled.
+
+**Catch-up:** nothing to do; a sketch already drawn gains all of this the next time its page is opened.
+
+**The prototype travels with the brief.** The first page's prototype — the page a person clicked through
+and approved — was left behind at hand-over: the project got the surfaces, which are state inventories in
+words, and the storyboard framed those, so it looked nothing like what was approved. Hand-over now
+carries the prototype into the brief as `prototype/index.html`, it lands at `docs/design/prototype/`, the
+surfaces stage embeds it first and draws to match it, and the brief's check and the confirm page both say
+it goes.
+
+**Catch-up:** nothing for a project; a brief handed over before this is re-handed with the prototype by
+copying `prototype/index.html` into `docs/design/prototype/`.
+
+**`slipwai migrate` no longer brings back options a project never chose because of what a build left.**
+The pruner counted any file on disk matching an option's patterns as that option installed. A Java service's
+`target/` matched the SQLite and external-identity patterns after one `make verify`, so the replay kept their
+blocks. lean-coffee-club was then offered a SQLite driver, an Auth0 environment and a customers realm, and
+`.env.example` conflicted. A path git ignores is no longer counted.
+
+**Catch-up:** none. The next `slipwai migrate` reads the project correctly.
+
+**PyPI now lists which Python versions slipwai runs on.** The package now declares Python 3.11 to 3.15 as
+classifiers, so the README's Python badge shows them instead of "missing".
+
+**Catch-up:** nothing; it is the package's metadata, and a project carries none of it.
+
+**A project's `make check-python` and the fleet's preflight now ask for Python 3.11, as the gate scripts do.**
+Both said 3.10, so a machine whose `python3` was 3.10 passed the check and then failed inside the first gate
+script that imports `datetime.UTC` or `tomllib`. It is now told up front to put a newer `python3` first on
+`PATH`.
+
+**Catch-up:** `slipwai migrate` in a generated project brings the new check; nothing else changes.
+
+**The Azure staff-service quickstart starts a project again.** Handing a brief over to *in our own Azure
+account, for staff* stopped with `--framework spring is not implemented for java, which can be given quarkus,
+spring-boot`: the carried quickstart answered `framework spring`, and the `java-spring` package calls its
+framework `spring-boot`. The quickstart and its page say `spring-boot`, and the check over the carried
+quickstarts no longer assumes a framework is spelled the way its package is named, which is what let it ship.
+
+**Catch-up:** nothing to do. A quickstart you saved yourself was written from what you chose and is unaffected.
+
+**Approving a storyboard again keeps every state the earlier verdict named and the page still draws.** A state approved under a decision, or drawn under a heading the reader does not see, was dropped by a re-approval after a withdrawal: manda's 002 lost S56's *Changed in another window*, and trunk went red on `check-surfaces` for a split that delivers it. A state a redraw took off the page stays off.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**Whether a slice opens a flag now follows from where the product is.** Before this change, every project
+with a target opened a flag from its first slice, including one nobody used yet. lean-coffee-club's first
+two slices both stalled on flags no user needed.
+
+`project.json` now records `state`:
+
+- **pre-launch**: no production yet, or one only the team sees. Merges are open: visible at once, and no
+  flag is opened.
+- **pilot**: known pilot users. Merges use keystone mode: each capability's entry point lands with its last
+  slice, and no flag is opened.
+- **live**: real users. Merges are flagged, as before.
+
+The release stage, `/cruise`'s stops, `AGENTS.md` and `check-slice-scope` all read the state from
+`scripts/agents/release_state.py`. A new project starts at `pre-launch`. A person moves the state, with an
+ADR:
+
+```
+slipwai release-state <state> --why '<reason>'
+```
+
+The same move is available as `python3 scripts/agents/release_state.py --set <state> --why '<reason>'`. A
+pilot product names each capability's entry in `specs/<feature>/keystones.yaml`, beside the chart.
+
+**A project with no state recorded merges flagged, as it always has.** A migration never guesses the state.
+The cruise setting `release: flagged | park` now applies only to a live product.
+
+**Catch-up:** run `slipwai release-state` in the project. It prints `state: unrecorded` and the mode the
+project now merges under. Record the real state with `slipwai release-state <state> --why '<reason>'`, and
+commit `project.json` and the new ADR together. If the product is pre-launch, `slipwai release-state` lists
+every flag that mode does not need. Strip each one in a change of its own, together with its reads and its
+off-path tests. A slice still in flight that opened a flag drops it when it next merges `main`.
+
+**A release says when git cannot answer, instead of packing the directory.** In a git repository a release
+holds what `HEAD` tracks; outside one the directory is walked. Where git was not installed, or refused the
+checkout — "dubious ownership" in a container or on a CI runner with a mounted checkout is the common one —
+that read as "outside one", and the release was packed from the working directory without a word: whatever
+the clone held, under a digest nobody could reproduce. Now, where there is a `.git` at or above the package
+and git is missing or refuses, `package release` and `package register` refuse, quoting git's own line and
+naming the fix (`git config --global --add safe.directory <path>`, or install git). A directory in no
+repository is walked as it always was.
+
+**Catch-up:** nothing; a release that was built from a checkout git answers for is the same file. Where a
+release job now refuses, run the command the refusal names before it.
+
+**`slipwai release-state` writes the product's state on the line a migration writes it.** It put `state`
+after `target`, but the factory writes it after `shape`. The next `slipwai migrate` merged the two
+positions and left the key in `project.json` twice, which lean-coffee-club found. It now goes where the
+factory puts it.
+
+**Catch-up:** where `project.json` holds `"state"` twice, delete the copy after `"target"`. Both copies say
+the same thing, and the last one is what is read.
+
+**`slipwai replay` refuses a project version 1 wrote, and points at `slipwai migrate --check`.** A replay
+describes itself as `migrate` without the merge, to look at first, and for a version 1 project it was not:
+`migrate` crosses such a project against a base that release rebuilds, and carries its `eventSourced` answer
+into the write-model choice. A bare replay did neither, so it offered an event-sourced service back as
+state-stored, with a repository, a states migration and the event store deleted — a deletion the migration
+never makes, shown to exactly the person careful enough to look first. `replay` now says the upgrade is a
+crossing and names `slipwai migrate --check`, which prepares the real one, lists its conflicts and changes
+nothing. A project already on version 2 replays as before.
+
+**Catch-up:** nothing; a version 1 project runs `slipwai migrate --check` to look, then `slipwai migrate`.
+
+**Four rules say the same thing everywhere they are stated.** An audit after the per-slice readings fix
+found the same fault in other rules: the rung that owns a rule had moved and other pages still stated the old
+one, in the agent briefs, `AGENTS.md`, the constitution and tasks templates, two skills and the guides.
+
+- **When a slice is pushed.** Three briefs, both constitution templates, the tasks template and two skills
+  said "after demo acceptance". The rule is the ladder's: once every example is proven by a test and the
+  review is closed.
+- **When a capability's gates run.** About twenty places said "once its last slice has merged". The gates run
+  on the last slice's branch, before that slice merges; the harbourmaster refuses the merge until they clear.
+- **What a slice does before it is done.** The tasks template still told every slice to run a full attack and
+  mutation testing, and two pages still described the version 1 order. A slice records its trigger table and
+  attacks nothing; the attack and mutation are the capability's.
+- **The check before a push.** `/sail` said to stop and ask the user whenever no flag holds a change back. A
+  pre-launch product has no flags, so that read as a stop at every push. It now follows the release mode: no
+  question under `open`, the keystone under `keystone`, the flag under `flagged`.
+
+For the keel's own developers, `scripts/rule-copies.py` records every file that restates one of six rules
+against a digest of the passage that owns it. Changing the owner, or adding a copy, fails
+`tests/test_rule_copies.py` and lists each copy to read again.
+
+**Catch-up:** `slipwai migrate` carries the pages, briefs and templates. A constitution already ratified
+keeps its own wording: where Principle V says commits wait until "the actor has accepted the demo", amend it
+to "until every example of the slice is proven by a test". A `tasks.md` already written from the old template
+may list a full `/adversary` pass and mutation testing under Phase 4: neither is owed by the slice.
+
+**The rest of the rules that were stated two ways now say one thing.**
+
+- **Where a keystone entry is declared.** The *Release constraint* rung said the chart names it under
+  `entry:`. `check-slice-scope` reads `specs/<feature>/keystones.yaml`, as `/chart` says, and the rung now
+  says so.
+- **What a slice may write.** `/sail`'s list ended "Nothing else" and left out the slice's own flag line in
+  `infra/service/flags.auto.tfvars`, which the gate allows and the method asks for in the same change as the
+  code that reads it. A slice handed that line back and parked. The list and the slice-watch brief name it.
+- **Parallel tasks inside a slice.** The tasks template said a slice's Phase 3 has none "by construction",
+  which `/sail` itself calls a tasks list that under-reports. It now says what the tasks brief says: `[P]`
+  where a task's files are disjoint from its siblings'.
+- **Session handovers.** A session a captain dispatches is told to end its turn after `tasks.md` and after
+  the review. `AGENTS.md` and `/sail` said never to stop there, and `AGENTS.md` says it wins. Both now name
+  the exception.
+- **Who accepts a capability.** Four places ended the gates with "then the person's demo". The default is
+  `demos: hand`, where the hand's verdict accepts it and nobody is stopped; the first-feature guide still
+  showed a per-slice "accept this? [y/n]".
+- **The converge hook** said to converge "until it reports converged". The bound is two passes.
+- **The harbourmaster's brief** said both that `fix-trunk` is no longer written and to send it; and that the
+  telegraph sets each stage's model role, which it does not.
+- The workflow page said each task keeps `make verify` green; it is the quick tests, and the full gate runs
+  once before the push. `/sail` said "six stages" above a table of seven.
+
+**Catch-up:** `slipwai migrate` carries the pages, briefs and the template.
+
+**The harbourmaster performs the merge, and every page says so.** Its brief said "you are not a merge queue;
+people hold the merge", and the ladder's *Merge to main* rung called it "the only one a person holds", while
+the harbourmaster had been rebasing, gating and advancing trunk for every slice a captain asked for. The
+brief, the rung, the glossary and the reference page now say what happens: a captain asks, the harbourmaster
+runs the full gate in its own worktree and lands the merge, one at a time, and chooses none of them. A person
+running `/sail` by hand with no fleet does the same steps themselves.
+
+**A scaffolded package can be released twice.** `make release` writes into `dist/` inside the package, and
+a release is refused while the package differs from `HEAD` — so the second release was refused over the
+first one's output. `slipwai package new` now writes a `.gitignore` holding `dist/` for every kind of
+package. For a package scaffolded before, the refusal says that `dist/` is all that differs and gives the
+line that ignores it; it is still a refusal, and nothing is ignored or deleted on a publisher's behalf. A
+`.gitignore` is a tracked file, so a package that adds one releases it with the rest: no release already
+published changes.
+
+**Catch-up:** in a package scaffolded before this, once:
+`echo dist/ >> .gitignore && git add .gitignore && git commit -m 'Ignore dist/'`.
+
+**A new project pushed to GitHub starts with a green trunk, even before its cloud is ready.** Two of its own
+workflows turned it red from the first push, and while any run on trunk is red the harbourmaster lands
+nothing. The `event model` workflow named `actions/upload-artifact@v3` for forges other than GitHub, and
+GitHub fails a job for naming that version at all, before any step's `if:` is read; it now names only v4,
+on GitHub, and off GitHub the copy of the page is the `pages` branch it already pushed. And `deploy` failed at
+the cloud sign-in on every push until `make bootstrap` had written the repository's variables; now, on a
+target that says which variable proves the bootstrap ran (Azure's `AZURE_CLIENT_ID`, AWS's
+`AWS_DEPLOY_ROLE_ARN`), the deploy, `production.yml` and `rollback.yml` are skipped whole until it is set,
+with the reason in the job's name, and deploy as before from the first push after it. A target package
+answers this with the new optional `configured` key in its `pipeline`; one that does not gets exactly the
+workflows it had.
+
+**The pre-push hook reads slice ids written `MTG-01`.** `check-dispatch` read only ids like `SB7`, so in a
+project whose model numbers its slices `MTG-01` it found no plan, said there was no chart and no event model
+when there were both, and held nothing. It now reads the hyphenated form where a project's plans use it, and
+where plan files exist but name no slice yet it says which files it read.
+
+**Catch-up:** run `slipwai migrate` in a project and commit what it rewrites: it brings the corrected
+`event-model.yml`, `deploy.yml`, `production.yml` and `rollback.yml` and the new `scripts/check-dispatch.py`
+into the project. Once `check-dispatch` reads your ids it may refuse a push naming a slice no dispatch ledger
+accounts for; `make dispatch` before starting a slice is what it asks for.
+
+**The Who answers settings can be read again.** Two rows had grown choices a sentence long, which took the
+whole row, pushed the row's name into a narrow column under the buttons and ran under *Ask about this
+project*. Each choice is a few words again, what explains it sits under its row, the name keeps a width of
+its own and the choices wrap beside it.
+
+**Catch-up:** nothing to do.
+
+**An answer in a sketch or the console never ends in silence.** A turn that had already spoken could end
+with nothing on the page, and the conversation had simply stopped: stopped at the time limit, crashed half
+way through, ended without a word, or lost by the board's own reader. Each now says what happened:
+
+- stopped at the limit: *This answer was stopped after 60 minutes, before it was finished*;
+- the agent ended early: its status, whether the answer was finished, and the last lines it printed that
+  were not its stream — which is where an agent says what went wrong;
+- it ended well and said nothing: *The session ended without an answer*;
+- the board failed while hearing it: what failed, and the agent is stopped rather than left running unseen;
+- the Stop button: *Stopped.*
+
+In a sketch, an answer that had begun adds that what it wrote is kept and that `carry on` picks it up.
+
+**A sketch's answer may take an hour**, not fifteen minutes. A document a person brought is reviewed,
+corrected and drawn in one answer, and a long one took ten minutes over a single reply.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A sketch says what it is doing while a long reply is written.** A reply arrives one whole block at a time,
+and a block can be ten minutes of thinking or a whole prototype typed as one file: the page said *Working…*
+for all of it, and read as a conversation that had stopped. On a machine where the board runs the agent as
+`claude` alone — one with no Node, so nothing over the protocol — the line under the conversation now says
+what is happening, *Thinking…* or *Writing prototype/index.html, 48 KB so far*, and on every machine it says
+for how long once the answer has been under way a minute: *· 6 min*.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The first page's session has no MCP servers.** A print session of Claude Code otherwise loads the
+person's own — a browser, a code index — and the first live run spent turns trying to open the prototype
+in a browser it had been given, when the page beside the conversation already shows it. The session is
+started with an empty MCP configuration and the five file tools, and nothing else.
+
+**Catch-up:** nothing; a project is not involved.
+
+**A slice's card says where the slice is, and a capability is filmed once.** A card said a chip and, behind
+a click, the board's own facts: a clearance word, a raw timestamp, the files on a branch. `Implementing ·
+11/15` read as nearly done with a demo, a review and a merge still ahead, and the line under it was whatever
+command the agent had run a second ago.
+- **Closed, a card in flight is the ladder.** Six steps — Examples, Plan, Build, Demo, Review, Merge — with
+  the one it is on, how long its stage has been open, what is still to come, and the task in hand rather
+  than the last command.
+- **Opened, it is how the slice got there.** Each step with when it began and how long it took, read off the
+  berth's `benchmark.json`; under the step it is on, the last lines of its activity log and the link to its
+  live window; and the work the slice has taken so far, by its stages' own time.
+- **The columns keep themselves current.** The page's one poll (`/live.json`) redraws them every few seconds and puts back the
+  cards a person had open; they were drawn once and stood until something else reloaded the page.
+- **The Now strip repaints again.** It shared the id `now` with the passage's sentence, so its poll replaced
+  that sentence and never touched the strip. And a slice moving from working to waiting changes the page's
+  signature: both were the letter `w`.
+- **One film per capability.** The demo hand recorded a file per example: in one project, twenty-nine clips of
+  half a second to four, one of them the sign-in page. It films the capability's walk once now —
+  `python3 scripts/agents/try_it.py film start|chapter|stop <feature> <capability>` keeps the marks — holding
+  each result on screen and saying, per example, who is signed in and what they are about to do. The board
+  plays it under *On film* with a chapter per slice and that sentence under the picture, serves it in byte
+  ranges so a chapter can be sought, and a slice's card links to its chapter. Clips already recorded stay
+  listed where they were. A project gets the new verb and the hand's new brief with `slipwai migrate`.
+
+**Catch-up:** the card, the live columns and the film's player need nothing: they are the board's. For the
+hand to film a capability, run `slipwai migrate`, which brings `try_it.py film` and the hand's new brief; a
+capability walked before then keeps its clips until it is walked again.
+
+**A slice declares its own flag, and a story that signs in can get a token.** Before this change, a slice
+that introduced a flag could not pass. `check-flags` accepts the declaration only in the same change as the
+code that reads it, but `check-slice-scope` refused any slice that touched `infra/service/flags.auto.tfvars`.
+The slice handed the line back, and the trunk mender could not land it alone. lean-coffee-club's MT1 parked
+for a person over it, and SI1 stubbed sign-in round it. A slice branch may now add a key seeded `off`, with
+comments and blank lines. It may still remove or change nothing.
+
+The local `app` realm also had no public client, and the `customers` realm's `web` client refused the
+password grant. `try_it.py` uses that grant to sign a story's person in, so every story that signed in stayed
+dark with `401 invalid_client`. The `app` realm now ships a public `web` client, and both `web` clients allow
+the password grant. These are local fixtures only.
+
+**Catch-up:** `slipwai migrate` carries `scripts/check-slice-scope.py`. The realm under
+`docker/keycloak/realms/` is the project's own: add the `web` client by hand, or let a slice hand it back.
+
+**A merged slice no longer leaves its folder beside the project.** Each slice is worked in its own worktree,
+`<project>-<slice>`, which was removed only in the moment the slice merged and only where git agreed: a
+build's output or a screenshot lying in it kept it, and so did a captain stopped a moment early. Three
+things change. On merge the worktree goes with whatever it holds that git does not track, and stays only
+where tracked files were edited and never committed, saying which. Casting off clears away the worktrees of
+slices that have merged, and git's record of ones somebody deleted by hand. And `make cruise-tidy`
+(`python3 scripts/agents/fleet.py tidy`) does the same on request and lists every other slice worktree with
+what it holds; a slice that has not merged is never removed for you.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/moorings.py`, `fleet.py` and the `cruise-tidy` target.
+Run `make cruise-tidy` once to clear what earlier runs left.
+
+**`slipwai upgrade --pre` finds main's snapshots again.** Every push to `main` that passes now sends its
+numbered snapshot (`2.1.0.dev113` and on) to PyPI, as version 1 did, as well as to the `dev` prerelease.
+Since 2.0.0 snapshots went to the prerelease alone, which `upgrade` never reads, so an install on a snapshot
+was told 2.0.1 was the newest there was however far main had moved. Releases are untouched: a `.dev` build is
+a pre-release to `pip` and `uv`, so an install that never asked for one is never moved onto it.
+
+**Catch-up:** nothing for a generated project. An install made from a checkout (`uv tool install` from a
+directory) keeps rebuilding from that directory; to follow the snapshots instead, reinstall once from PyPI
+with `uv tool install --force --prerelease allow slipwai`, and `slipwai upgrade` keeps it current after that.
+
+**The Voyage's dock works while a stage card is on the page.** The stage card asked whether `drawTurn` was
+there before the line that declared it had run, which in a browser is a throw and not a no, and the page's
+script ended there: the dock at the bottom right did nothing when pressed on a project whose draft was
+under way or done. The function is declared hoisted, and the suite now refuses any guarded name that is
+not. The dock is called *Ask about this project*, which says what it is for.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A stage that has ended can be answered on its card.** A stage run over the Agent Client Protocol that
+asked its question in its words, rather than on a card, ended its turn with nobody able to answer it: the
+session closed and the card had no box. The *Made* card now carries a reply box once such a stage has
+ended, as the first page does. A reply is one more turn of the same session, loaded from where the stage
+kept it, its lines on the same receipt; the replayed conversation is kept off it. After the board is
+restarted, a project with a kept stage session offers the same box on the most recent one.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**A storyboard can be talked about without being approved or disapproved.** Under the Storyboard card on the
+Voyage's Screens tab is a conversation with the session that drew it, carried on from its kept session, so it
+already holds the research and the review: its turns live, what it is doing and for how long, and Stop. Ask
+about a finding, ask to see or change a state — it changes the page there and then — or answer one of its
+questions; what you decide is written down by the session where `/mockups` keeps such things (the feature's
+`decisions.md`, and the question marked answered where it was asked). Talking never approves: Approve and
+Disapprove stay the only verdicts, and stay buttons — refused, with the reason, while something you said to the
+drawing is still waiting to be said or answered.
+
+**A verdict stands for the pages it was given on.** `mock-states.md` now records, above each surface, the page
+and what it said when the verdict was given. A page that says something else since — changed in a
+conversation, by hand, renamed or deleted — no longer carries that verdict: the board says which surfaces, the
+buttons come back, and a conversation that changed one takes its block out of the file once. A change to
+`storyboard.html`, the flow between the surfaces, withdraws nothing.
+
+**The drawing declares what it left to discuss.** `/mockups`, and the board's own prompt to the drawing, now
+ask for two lines at the top of `specs/<feature>/mockups/research.md` — `Blockers open: pending` and
+`Questions open: pending` while the review is under way, the counts in figures once it is finished — kept true
+as findings and questions are settled. They are read forgivingly (bold, a list marker, a quote, a table, either
+case, both on one line; a whole number on a line that begins with the words) and matter only to a board set to
+advance by itself; a drawing without them ends well, is shown and can be approved, and `make surfaces` only
+notes it. A drawing that leaves no surface page to approve ends short and says so, on either path. Under the
+storyboard the board lists what the drawing found — its own count first, then the
+Blocker findings and open questions it could read off `review.md`, `review-*.md`, `gaps.md` or `review/`,
+collapsed, each with a button that opens the conversation on it, nothing sent — and says so where what it
+could read differs from the drawing's count. Only the count decides anything.
+
+**What is said to a stage is kept and said.** Every turn of a conversation with a stage is written beside its
+session in the run folder (`stages/<command>/talk.jsonl`), so it can be read after the next stage has started
+and after the app restarts. Something said while a stage runs is queued, shown as queued, and said when its
+turn ends. After a Stop nothing starts by itself, and a message kept but not said — after a Stop, or a restart
+— is shown as not delivered, with Say it now and Discard, wherever it is shown: the stage's card, the
+storyboard's conversation and Waiting on you. It is never said unasked, and until it is said or discarded
+neither a verdict nor Carry on is taken. A project still on the 2.0 run-folder layout, which git does
+not ignore, is told so on the card before anything is typed, and to migrate; it works the moment it has.
+
+**A running stage is visible where its result will appear, and its end is announced.** While the storyboard
+is drawn, a card in its place on the Screens tab says what the stage is doing and for how long, and the tab
+is marked; the model on the Model tab the same. When the stage ends the card is replaced by the result
+without a reload, and *The storyboard is ready to look at* is under Waiting on you.
+
+**`upstream: advance` no longer moves on past anything a person might want to discuss.** On the first real
+run, a question asked of a finished storyboard was answered, the reply's end was read as the step ending
+well, and the board approved all 49 states past a review with 14 Blockers and started the model. Now anything
+a person says to a stage holds the board until they press Carry on or give the storyboard its verdict, and
+every message delivered holds it again; the board never approves a storyboard whose drawing declares a Blocker
+or a question open, or declares nothing, or whose verdict a changed page has withdrawn; and a later stage's
+failure is not erased by talking to an earlier one. It presses past only a step it has a record of ending
+well, written in the run folder when the step ends (`steps-ended.json`): a drawing interrupted by a restart is
+said as interrupted, and one it did not see end waits for the person once. It never presses the same step for
+the same feature twice in a row while nothing has changed. It stops and says why in the stage card and under Waiting
+on you. The settings card says so.
+
+**Catch-up:** update the app, and run `slipwai migrate` for the `/mockups` page's paragraphs on the declared
+counts and on what a turn of conversation writes down, `make surfaces`'s note of them, and the setting's new
+wording in `commands/cruise-settings.md`. The behaviour has changed for a project that set `upstream: advance`:
+the board now stops at a storyboard whose drawing declares a Blocker or an open question — or declares nothing,
+as every drawing made before this does, until you add the two lines or draw it again — and after you say
+anything to a stage, until you approve, disapprove or press Carry on. At `park`, the default, it behaves as
+before apart from the conversation, the running cards and the refusals above.
+
+**Start from a PRD and Start from a codebase open at once, whatever the machine's tools take to answer.**
+Both pages asked `git`, `make`, `python` and `node` for their versions before they were sent, so on a slow
+or cold machine a person looked at an empty tab for as long as the slowest of them took — twelve seconds on
+one Windows machine. The pages are now sent first. The line that says what the machine lacks reads
+*Checking what this machine has…* until each tool has answered and then says what it always said, or
+nothing where the machine has it all; *This machine* on Settings fills in row by row the same way. The
+tools are asked once for every open page rather than once per load, and a good answer is kept five
+minutes. A tool that says nothing for fifteen seconds is reported as not having answered, with a reload to
+ask it again, rather than as missing.
+
+**Catch-up:** nothing; it is the board's own pages, and the app has them as soon as it is updated.
+
+**`check-model` no longer fails an event that was already in the log when its naming rules arrived.**
+`event-is-not-crud` and `event-is-not-negative` came with version 2 and were asked of every event in the
+model. A project crossing from version 1 with `WorkspaceCreated` or `DocumentNotReceived` already written
+could only comply by renaming a stored event, which nothing can do, so `make verify` stayed red.
+
+The crossing now writes `.specify/event-names-from.json`, once: the events of the slices that are
+`implemented` when it runs. Both checkers pass exactly those names on exactly those two rules, and hold
+every event named afterwards to both. An event of a slice that is only modelled or planned is not listed,
+because it has not been written and can still be renamed. A project made with version 2 has no such file
+and no exemption. A file that is not a list of names fails the gate and says what it should hold. The
+catch-up page lists the names kept.
+
+**Catch-up:** `slipwai migrate`; a project crossing from version 1 gets the file with the crossing. A project
+that already crossed runs `slipwai migrate` for the corrected gate, then writes the file once by hand and
+commits it — `{"events": ["WorkspaceCreated", "DocumentNotReceived"]}`, naming only the events of
+`implemented` slices that `make check-model` refuses — because the crossing that would have written it is
+behind it.
+
+**A further feature is drawn into the product's storyboard, in the app's own look, and you are asked only
+about what is new.** The mock-up stage drew each feature alone: a second feature got a storyboard holding
+only its own screens, in a look made up for it, and a project with a built app and no storyboard — one that
+crossed from version 1 — had no storyboard of what exists at all. The stage now starts from a list of what
+the project has (`python3 scripts/agents/existing.py <feature>`: earlier features' mock-ups, the browser
+app's committed previews, routes and stylesheets, the event model's screens, `docs/design.md`), and the
+storyboard shows the flow as it stands with the new feature in it. Built screens are framed from the real
+thing, never redrawn. New and changed screens link the app's own stylesheet and sit in its shell;
+`docs/design/` still wins where you handed a direction over, and a look is proposed only where a project
+has neither. Every surface is marked built, changed or new: the board's Storyboard card shows the three
+apart, **Approve storyboard** marks the changed and new states only, and `check-surfaces` asks nothing of a
+built surface. The storyboard stays one per feature; the newest one is the whole flow.
+
+**Catch-up:** `slipwai migrate` carries the new `commands/mockups.md`, `skills/storyboard/SKILL.md`,
+`scripts/check-surfaces.py`, `scripts/agents/surfaces.py` and `scripts/agents/existing.py`. Storyboards
+already approved are read as before: a storyboard that marks nothing has every page put up for a verdict,
+as it always did. For a project with a built app and no storyboard, run `/mockups <feature>` on its next
+feature.
+
+**A screen known only from a route is shown as built with no picture, and nothing is invented about how it
+looks.** The mock-up stage takes a preview, an implemented screen in the event model, a design-review
+photograph or a route as evidence that a surface is built, in that order. A route proves that the screen
+exists and shows nothing of it. The list the stage starts from (`python3 scripts/agents/existing.py
+<feature>`) now says *built, no picture* for such a surface, and the storyboard draws it as a plain box
+that carries its route: `data-surface="built" data-picture="none"`. The board's Storyboard card counts it
+with the built surfaces and marks it *(no picture)*. `python3 scripts/agents/existing.py <feature> --check`
+refuses a box that frames a page or holds a drawn form, table, list or image, and the drawing stage runs
+the same check when it ends. The check reads markup only; whether a box's label says more than is known is
+left to the reader.
+
+**Catch-up:** `slipwai migrate` carries the new `commands/mockups.md`, `skills/storyboard/SKILL.md`,
+`scripts/agents/surfaces.py` and `scripts/agents/existing.py`. Storyboards on disk need no change. To give
+a surface a picture, commit a preview of it under the browser app's `screens/` directory.
+
+**A further feature that adds and changes no screen no longer stops the mock-up stage.** Such a feature
+ended "nothing to approve" with a non-zero exit, and you wrote `surfaces: none` by hand before it could
+move. The stage now writes `specs/<feature>/mockups/mock-states.md` as `surfaces: none` itself, with the
+reason, and exits 0. It does this only on positive grounds: the drawing's `research.md` says `Surfaces:
+none` with a reason, no requirement line of the specification asks for something that a person or another
+system meets, no slice of the feature names a surface or carries a `ui` frame, and nothing is drawn or
+judged. The file says that the stage recorded it and on which grounds. When one of the grounds is missing,
+the stage stops as before and says which one. A drawing that drew nothing and said nothing is still a
+failure. The reading of the specification is by word, so a requirement such as "the job reports failures
+to the log" stops the stage; `/mockups <feature>` in the agent settles it.
+
+**Catch-up:** `slipwai migrate` carries the new `commands/mockups.md`, `scripts/agents/surfaces.py` and
+`scripts/agents/no_surface.py`. A feature that you already marked `surfaces: none` needs no change. To draw
+a surface for a feature that the stage recorded as having none, delete its `mock-states.md` and run
+`/mockups <feature>`.
+
+**A screen you approved for an earlier feature and have not built yet is shown as planned, not as built.**
+A further feature's storyboard framed such a screen as built, with a sentence in its cell saying that it
+was not. It now has a word of its own: `data-surface="planned"`, beside `built`, `changed` and `new`. The
+list the mock-up stage starts from (`python3 scripts/agents/existing.py <feature>`) says which word each
+surface takes, under *What each surface is*: planned is a surface with a state that you approved and with
+no preview, no implemented screen in the event model, no design-review photograph and no route. The board's
+Storyboard card shows a **Planned** chip, **Approve storyboard** still marks the changed and new states
+only, and `check-surfaces` refuses a slice that names a planned surface, because the earlier feature
+delivers it. A storyboard that uses three words reads as it did.
+
+**Catch-up:** `slipwai migrate` carries the new `commands/mockups.md`, `skills/storyboard/SKILL.md`,
+`scripts/check-surfaces.py`, `scripts/agents/surfaces.py` and `scripts/agents/existing.py`. Storyboards on
+disk need no change. To have an earlier feature's unbuilt screens marked planned in a storyboard that
+frames them as built, run `/mockups <feature>` again on the newer feature.
+
+**The storyboard stage starts from the surfaces the hand-over conversation suggested.** When you hand over a
+further feature on the board, the agent you talk to may name the existing surfaces it thinks the idea touches,
+and the board keeps them with the idea as `docs/intake/<slug>/surfaces.json`. Until now nothing read that
+file. The list of what exists that `/mockups` reads first (`specs/<feature>/mockups/existing.md`) now has a
+*Suggested by the hand-over* section. Each suggested name that is a surface of the project is marked
+`suggested, start here`, and each name no surface answers to is listed as `suggested, no such surface found`,
+for the drawing to decide whether it is a new surface or a wrong name. A name is matched by the name alone,
+ignoring case, punctuation and spacing, against what a surface is called or a route that reaches it. Nothing
+is guessed. The page says it is a suggestion the drawing may change, and the file is read and never edited.
+
+A feature is traced to its idea through the `feature` that `docs/intake/<slug>/specified.json` records. A
+hint that is missing, malformed or larger than 64 KB is ignored with one line saying why. At most twelve
+names of eighty characters are read, with control characters and backticks removed, and no name is used as a
+path.
+
+One verdict can change, and only towards stopping. Where the hand-over suggested surfaces and the drawing
+says the feature has none (`Surfaces: none — <why>`), the stage no longer records `surfaces: none` on that
+line alone. It stops and says the two disagree, unless `research.md` also says `Suggested surfaces: not
+touched — <why>`; then the record names the suggestion and the answer. A feature with no hint ends as it
+did before.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/surface_hint.py`, `existing.py`,
+`surfaces.py`, `no_surface.py`, `commands/mockups.md` and `skills/storyboard/SKILL.md`. Ideas and
+storyboards on disk need no change; run `python3 scripts/agents/existing.py <feature> --write` to see the
+suggestion for a feature already handed over.
+
+**The rule for how much of a large app a further feature's storyboard frames is written down exactly.** The
+rule itself has not changed: the storyboard frames what the feature touches and its neighbours, and names
+the rest of the flow as linked boxes. `commands/mockups.md` and the `storyboard` skill now say what a
+neighbour is. It is a surface one step either side of a touched one, by one navigation in the app, or by
+the slice before and after in the event model where a surface is not built. A neighbour's neighbour is not
+framed. The drawing lists what it framed under `## Framed` in `research.md`, so that you can hold the
+storyboard to the list. `python3 scripts/agents/existing.py <feature> --check` prints a note when a changed
+surface has no original framed beside it. It refuses no storyboard for the number of frames, because no
+file records which screen leads to which.
+
+**Catch-up:** `slipwai migrate` carries the new `commands/mockups.md`, `skills/storyboard/SKILL.md` and
+`scripts/agents/existing.py`. Storyboards on disk need no change.
+
+**A further feature's storyboard waiting on your verdict now says so, everywhere the board speaks.** Once a
+second or later feature had any drawing, the strip counted every feature's verdicts as this one's: a project
+whose earlier storyboard was approved read "44 of 44 states approved", ticked the storyboard done, and its
+*Now* line sent the person to cast off the fleet instead of to the one button that moved the project. The
+strip now counts only the feature in hand, so the storyboard reads *drawn: waiting on your verdict* and the
+*Now* line names the place: the Screens tab, under Storyboard, Approve storyboard or Disapprove.
+
+Around it: the Voyage card carries a **Review the storyboard** button that opens that tab, and no longer shows
+*Model it next* while the storyboard waits; the drawing's own card says **waiting on you** with a link,
+rather than `done`, when the drawing ended well and stopped for the verdict. The drawing session ends every
+turn that stops for the verdict with a fixed *Waiting on you* block, and no longer tells a person to mark
+each state `approved`, `parked` or `n/a` — the board has one verdict for the whole storyboard, and a person
+sent to look for per-state controls found nothing to press.
+
+**Catch-up:** `slipwai migrate` brings the new `commands/mockups.md` into a project; the board's changes
+need nothing beyond upgrading slipwai.
+
+**Two messages sent in the same second no longer take each other's place.** A message's id was the second it
+was sent and three random bytes, and the file it is written to is named by that id. Two messages that drew
+the same three bytes in one second were one file: the second replaced the first where it was still waiting,
+and was dropped as a replay where the first had already been handled. Nothing said so. It was rare for a
+person typing and not for a script: a thread of 450 messages sent in one second lost one about once in 170
+runs, which is how it was found, as a test that failed now and then. An id now carries eight random bytes,
+and is drawn again where a waiting or handled message of that conversation already has it.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/talk.py`. Messages already sent keep the ids
+they have.
+
+**A slice and a captain each have a window to be talked to in, and everything said from the board goes to an
+inbox.** A slice's window has its conversation beside *Where it is* and *Example map*: what you said with its
+receipt (queued, held at its merge, delivered, answered, not delivered with **Send again**, delivered and not
+addressed), **Send** after the turn under way, **Interrupt** where its session can take one (print mode says
+why it cannot), **Interrupt now** and **Withdraw** on a queued message, and **Pause**, **Resume** and **Stop**
+with what each does. A card carries a marker and the last thing said until its window has shown it, and opened
+it has the last message, a one-line quick send and **Open its window**. Above the tabs, a button for each
+stream's captain opens its window — its slices, what it decided today, its conversation — beside **Tell every
+captain** and **Ask about this project**. `/tell`, the MCP `tell` tool (which now takes a `slice`), confirmed
+feedback and an answer to a question place a signed message in the slice's or the captain's inbox and answer
+with its id; the board writes no deck line for anything said. A product question waits on a person only where
+the project says a person answers them, and a slice a person paused is listed under *When you have time*.
+
+A message is aimed at the slice a park or question is about, and the row it was sent from shows the answer,
+where it stands and **Change my answer** instead of a second box. The board's POST routes refuse a request from
+another site.
+
+**Catch-up:** run `slipwai migrate`. On a project with no captain agent, what you say to a slice — an answer on
+a parked slice's card, a park's row or its group's button — reaches it as before, now through the slice's
+inbox, and is shown as sent until the captain reads it. What you say to a whole stream (Tell every captain,
+Tell this captain, the MCP `tell` without a slice, a question no slice asked) is read only once the project's
+captain reads its own inbox, which `migrate` brings; until then the row says it is sent and nothing has read it.
+
+**The keel's suite no longer depends on what the app has installed on the machine running it.** Two tests
+failed on any Mac where the app had chosen an agent or installed a tool under `~/.slipwai/tools`: one
+expected the login shell's `PATH` alone, and the other expected no agent at all. Both now stand in for the
+machine's settings and installed tools, so they pass the same way locally as in CI.
+
+**Catch-up:** nothing; tests in the keel's own suite.
+
+**Opening a newly installed app opens the board it installed, not the one it replaced.** The board runs as
+a login service, so dragging a new `Slipwai.app` over the old one left the board running the old file from
+the Trash, and opening the new app opened that. Every answer the board gives now names the file it was
+started from, and the app, finding a board started from its own path but from a file no longer there,
+reloads the service before it opens the page. A board too old to say is reloaded the same way on a Mac. A
+board from another path, such as a `slipwai` of your own, is left alone. On Windows, placing the new
+`slipwai-board.exe` moves the running one aside instead of failing to overwrite it, and the board it was
+running is stopped and started again from the new file.
+
+**Catch-up:** nothing; how the app starts, and nothing a project carries.
+
+**The board creates the repository it was given and pushes the project there.** For a target that deploys
+nothing, the repository typed on the board was only added as `origin`: nothing created it on GitHub and
+nothing pushed, so the fleet's first merge was refused against a forge with no such repository. Now, once
+`./init`'s work is committed, the board creates the repository where it is missing — private, as the cloud
+targets' bootstrap does — and pushes `main`. *Add the remote* on the Voyage page does the same at once.
+What cannot be done (no `gh`, no rights to create it) is said on the card, and the project is made anyway.
+
+**Catch-up:** a project given a remote that does not exist yet: `gh repo create <owner/name> --private`,
+then `git push -u origin main`.
+
+**An open board window shows a storyboard that was rebuilt, without a reload by hand.** The window reloads
+itself when the files its page is made of change, and it read the storyboard's pages by name only. A
+conversation with the storyboard that rebuilt `storyboard.html`, redrew a page or closed the review's
+Blockers left every name as it was, so the window went on showing the first drawing while the stage said the
+storyboard was ready. The page now also reads when the mock-up pages, `research.md` and `review.md` were last
+written. It holds the reload while a turn of conversation is still writing, in this window or another one,
+and reloads once when that turn ends; it still never reloads over words somebody is typing.
+
+**Catch-up:** nothing; the window is the app's, not the project's.
+
+**A stream's captain can be an agent again, with the program underneath it.** The agent chooses; the program
+checks and does. Which cleared slice starts next, whether a slice that missed its gate runs again and with
+what words or parks and why, what to do about a slice that is stuck, what someone said to the stream, what a
+slice's session asks mid-turn, and a red trunk each wake the captain's agent with an event file
+(`.slipwai/run/events/<stream>/`) holding the facts and the orders it may give. It acts only through
+`python3 scripts/agents/orders.py`, which signs each order with a key only the captain's session is handed;
+the program checks every order again — clearance and the free slots as they are when the order is done, a
+person's hold, the merge — does it or refuses it, and writes why. Where the agent is silent past its bound,
+orders something not allowed, or cannot be run, the program makes that one choice by the rule it always used,
+says so, and tries the agent again at the next event: a stream always runs on the program alone, and the
+program's loop never waits on its captain. **The captain is an agent only over the Agent Client Protocol**,
+held open with a policy that lets it read and run the project's own `orders.py` and nothing else; a captain
+run headless could not be confined, so there is none — where the harness has no proven launch over the
+protocol the stream runs on the program alone and says so ("no captain agent: this harness has no proven
+protocol launch"). **No slice runs without limit**: between a person's words to it, a slice has at most
+`2 × attempts + 1` runs that cost an attempt, counted at every dispatch from its `dispatched` deck lines,
+whoever asked — five at the default two.
+`agents/drive-captain.md` is its brief, rewritten for the role. `slipwai.captain_decisions` reads back what
+each captain decided, for the board. Whether a slice is stuck is now one fold, `stuck.py`, shared by the
+board's card and the captain.
+
+**It does not answer a slice's questions unless a project says so.** A question a slice's session asks
+mid-turn is declined as it always was, and goes down the deck log's `question` path — the skipper under
+`/cruise`, a person otherwise. `"answers": true` in `harbour.json`'s `captain` lets the captain answer; then
+every answer, and every refusal with words in it, is written into the stream's log as a `decision` by the
+captain for a person to review. **The program cannot tell an operational question from a product one**, and
+under `/cruise` the ceiling on unreviewed decisions forces nothing, so nothing else bounds what it answers:
+that is why it is off. The captain still rules on a permission a slice asks outside its berth: a read inside
+the project, and nothing else.
+
+**What it costs.** Each event is one turn of the project's harness: a choice of the next slice when more may
+start than there are slots, each missed gate, each new warning on a slice, each message to the stream, each
+question a slice asks where answering is on. `captain.per_hour` (30 by default) is
+the most a stream's captain is woken in an hour, after which the stream runs on its rules alone until the
+hour has passed, and says so. Each closing record carries how long the decision took.
+
+**A stream hears a person with or without an agent.** What is said to a stream itself, in its captain's
+conversation, is read by the captain program every turn and written into the deck log as the stream's
+`told`, carrying the message's id, so the harbourmaster clears a park on it exactly as it did on the line the
+board used to write; a resume sent to the stream ("try now") lifts a pause the same way. A person's word to
+a slice answers the park about that slice — its own, or the stream's where it names the slice. A person's
+word waiting is a reason to light a captain: the harbourmaster's plan gives such a stream a session even while
+it is parked, and the captain's first act is to read it. A second answer to a question, before the captain has
+carried the first, replaces it; after, it reaches the slice as an ordinary message.
+
+**When the agent fails, the stream says so and carries on.** Where the captain's own machinery fails, the
+stream runs on the program alone for the rest of that run: every event still open is closed by the rule, a
+message the captain had not answered is marked unaddressed, `captain.json` beside its events says
+`"agent": false` with why and when, and the deck log gets one `noted` line. `noted` is a new deck kind: what
+the program says about its captain — that it failed, or that its session was refused commands (one line an
+event, counted) — for a person to read; nothing waits on it, so it never parks a stream, and it never counts
+as a slice's progress, so it never keeps a silent stage alive. The agent is tried again when the captain is
+next started. The board says so: the stream's button on the captains strip and its captain's window say it is
+running on the program alone, and why, and the window lists the `noted` lines as news.
+
+**A held slice is in sight.** A slice paused or stopped by a person, or paused by its captain, says on its card
+who holds it and since when — a person's pause from the moment it is heard — and a slice its captain paused
+is listed under *When you have time* beside the ones a person paused, since no timer and no rule lifts it. A
+captain's park of a stuck slice is written with the cause `other`; it was written with a cause no reader
+takes, which ended the captain's turn. A message over 1 MB is refused when it is sent, saying so.
+
+Also: a person's pause or stop now stands through anyone else's stop until a person resumes it; a message
+already handled keeps its receipt after the conversation key is made again, and a queued one says the key
+changed, with its text; the key's file mode is not asked on Windows; a resume with nothing held is done
+without a failure; the reaper reads `ps` in the C locale and checks its captain by identity; a stop of the
+fleet is never taken for a fault and carried on past; a file in the run folder — nested past any parser, of
+the wrong types, a link, or a pipe — is never what stops or hangs a captain; and a slice that merges while a
+person's pause stands is no longer left paused; and a conversation's thread longer than one read (8 MB) is
+read to its end, so a pause written last is never missed.
+
+**Catch-up:** update the app first, then run `slipwai migrate`, then restart the harbourmaster (stop the fleet
+and start it again): the deck log gains the kinds `dispatched` and `noted`, which a board, a `slipwai` command
+or a harbourmaster from before this upgrade refuses to read, so a stream's log would read as broken to them.
+What already guards it: once `migrate` has recorded this release in `project.json`, the project's own
+`fleet.py` refuses a start, a relight or a tell asked by an older app (`app_too_old`, which reads the
+`SLIPWAI_APP_VERSION` the app passes), and an older app's board says on every page that it is older and
+changes nothing. Neither covers a harbourmaster already running from before the upgrade, which keeps the old
+reader until it is restarted, nor a `slipwai` command from an older install run at a terminal, which passes
+no version; those two are on you. The captain agent is off in an existing project until you turn it on: add `"captain":
+{"agent": true, "bound": 60}` to `harbour.json` (`"answers": true` to let it answer a slice's questions,
+`"per_hour"` to change its ceiling) and restart the fleet; it runs only where your harness has a proven launch
+over the Agent Client Protocol. A newly generated project has it on. A `harbour.json` written by an earlier
+build of this may carry `headless_bound`; it is read by nothing now and can be removed. `SLIPWAI_CAPTAIN=off` in the fleet's environment turns it off whatever the file
+says, and `SLIPWAI_CAPTAIN=1` on through the project's own harness. Three things change with the agent off as
+well, and need nothing from you: a person's pause or stop now holds a slice through anyone else's stop; what a
+person says to a stream through the board is read by its captain program, which is lit to read it even while
+the stream is parked; and a slice that has had `2 × attempts + 1` runs since a person last spoke to it parks
+for a person rather than run again, across restarts and cleared parks alike.
+
+**A further feature's slice moves along its card as it is built.** There is one chart per project, written
+under the first feature, and the board read every slice's example map, plan, tasks and stage record under
+that feature. A slice of a later feature keeps them under its own, so its card showed `Examples` through the
+whole build while its own lines said it was implementing and being reviewed. The board now finds a slice's
+files under whichever feature holds them.
+
+**Catch-up:** nothing; the board is the app's, not the project's.
+
+**A storyboard drawing has an hour, not fifteen minutes, and the board reads the same number the project
+does.** A further feature with ten stories and twenty surfaces spent ten of its fifteen minutes on research,
+was ended while its pages were still being written, and left twenty screens, no storyboard and no review,
+reported as a drawing that stopped short. The ceiling is there to end a session that is lost, so it is now
+sixty minutes for a first drawing and thirty for a redraw, scaled by the telegraph as before. A drawing the
+board runs took none of this from `harbour.json`: it was ended at a fixed nine hundred seconds whatever the
+file said, and was never told how long it had. It now reads the `surfaces` and `surfaces-redraw` rows as
+`make surfaces` does, tells the session its minutes, and shows them on the stage's clock. A drawing that was
+ended says that what it drew is kept and that saying what is left in the storyboard's conversation carries it
+on; a drawing carried on that way has a first drawing's ceiling again.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/drawing_budget.py`, `surfaces.py` and
+`commands/mockups.md`. A project that wants its old ceiling writes
+`"surfaces": {"minutes": 15}` and `"surfaces-redraw": {"minutes": 10}` under `stages` in `harbour.json`.
+
+**Casting off pushes the plan first, so a slice finds itself in its own worktree.** The launch that charts
+and splits a feature commits in the project's checkout and pushes nothing, and each slice's worktree is cut
+from the remote trunk. A fleet cast off straight after a launch claimed three slices whose worktrees had no
+model entry, no chart row, no storyboard and no split for them. `make cruise` now publishes before it lights
+anything: a checkout on the trunk branch that is only ahead of the remote is pushed, and the line says how
+many commits went. Where that cannot be done — the push is refused, or the checkout and the remote have both
+moved and the commits only here change a chart or the model — nothing is cast off and the line says what to
+do. A checkout that is merely behind the remote is left alone, as the fleet's own merges leave it.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/published.py`, `fleet.py` and `commands/launch.md`.
+A project with a launch committed and not pushed: `git push`, or cast off again once migrated.
+
+**The fleet lands what a slice hands back, wherever a slice may not write it.** The mender took a need only
+where its file was one of six places: `.gitignore`, `.env.example`, `docs/`, `packages/`, `design-system/` and
+`docker/`. Anything else a slice handed back was nobody's: the slice may not write it, the mender might not,
+and it stood on the board for a person. lean-coffee-club had sixteen such needs open after two days, among
+them a compose file's environment line, each fairway's `careen.md`, a flag's declaration and a service's build
+file. That list was never meant as the whole of it.
+
+A need's change may now land anywhere, but for four things:
+
+- a gate, what runs one, or what decides what an agent may do: `scripts/`, `tools/`, the `Makefile`,
+  `harbour.json`, `project.json`, `.specify/`, `.slipwai/`, `.githooks/`, `.github/`, `agents/`, `commands/`
+  and `skills/` — as before, with one exception, `skills/run-the-app/`, which is the project's own record of
+  how its app is run;
+- the cloud under `infra/`, which stays a person's, other than a flag's declaration in
+  `infra/service/flags.auto.tfvars`;
+- a slice's own folder under `specs/<feature>/slices/`;
+- source and tests, which are a slice's work and not a hand-back.
+
+A need still has to carry a `check` naming the file, and be written for the fleet (`by: fleet`), or for a
+person while `/cruise` is on.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/mender.py` and the brief; start the fleet again. Needs
+already on the board are taken at the harbourmaster's next pass.
+
+**The Voyage's model can be panned and zoomed without a reload.** Opened on any tab but Model, the page built draw.io's viewer into a hidden canvas; the viewer waits to draw until its tab is shown, and the board's script read its graph at once, threw, and never wired dragging, the wheel, the arrow keys or the zoom, fit and full-screen buttons. The picture appeared when the tab opened, and nothing on it answered until a reload landed on the Model tab. The controls now wait for the viewer to say it has drawn.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**The board's three doors are named for where you start.** *Start from an idea* is the conversation that
+draws a prototype and writes the brief; *Start from a PRD* is the form that takes a requirements
+document or a brief; *Start from a codebase* installs the method around code that exists. They sit in the
+bar in that order, which is the order a person arrives. *Describe a product*, *Start a project* and *Adopt
+a repository* were three verbs that did not say which one was yours.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The board's token tile counts what the agents spent, and says what it is counting.** *Tokens today* summed
+a `tokens` field on deck-log lines that nothing ever wrote. It read 0 all day while lean-coffee-club's three
+slices worked, and the harbourmaster's day budget never moved for the same reason. Both now read each
+stage's usage from its slice's `benchmark.json`, on trunk and in every berth, and count a stage once. A stage
+counts on the day it ended.
+
+The tile is now **Work tokens today**: uncached input plus output, which is the unit the day's budget is set
+in. Work tokens are the pace the fleet is held to, not what the day cost. Sessions also re-read tens of
+millions of cached tokens a day, and models are priced differently. So under the figure, the tile shows each
+model's day: output, uncached input, read from cache and written to cache. Where `harbour.json` has
+`prices` for every model that ran, it adds an estimate in money:
+
+```json
+"prices": {"<model>": {"input": 3, "output": 15, "cache_read": 0.3, "cache_creation": 3.75}}
+```
+
+Each price is per million tokens. None is shipped, because prices change and differ by account.
+
+**Catch-up:** `slipwai migrate` carries `scripts/agents/spend.py` and the harbourmaster that reads it. To see
+an estimate, add `prices` to `harbour.json`.
+
+**Installing a tool from the board shows that it is doing something.** The card said *Fetching…* and then
+nothing until the end, and sixty megabytes of Git on a slow line was a minute of one unchanging line. It now
+names the step under way — asking the publisher, downloading, checking, unpacking, finishing — with a bar
+that fills as the download comes, *Downloading: 23 of 60 MB*, and how long a step that cannot be counted has
+been running. An install is followed after the page is reloaded or opened in a second window, where the
+card used to say *is being installed now* and stop. One that fails stays on the page with its reason, and
+the button comes back; reloading on every ending took the reason away.
+
+**Git on Windows installs where its archive cannot be deleted at once.** Windows refused to delete the
+PortableGit archive a moment after it had unpacked itself, and that was reported as the install failing:
+Git sat unpacked and unrecorded. The archive is tried again for a few seconds and then left; the install
+stands.
+
+**A tool the board has just installed is found without starting the board again.** After installing Node,
+Settings went on saying *there is no `npx` on PATH: install Node*, and a sketch or console went on running
+without it, because the board read its tools once when it started.
+
+**Catch-up:** nothing; install the new build.
+
+**The board adds the repository you type as `origin` whatever the target, and asks where trunk's CI is
+read before the fleet sails.** The harbourmaster refuses every merge it cannot check against the forge, so
+a project with no remote built its slices and merged none. Only a target that deploys was ever handed the
+repository from the board's form, so for every other target the URL went nowhere. Now it is added as
+`origin`, and where none was given, Cast off and Continue the build stop on a card with two answers: add
+the remote, or say the project has no CI (`"ci": "off"` in `harbour.json`, merged unverified and said so).
+
+**Catch-up:** none for a project with a remote. Without one, the board asks the next time the fleet is
+cast off.
+
+**A red trunk, and what the trunk mender did about it, are on the board.** The Voyage shows a band above its
+tabs whenever trunk is red: at which commit, since when, which jobs failed, that no merge is granted until it
+is green, and what is being done about it — the mender's attempt in flight and how long it has run, a fix
+that landed and waits on CI, or the mender's attempts spent and a person deciding. It says *Trunk is green
+again* for a while once a mended trunk passes, and nothing otherwise. The Fleet tab has a Trunk card with each
+attempt (when, commit, branch, outcome, why), what the attempt in flight is doing, the mender's own last
+answer rendered as a document, and the CI run's link where the run carries one. The mender's output is read
+from its tail, and only when it has changed. A trunk the harbour parked for a person is listed under *Waiting
+on you* and counted, linking to the band; trunk going green is the only thing that clears that park, so the
+band says so rather than offering a button. A slice whose merge a red trunk holds says on its card that it is
+waiting for trunk to be green.
+
+**Catch-up:** nothing; the board is served from the installed command and reads the logs the fleet already writes.
+
+**Try it never says `ready` over a process it did not start.** A stop signalled only the process groups it had
+recorded, and a service or web server that left its group, or was started by a run whose record was lost,
+outlived every stop: each later start could not bind, the old process answered the health check, and Try it
+reported `ready` over old code. A stop and a start now free Try it's ports of anything still running in its
+workspace, and a start refuses, by pid, a port that something else holds.
+
+**Try it reads a story's answer as JSON only where the service says so, and turns on the flags the settings
+declare.** A story that fetched a recap's speech failed with a codec error on the WAV it asked for; it is an
+answer with nothing to keep now. A flag declared uncommented in `.env.example` is lit in Try it as a flag the
+browser asks for is, so a capability with no screen is tried like the rest.
+
+**Catch-up:** `slipwai migrate` brings the new `scripts/agents/try_it.py` to an existing project.
+
+**A story step can wait for what a worker writes.** A step that reads something a sweep writes after an earlier
+step — a recap, its speech, a transcript — says `"wait": <seconds>` in `try-it.json`, and Try it asks it again
+each second while the answer is a 4xx, until the time is up. recap's catch-up stories asked for a recap and
+then for its speech at once, and whenever the seed outran the sweep the speech was a 404 and four stories
+failed on a machine that was merely quick. A step with no `wait` is asked once, as before.
+
+**Catch-up:** `slipwai migrate` brings the new `scripts/agents/try_it.py` and the ladder's page; add `"wait"` to a story step only where it reads what a worker writes later.
+
+**A conversation's turns fit their column.** A tool row is one line that does not wrap, and the log's
+column grew to its length, so every turn after a long command was cut off at the card's edge. The column
+is the log's width now, and the long line is shortened with an ellipsis as it always meant to be. The
+head of a conversation keeps its name on one line and shortens the agent's name instead of wrapping both.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The Voyage window draws in under a second once warm.** It took thirteen seconds on its own and thirty-eight beside its polls: every request parsed every decision record in every checkout (6,407 parses on manda) and read every slice's benchmark record three times (some 24,000 opens), almost none of which had changed. A file's reading is now kept until the file changes (`file_memo`), so after the first draw the window is drawn from what changed since.
+
+A read of the project past its two seconds is answered at once and made again behind the request, rather than waited on by whichever request found it old: on manda that wait was seven seconds. A person's own action still drops it, so what they did is never answered from before it, and nothing older than a minute is answered.
+
+**Catch-up:** `slipwai migrate` brings the new `scripts/agents/spend.py`; the board's changes need nothing beyond upgrading slipwai.
+
+**The way to the voyage is on the page after a generate.** *Generate* opens the voyage in another tab when
+the project is made, and a browser only lets a page open a tab for a few seconds after the click that
+asked. A generate takes longer, so the tab was refused without a word and the run went on where nobody was
+looking. The page now carries a link to the voyage under what the generate said, and says whether the tab
+opened.
+
+**Catch-up:** none.
+
+**Waiting on you is an inbox: one compact row per thing, and one button that finishes it.** manda's list held thirty-eight cards of seven hundred pixels each, with their steps and checklists open, and three of them needed the person. Each row is now a title, one line of why, where it came from, and its button; the card it was is under *Details*, with the box to answer in. The sections are what a person does with them, each finished in one press: **Needs your judgement** (a chart question is kept as recommended in one press), **The harness can do these** (*Land it*, or *Land all with the mender*; *Mark done* where it is on trunk already), **Needs your hands** (a thing on this machine, or a need only a person can tick), and **Tidy up** (probably done, obsolete, notes, and decisions to read, with *Mark all read* and *Raise the limit*). Three counts head it: what needs you, what the harness can do, what is left to tidy.
+
+**Catch-up:** nothing beyond upgrading slipwai.
+
+**What waits on you is said where you will see it.** The Voyage and the first page each put a strip under
+their title the moment something waits on a person — the specification ready to read and draw, a storyboard
+to approve, a question on a card, a slice parked on you, the brief ready to hand over — with the way to it
+beside the words, and the count on the tab's title and on the installed board's badge. A switch in the
+corner, *Tell me when it waits on me*, asks the browser once and from then on a wait that begins while you
+are in another window is a notification; off until you throw it, and never asked for on your behalf.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**Slices running abreast on Windows no longer park because a sibling's berth was being made at the same
+moment.** Git on Windows can read another worktree's half-written admin folder and refuse with `failed to
+read .git/worktrees/…/commondir`, and the captain then parked the slice as having no berth. It now waits a
+moment and tries again, up to four times, and parks only if git still refuses. macOS and Linux are unchanged.
+
+**Catch-up:** none.
+
+**Projects on Windows, through Git Bash.** A generated project runs the same `./init`, Makefile and
+scripts on Windows as on a Mac, under the bash that comes with Git for Windows. The board counts Git only
+where it carries bash, and installs PortableGit where it does not; it installs GNU Make, checksum-checked,
+and gives bash a `python3`. It starts a project's scripts through bash and finds every program on its
+children's `PATH`, and the *This machine* card offers *Open a terminal here* in place of the note about WSL.
+A generated project carries a `.gitattributes` that keeps its scripts at LF on a Windows checkout, `./init`
+asks Spec Kit for its sh scripts under Git's bash, and Try it, the moorings and the harbourmaster stop
+processes and link folders in ways Windows allows. Nothing changes on macOS or Linux: every file a project
+runs there is held to its bytes, or to a recorded reason, by a new fence.
+
+**Catch-up:** `slipwai migrate` adds the `.gitattributes`.
+
+**The Windows app shows that it is opening.** Opened from a download, the app showed a blank terminal that
+closed again, then nothing, and the board's page a good while later. The app is one file that unpacks
+itself before it runs, twice on a first launch, and then waited fifteen seconds for a board that Windows
+starts only at the next sign-in. It now shows the slipwai mark from the moment it is opened, with a line
+under it — *Installing slipwai...*, *Starting the board...* — until the page opens; the blank terminal,
+which was PowerShell writing the Start menu shortcut, is no longer shown; and the fifteen seconds are gone.
+The picture is for a double-click alone: the board at sign-in and every `slipwai` an agent runs open
+without it. Nothing changes on macOS or Linux.
+
+**Catch-up:** nothing; install the new build. The Startup file and the `slipwai` wrappers are written
+again by the app's next launch.
+
+**The protocol's tests run on Windows, and a drive's variable keeps a Windows path whole.** `SLIPWAI_ACP`
+was split the POSIX way, which read a path's backslashes as escapes and dropped them. The stub agent the
+suite drives speaks in forward slashes on every platform, a fake `npx` is one Windows can find, and a mode
+bit is only asked about where one exists. *Auto* on the Settings tab tells a package row from a binary by
+the launcher's stem, so `npx.CMD` is `npx`; a stage's tool line spells its path with forward slashes.
+
+**Catch-up:** nothing a project runs changes on a POSIX machine.
+
+**Two windows on one conversation see the same turn.** A page polled only while it believed the agent was
+busy, so a turn started from another window never showed, the box stayed open, and a message sent into it
+was refused with an error bubble each time. The first page and the console now poll quietly while idle,
+and a message that lands during another window's turn is answered as a wait rather than a refusal: the
+box greys, says *Answering…*, and the turn appears as it goes. The agent's words render their little
+markdown — bold, code, bullets — as nodes, never as HTML, instead of as raw asterisks.
+
+**Catch-up:** nothing; the board is served from the installed command.
+
+**The harbourmaster no longer blames another machine for its own earlier push.** On a harbour of one
+machine, its log could fill with "refs/slipwai/wip/accounts moved under this pass … which is another machine
+holding slice/AC2" on every pass. The push was guarded by this machine's own copy of the ref, which can go
+missing or fall behind while the forge still holds what this machine pushed. Now, when the forge's commit is
+one the branch holds, or held before a rebase, the push goes ahead. Only commits this machine has never seen
+are named as another machine's.
+
+**Catch-up:** `slipwai migrate` carries the new `scripts/agents/travel.py`.
+
+**The Voyage leads with your next step.** Under the strip, one box says what to do as a verb (*Give the storyboard its verdict*, *Continue the build*, *Unlock Continue the build*), where the stage stands, the button that does it, why it is locked where it is, and the next two stages with what each will do. Running is said as running, with nothing to press. The strip rings the stage you are on and draws an earlier feature's stages dashed. A person who had approved a storyboard read the old page, whose one run-on line listed parks, questions, notes and decisions, and could not say what to press.
+
+**Waiting on you is the first thing on the Work tab, in the order attention goes.** It sat under ninety-six done slices, eighteen thousand pixels down. Questions come first, then *Needs your judgement*, then *The harness can do these*, then *Probably done* and *Obsolete*, each of which clears with one press (*Confirm all*, *Dismiss all*).
+
+**Have the mender try again.** A hand-back's edits are landed by the trunk mender, which gives up after its attempts, and nothing could start it again: manda's second feature had eleven, each telling a person to edit CSS on trunk by hand. The button writes a `mend-again` line, the harbourmaster receipts it once, and the mender's attempts at that hand-back count from there. The card's first step is now the button, and the edit by hand is the fallback.
+
+**Catch-up:** `slipwai migrate` brings the new `harbourmaster.py`, `mender.py` and `logs.py`; restart a running fleet to pick them up. The board's changes need nothing beyond upgrading slipwai.
+
 ## 2.0.1 — PATCH
 
 **An adopted repository's storyboard can be approved again.** Once an adoption had its first specification, the strategy's checkpoint card was drawn where the progress strip goes, and the voyage page wires its buttons only when the strip is there: Approve storyboard, Disapprove, Draw the surfaces, Model again and Stop did nothing when pressed. The checkpoint now stands above the strip, and every button works.

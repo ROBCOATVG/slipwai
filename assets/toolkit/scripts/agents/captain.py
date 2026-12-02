@@ -583,8 +583,14 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
     folded_logs = clearance.with_evidence(charted, clearance.folded(clearance.lines(feature)))
     done = clearance.done_marked(feature)
     found = abreast.ready(charted, folded_logs, done, fairway, beside)
+    unlanded = unpublished(feature, found)
+    found = [one for one in found if one not in unlanded]
     if found:
         return found, ""
+    if unlanded:
+        return [], (f"{', '.join(unlanded)} {'is' if len(unlanded) == 1 else 'are'} in this checkout's chart "
+                    f"and not yet on {clearance.trunk()}, which every slice's worktree is cut from: "
+                    f"{'it waits' if len(unlanded) == 1 else 'they wait'} for the plan to land")
     # An `observed` slice is what the code already does: nobody builds it, so it is never left to start.
     observed = clearance.observed(charted)
     left = [one for one in mine if one not in folded_logs.merged and one not in folded_logs.claimed
@@ -597,6 +603,30 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
     state, why = clearance.position(charted, folded_logs, left[0], done)
     return [], (f"{left[0]} may run, and not beside {', '.join(beside)}, which the slice graph's "
                 f"parallel_ok_with leaves out" if state in abreast.READY else f"{left[0]} waits on {why}")
+
+
+def unpublished(feature: str, offered: list[str]) -> list[str]:
+    """The slices offered here that the remote trunk's chart does not hold. `[]` where there is no remote.
+
+    A captain reads the chart in this checkout and cuts each slice's worktree from the remote trunk. Casting
+    off pushes the plan first (`published.py`), but a captain is also lit by the harbourmaster's pass, which
+    does not cast off, and it reads the chart as the checkout has it, uncommitted lines included. So a
+    launch still writing its chart, or one committed on a stage branch nothing had landed, had its slices
+    claimed into worktrees that held no definition of them: every session found nothing to build, and the
+    first parked for a person. A slice is offered only once trunk holds it; until then the captain says it
+    waits for the plan, which is a turn with nothing to start and not a park.
+    """
+    held = clearance.trunk()
+    if not offered or not feature or not held.startswith("origin/"):
+        return []
+    shown = clearance.git("show", f"{held}:specs/{feature}/chart.yaml")
+    try:
+        landed = clearance.load_yaml(shown) if shown else {}
+    except Exception:  # noqa: BLE001 — a trunk chart that will not parse holds nothing yet
+        landed = {}
+    slices = landed.get("slices") if isinstance(landed, dict) else None
+    there = {str(one) for one in slices} if isinstance(slices, dict) else set()
+    return [one for one in offered if one not in there]
 
 
 def careen_due(fairway: str, charted: dict, folded_logs: clearance.Folded, beside: list[str]) -> str:

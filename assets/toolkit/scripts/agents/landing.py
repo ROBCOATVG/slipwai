@@ -138,15 +138,31 @@ def harbour_running() -> bool:
     return pid is not None and fleet.alive(pid)
 
 
+#: Stage branches this process carried on from a stage before it, rather than cut: never deleted on the way back.
+ADOPTED: set[str] = set()
+
+
 def step_aside(kind: str, slug: str) -> tuple[str, str]:
     """Before a stage that commits in this checkout: on trunk while a harbourmaster runs, switch to a branch
     of the stage's own, carrying the working tree as it is. (the branch, the trunk it left), or ("", "")
-    where nothing needed doing — off trunk already, or no fleet moving trunk, where a commit here is pushed
-    by casting off (`published.py`) as it always was."""
+    where nothing needed doing — no fleet moving trunk, where a commit here is pushed by casting off
+    (`published.py`) as it always was, or a branch that is no stage's.
+
+    **Already on another stage's branch** while a harbourmaster runs, this stage carries on there and hands
+    the branch on when it ends. That branch is one a stage before it stepped onto and has not yet stepped
+    back from — an assessment whose session is still open for a person's answers, say — and it ends only
+    when that session does. A launch on top of it once committed the chart there too, and since this said
+    "off trunk already, nothing to do", nothing pushed either commit: the fleet was lit from a chart its
+    slices' worktrees did not hold. Handing the branch on lands both, through the full gate."""
     name = trunk()
     head = git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
-    if head != name or not harbour_running():
+    if not harbour_running():
         return "", ""
+    if head != name:
+        if not BRANCH.match(head):
+            return "", ""
+        ADOPTED.add(head)
+        return head, name
     branch = free(f"{kind}/{re.sub(r'[^A-Za-z0-9.,-]+', '-', slug).strip('-') or 'work'}")
     switched = git("switch", "--quiet", "-c", branch)
     return (branch, name) if switched.returncode == 0 else ("", "")
@@ -155,14 +171,15 @@ def step_aside(kind: str, slug: str) -> tuple[str, str]:
 def step_back(branch: str, left: str, message: str) -> str:
     """After it: whatever the session committed on `branch` is pushed and queued for the harbourmaster, and
     the checkout goes back to trunk. Uncommitted work rides along as git carries it; where git will not
-    switch, the checkout stays on `branch` and says so, with nothing touched."""
+    switch, the checkout stays on `branch` and says so, with nothing touched. A branch carried on from an
+    earlier stage is never deleted here, whatever this stage committed: it is that stage's."""
     ahead = git("rev-list", "--count", f"{left}..{branch}").stdout.strip()
     said = hand_on(branch, message) if ahead not in ("", "0") else f"nothing was committed on {branch}"
     back = git("switch", "--quiet", left)
     if back.returncode != 0:
         return f"{said}; this checkout stays on {branch}, because git would not switch back to {left}: " \
                f"{(back.stderr or back.stdout).strip()}"
-    if ahead in ("", "0"):
+    if ahead in ("", "0") and branch not in ADOPTED:
         git("branch", "--quiet", "-D", branch)
     return f"{said}; back on {left}"
 

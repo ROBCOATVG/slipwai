@@ -25,6 +25,11 @@ slice of a further feature carries `feature: <its directory under specs/>` in `d
 there as it is. A launch that finds the chart holding nothing of the feature in hand has the chart and the
 split to do, however many slices the chart names.
 
+**More work for a feature that is already split** is launched the same way. Where `SLIPWAI_EXTENDS` names
+`docs/intake/<slug>`, that idea's `extends` file names the feature in hand, which is charted already: chart and
+split only the slices the model marks `intake: <slug>` — `{{make}} chart` carries the key into the chart —
+ordering them into the existing split and leaving every slice that is there as it is.
+
 **In a session that script dispatched** (`SLIPWAI_STAGE=launch` in the environment), this file is the rules.
 Run `commands/sail.md` from *Enter at the first incomplete stage* through the split's first ready set — the
 upstream stages, as the stage contract in `commands/cruise.md` names them — and no further: no slice is

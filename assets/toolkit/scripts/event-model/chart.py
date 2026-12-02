@@ -198,6 +198,9 @@ def render(model: object, deployables: dict[str, dict], model_path: str = MODEL_
             # chart, so a further feature's slices are told from the first's by this and nothing else. A slice
             # that says nothing is the feature's this chart is written under, and is rendered as it always was.
             **({"feature": str(item["feature"])} if item.get("feature") else {}),
+            # The idea under `docs/intake/` a slice was added for, where it is more work for a feature already
+            # specified: how the stages above the chart tell that work is charted (`feature_stages`).
+            **({"intake": str(item["intake"])} if item.get("intake") else {}),
         }
     return {"v": 1, "feature": feature_name(), "fairways": fairways, "marks": marks, "slices": charted}
 

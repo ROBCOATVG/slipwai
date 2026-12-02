@@ -67,7 +67,7 @@ from .dials import set_dial
 from .drawn import withdrawn
 from .errors import Busy, GenerationError
 from .feature_close import route_post as feature_post
-from .feature_stages import approved_for, in_hand, name_in_hand, split_for
+from .feature_stages import approved_for, extension_split, in_hand, name_in_hand, split_for, work_in_hand
 from .feedback_card import act as feedback_act
 from .film import ranged
 from .fleet import board
@@ -149,8 +149,8 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 953 — a feature closed, cleared and reopened; the mend-again route; the held launch names the pages a
-# later drawing changed;
+# budget: 956 — more work for a feature driven by Continue the build; a feature closed, cleared and
+# reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
 # by a conversation keeps Model again away, and a verdict is refused while a turn is about to change the
 # pages, and Continue the build gives one answer with Model again on a storyboard changed since its verdict
@@ -481,8 +481,9 @@ class Bridge(BaseHTTPRequestHandler):
 
     def active_feature(self) -> Path | None:
         """The feature Continue the build is about: the one `.specify/feature.json` names, else the only
-        specification that has no chart yet."""
-        return in_hand(self.root)
+        specification that has no chart yet, else the one more work captured on the board is for."""
+        feature, more = work_in_hand(self.root)
+        return self.root / "specs" / feature if more else in_hand(self.root)
 
     def launchable(self) -> bool:
         """Whether the build can be continued from here — which is whether there is no reason it cannot."""
@@ -502,7 +503,9 @@ class Bridge(BaseHTTPRequestHandler):
         if feature is None:
             return ("nothing to continue from here: a specification under specs/, written by `make draft` or "
                     "with the agent, is what the build continues from")
-        if (feature / "chart.yaml").is_file() or split_for(self.root, feature.name):
+        more = work_in_hand(self.root)[1]  # more work for a feature charted already is split once its slices are
+        if (extension_split(self.root, more) if more else (feature / "chart.yaml").is_file()
+                or split_for(self.root, feature.name)):
             return f"specs/{feature.name} is charted already: what moves it on now is casting off the fleet"
         running = self.fitting.said() if self.fitting else None
         failed = bool(running and running["done"] and running["code"])

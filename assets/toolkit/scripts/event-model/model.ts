@@ -277,6 +277,12 @@ const sliceSchema = z.strictObject({
    * names none belongs to the feature the chart is written under, which is every slice written before this.
    */
   feature: z.string().min(1).optional(),
+  /**
+   * The idea this slice was added for — its directory under `docs/intake/` — where it is more work for a
+   * feature already specified. The feature's other slices are there already, so this is what tells the
+   * stages above the chart that the work is modelled and charted. A slice that names none was not.
+   */
+  intake: z.string().min(1).optional(),
   pattern: z.enum(PATTERNS),
   status: z.enum(STATUSES),
   /**

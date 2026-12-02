@@ -27,7 +27,8 @@ import re
 from pathlib import Path
 
 MODEL = "docs/event-model/model.yaml"
-_FEATURE = re.compile(r"feature:\s*(?P<name>.*?)\s*$")
+#: Beside an intake idea's brief: the feature it is more work for (`project/intake.py`'s `EXTENDS`).
+EXTENDS = "extends"
 
 
 def specifications(root: Path) -> list[Path]:
@@ -63,54 +64,68 @@ def name_in_hand(root: Path) -> str:
     return found.name if found is not None else ""
 
 
-def claims(page: Path) -> tuple[set[str], bool]:
+def claims(page: Path, key: str = "feature") -> tuple[set[str], bool]:
     """The features a model's or a chart's slices name, and whether any slice names none.
 
     A model lists its slices (`- id: S1`), a chart maps them by id; both are read. `feature:` counts only as
-    a slice's own key, never one nested inside a frame.
+    a slice's own key, never one nested inside a frame. `key` reads another of a slice's own keys the same way:
+    `intake`, which names the idea a slice was added for (`extension_in_hand`).
     """
+    named: set[str] = set()
+    unnamed = False
+    for said in keyed(page, key).values():
+        if said:
+            named.add(said)
+        else:
+            unnamed = True
+    return named, unnamed
+
+
+def keyed(page: Path, key: str) -> dict[str, str]:
+    """Each slice of a model or a chart by its id, with the value of one of its own keys, or `""`."""
     try:
         text = page.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return set(), False
+        return {}
     lines = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
     start = next((index for index, line in enumerate(lines) if line.startswith("slices:")), None)
     if start is None:
-        return set(), False
+        return {}
     rest = lines[start].partition(":")[2].strip()
     if rest:  # written on one line: nothing in it can be read as a slice's own key
-        return set(), rest not in ("[]", "{}", "null", "~")
+        return {} if rest in ("[]", "{}", "null", "~") else {"": ""}
     block: list[str] = []
     for line in lines[start + 1:]:
         if not line.startswith((" ", "-")):
             break
         block.append(line)
     if not block:
-        return set(), False
+        return {}
     depth = len(block[0]) - len(block[0].lstrip())
     listed = block[0].lstrip().startswith("-")
-    items: list[list[str]] = []
+    items: list[tuple[str, list[str]]] = []
     for line in block:
         indent = len(line) - len(line.lstrip())
         if indent == depth and (not listed or line.lstrip().startswith("-")):
             # A list item's first key is on the line with the dash; read it where its other keys are.
-            items.append([" " * (depth + 2) + line.lstrip()[1:].lstrip()] if listed else [])
+            items.append(("", [" " * (depth + 2) + line.lstrip()[1:].lstrip()]) if listed
+                         else (line.strip().rstrip(":").strip("'\""), []))
         elif items:
-            items[-1].append(line)
-    named: set[str] = set()
-    unnamed = False
-    for item in items:
+            items[-1][1].append(line)
+    pattern = re.compile(rf"{re.escape(key)}:\s*(?P<name>.*?)\s*$")
+    found: dict[str, str] = {}
+    for number, (ident, item) in enumerate(items):
         keys = min((len(line) - len(line.lstrip()) for line in item), default=0)
-        said = ""
+        said, named = "", ident
         for line in item:
-            found = _FEATURE.match(line.strip()) if len(line) - len(line.lstrip()) == keys else None
-            if found:
-                said = found.group("name").strip("'\"")
-        if said and said not in ("null", "~"):
-            named.add(said)
-        else:
-            unnamed = True
-    return named, unnamed
+            if len(line) - len(line.lstrip()) != keys:
+                continue
+            if (held := pattern.match(line.strip())) is not None:
+                said = held.group("name").strip("'\"")
+            elif listed and (held := re.match(r"id:\s*(?P<id>.*?)\s*$", line.strip())) is not None:
+                named = held.group("id").strip("'\"")
+        found[named or f"#{number}"] = "" if said in ("null", "~") else said
+    return found
 
 
 def home(root: Path) -> str:
@@ -149,3 +164,53 @@ def approved_for(root: Path, feature: str) -> bool:
     except OSError:
         return False
     return bool(feature) and ("\u2014 approved" in said or "surfaces: none" in said) and "\u2014 parked" not in said
+
+
+def extension_in_hand(root: Path) -> tuple[str, str]:
+    """More work for a feature already specified, waiting for its slices: the feature and the idea's slug.
+
+    An idea under `docs/intake/<slug>/` with an `extends` file names the feature it is more work for. Its
+    slices are added to that feature — each with `feature: <it>` and `intake: <slug>` — so a feature that is
+    modelled and split already is not modelled or split *for this work* until a slice names the idea. The
+    earliest such idea whose slices are not charted yet; `("", "")` where there is none. A hand-written
+    `routed` file is not read here: that work was charted by hand before the board could drive it.
+    """
+    home = root / "docs/intake"
+    for folder in sorted(path for path in home.iterdir() if path.is_dir()) if home.is_dir() else []:
+        try:
+            named = (folder / EXTENDS).read_text(encoding="utf-8").strip().splitlines()[0].strip()
+        except (OSError, IndexError):
+            continue
+        if named and (root / "specs" / named / "spec.md").is_file() and not extension_split(root, folder.name):
+            return named, folder.name
+    return "", ""
+
+
+def extension_modelled(root: Path, slug: str) -> bool:
+    """Whether the model holds a slice added for this idea."""
+    return bool(slug) and slug in claims(root / MODEL, "intake")[0]
+
+
+def extension_split(root: Path, slug: str) -> bool:
+    """Whether the chart holds this idea's slices: each the model added for it, or, with no model, any that
+    names it."""
+    if not slug:
+        return False
+    wanted = {ident for ident, said in keyed(root / MODEL, "intake").items() if said == slug}
+    charted: set[str] = set()
+    for chart in charts(root):
+        found = keyed(chart, "intake")
+        if not wanted and slug in found.values():
+            return True
+        charted |= set(found)
+    return bool(wanted) and wanted <= charted
+
+
+def work_in_hand(root: Path) -> tuple[str, str]:
+    """What the steps above the chart are about: a new feature not yet split, else more work for one that is
+    (`extension_in_hand`), else the feature in hand. The feature and, for more work, the idea's slug."""
+    named = name_in_hand(root)
+    if named and not split_for(root, named):
+        return named, ""
+    extended, slug = extension_in_hand(root)
+    return (extended, slug) if slug else (named, "")

@@ -22,6 +22,7 @@ from typing import Any
 
 from .errors import Busy
 from .feature_close import clear_finished
+from .feature_stages import extension_split
 from .init_run import assess
 from .intake_document import LIMIT
 from .intake_talk import for_root
@@ -199,7 +200,9 @@ def next_features(root: Path, found: list, features: list[tuple[str, str]] | Non
     project has its first specification — the hand-over, whether or not anything waits. `features` is each
     feature and whether it is finished, which the hand-over offers more work for; the specifications where
     the board's fold has not said."""
-    pending = [one for one in found if one.state not in ("specified", "kill")]
+    # More work for a feature leaves the list once its slices are charted, as a specified idea does.
+    pending = [one for one in found if one.state not in ("specified", "kill")
+               and not (one.state == "extends" and extension_split(root, one.slug))]
     specified = bool(specifications(root))
     if features is None:
         features = [(page.parent.name, "") for page in specifications(root)]

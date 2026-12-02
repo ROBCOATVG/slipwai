@@ -65,6 +65,25 @@ FURTHER = (
 )
 
 
+#: More work for a feature already specified and modelled: the idea under `docs/intake/<slug>/` says what, and
+#: its slices are added to that feature. Said separately because the feature's slices are there already, and
+#: "add this feature to the model" over them would model it a second time.
+EXTENSION = (
+    "docs/intake/{slug}/ is more work for specs/{feature}, which is built or being built: read its brief.md and "
+    "any document beside it, and carries.json where there is one, which lists what earlier features carried over "
+    "for this work to close. Model this work and stop before the chart. Read skills/event-modeling/SKILL.md and "
+    "specs/{feature}/spec.md. Where the work changes a requirement, amend specs/{feature}/spec.md in place and "
+    "say what changed in a decision entry; never rewrite it. Add the slices this work needs to "
+    "docs/event-model/model.yaml, each with `feature: {feature}`, `intake: {slug}` and an id no slice has; never "
+    "renumber, reorder, rename or rewrite a slice that is there, and where the work changes what one does, model "
+    "the change as a new slice. Run Step 9 of skills/event-modeling/references/nine-steps.md for the slices you "
+    "add, then `make seams` and the three seam tests over the whole model. Record the context answer as its own "
+    "specs/{feature}/decisions/D<n>.md, Decided by: host (stage recommendation), Status: awaiting human "
+    "confirmation, as commands/chart.md 'Record the context answer, every time' says. Proceed on your "
+    "best-evidenced proposal; nobody is here to ask. Do not chart, split or implement."
+)
+
+
 def profile() -> str:
     try:
         return str(json.loads((ROOT / "project.json").read_text(encoding="utf-8")).get("profile") or "")
@@ -73,8 +92,14 @@ def profile() -> str:
 
 
 def feature() -> str:
-    """The feature being modelled: the one `.specify/feature.json` names, else the only one it could be."""
-    return feature_stages.name_in_hand(ROOT)
+    """The feature being modelled: a new one not yet split, else the one more work is for, else the one
+    `.specify/feature.json` names (`feature_stages.work_in_hand`)."""
+    return feature_stages.work_in_hand(ROOT)[0]
+
+
+def extension() -> str:
+    """The idea whose slices are being added to a feature already modelled, or `""`."""
+    return feature_stages.work_in_hand(ROOT)[1]
 
 
 def further() -> bool:
@@ -85,6 +110,8 @@ def further() -> bool:
 
 
 def prompt() -> str:
+    if extension():
+        return EXTENSION.format(feature=feature(), slug=extension())
     return FURTHER.format(feature=feature()) if further() else PROMPT
 
 
@@ -92,6 +119,8 @@ def modelled() -> bool:
     """Whether the model holds the feature in hand; whether it names a slice at all where nothing says which."""
     if not MODEL.is_file():
         return False
+    if extension():
+        return feature_stages.extension_modelled(ROOT, extension())
     named = feature()
     if named:
         return feature_stages.modelled_for(ROOT, named)
@@ -136,8 +165,8 @@ def main(argv: list[str]) -> int:
         print("model: no approved storyboard under specs/; approve it on the voyage first", file=sys.stderr)
         return 2
     if modelled():
-        print(f"model: docs/event-model/model.yaml already holds {feature() or 'a slice'}; nothing to start",
-              flush=True)
+        print(f"model: docs/event-model/model.yaml already holds {extension() or feature() or 'a slice'}; nothing "
+              "to start", flush=True)
         return 0
     asked = prompt()
     try:

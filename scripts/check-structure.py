@@ -78,7 +78,13 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
                     # What the harbour has spent, from the stages' own records: the board and the bunker.
                     "spend",
                     # A file read once until it changes, which the records' readers in this tier share.
-                    "file_memo")),
+                    "file_memo",
+                    # A fairway's careen rows, carried into every project: the harbourmaster's writer and the
+                    # board's reading of which feature still owes each row.
+                    "careen",
+                    # Which features a person closed, and which slices that finishes: read by the board and, for the
+                    # decision ceiling, by the captain, so the two counts are one.
+                    "features_closed")),
     # What a caller may ask for, what an option declares about the feature it owns, what an optional
     # dev-tooling hook is, where a project goes to production, what differs per package and where each
     # backend answers its probes. The registry and the loader land here in phase 2.
@@ -107,7 +113,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # to do.
     # `captain_decisions` reads back what a stream's captain agent decided, for the board.
     # `chart_rows` is each charted slice's feature, capability and fairway, read off the charts as text.
-    ("answers", ("captain_decisions", "chart_rows",
+    # `capability_rows` is the project's own capabilities report, normalised once for the board's fold.
+    ("answers", ("captain_decisions", "chart_rows", "capability_rows",
                  "selection", "origin", "layout", "services", "tooling", "capabilities", "berths", "fleet",
                  "fleet_record", "inbox_rows", "timeline", "deck",
                  # What a person does about each block on the board: why, the steps, and an answer held.
@@ -261,6 +268,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # And the board kept current: one read of a project shared by every poll, the one poll that
               # carries every band, the one list of what waits on a person, and the Fleet tab's machinery.
               "board_read", "voyage_live", "on_you", "fleet_tab",
+              # And each feature of the project, folded from that read: built, what it owes, finished.
+              "feature_fold",
               # And trunk on it: what the trunk mender did about a red trunk, folded, and drawn as a band,
               # a card on the Fleet tab and an item under Waiting on you; and whether the folder the board
               # reads is level with the forge's trunk (`checkout_level`, in answers: migrate reads it too).

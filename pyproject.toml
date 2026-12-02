@@ -103,6 +103,8 @@ known-first-party = ["slipwai"]
 # other rule still applies here, and a long line that is this repository's own prose rather than a
 # generated file's content is still worth wrapping by hand.
 "src/slipwai/project/*.py" = ["E501"]
+# The careen's page as the harbourmaster first writes it, held to `project.careen.careen_page` line for line.
+"src/slipwai/careen.py" = ["E501"]
 
 [tool.mypy]
 # What `make typecheck` runs. `files` rather than arguments so the gate and a bare `mypy` agree; `mypy_path`

@@ -14,7 +14,7 @@ which is offline from the second time on and says so plainly on a machine that h
 
 The screens are the design review's photographs, labelled by the same fold as the columns.
 """
-# budget: 630 — the action line a waiting slice's card carries, a paused slice as queued with the time it
+# budget: 640 — the action line a waiting slice's card carries, a paused slice as queued with the time it
 # lifts, and the park its card answers, beside the fold,
 # the model, the mock-ups and the screenshots one voyage is read from, and the
 # design files under `docs/design/` a storyboard links, served at the path they have in the project
@@ -23,7 +23,8 @@ The screens are the design review's photographs, labelled by the same fold as th
 # and when the storyboard's files were last written, in what the page is made of, so one rebuilt in place reloads
 # and a slice's files read under the feature that holds them, which a further feature's are not the chart's
 # and a slice's name from the model the drawio captions it with, for any slice-shaped id
-# and every chart folded with each slice drawn under the feature its own row names, claimed or not
+# and every chart folded with each slice drawn under the feature its own row names, claimed or not, and which
+# slices left a `demo` or `stowed` line, which says whether a capability predates gating
 from __future__ import annotations
 
 import json
@@ -179,6 +180,11 @@ def park_of(owner: Fairway, slice_id: str) -> str:
 POINTS: dict[str, list[dict]] = {}
 
 
+#: The slices any stream wrote a `demo` or `stowed` line for, by project: a capability none of whose slices has
+#: one, and that has no gates record, was built before gating existed (`feature_fold`). Filled by `folded`.
+EVIDENCE: dict[str, set[str]] = {}
+
+
 def feedback_points(root: Path) -> list[dict]:
     """The observables a person is asked to look at next, as `clearance.py --feedback` ranks them — the
     three the last fold read, each with its score and the terms it was read from."""
@@ -198,6 +204,8 @@ def folded(root: Path, feature: str = "", now: datetime | None = None) -> tuple[
         return [], ""
     harbour = harbour_log(root)
     found, _ = fairways(root, harbour)
+    EVIDENCE[str(root)] = {str(e.fields.get("slice")) for one in found for e in one.entries
+                           if e.kind in ("demo", "stowed") and e.fields.get("slice")}
     named: dict[str, dict[str, str]] = {}
     ceiling = ceiling_of(config(root))
     rows: list[dict[str, str]] = []

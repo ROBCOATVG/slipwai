@@ -57,6 +57,9 @@ SHARED = {
     # Who acts on a need — the mender, a slice's merge, whoever decides, a person — and why: the mender before it
     # starts an attempt, and the board before it says who acts, so the card and the attempt cannot disagree (#172).
     "src/slipwai/need_owner.py": "assets/toolkit/scripts/agents/need_owner.py",
+    # A fairway's careen and the one writer that keeps it: the harbourmaster carries stowed rows into it and the
+    # captain starts its slice; the board reads the same rows to say which feature still owes each one.
+    "src/slipwai/careen.py": "assets/toolkit/scripts/agents/careen.py",
 }
 BANNER = """# Written by scripts/shared-modules.py from {source}. Do not edit: edit the keel's module,
 # run `make shared`, and commit both. A generated project has no slipwai to import, and both runtimes need

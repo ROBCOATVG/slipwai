@@ -23,6 +23,9 @@ from slipwai import (
     captain_page,
     chandlery_page,
     console_page,
+    feature_close,
+    feature_scope,
+    feature_swimlanes,
     fleet_page,
     landing_page,
     live_page,
@@ -42,6 +45,8 @@ SCRIPTS = {
     "storyboard_card": storyboard_card.SCRIPT,
     "timeline_page": timeline_page.SCRIPT, "turn_cards": turn_cards.SCRIPT, "voyage_page": voyage_page.SCRIPT,
     "voyage_page.model": voyage_page.MODEL_SCRIPT,
+    "feature_scope": feature_scope.SCRIPT, "feature_swimlanes": feature_swimlanes.SCRIPT,
+    "feature_close": feature_close.SCRIPT,
 }
 
 

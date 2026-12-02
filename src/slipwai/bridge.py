@@ -66,6 +66,7 @@ from .deck import dismiss, keep_recommendation, mark_read, mend_again, tick_need
 from .dials import set_dial
 from .drawn import withdrawn
 from .errors import Busy, GenerationError
+from .feature_close import route_post as feature_post
 from .feature_stages import approved_for, in_hand, name_in_hand, split_for
 from .feedback_card import act as feedback_act
 from .film import ranged
@@ -148,7 +149,8 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 949 — the mend-again route; the held launch names the pages a later drawing changed;
+# budget: 952 — a feature closed, cleared and reopened; the mend-again route; the held launch names the pages a
+# later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
 # by a conversation keeps Model again away, and a verdict is refused while a turn is about to change the
 # pages, and Continue the build gives one answer with Model again on a storyboard changed since its verdict
@@ -723,6 +725,8 @@ class Bridge(BaseHTTPRequestHandler):
             if talk_post(self, where, held):  # everything said to a slice or a captain: `talk_routes.py`
                 return
             if intake_post(self, where, held):  # Next features, and a further feature handed over
+                return
+            if feature_post(self, where, held):  # Close feature, Clear, Reopen, and the Carried over list
                 return
             if where == "/generate/ask":
                 # The questions again, for the answers given so far: one of them decides what the next one

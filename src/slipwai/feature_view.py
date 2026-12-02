@@ -10,8 +10,14 @@ from __future__ import annotations
 from typing import Any
 
 from .board_read import Read
+from .carried_over import dialog_html as carried_dialog
+from .carried_over import tile_html
 from .chart_rows import charted
 from .decision_log import decisions
+from .feature_close import SCRIPT as CLOSE_SCRIPT
+from .feature_close import STYLE as CLOSE_STYLE
+from .feature_close import actions_html, carried, dialog_html
+from .feature_closed import receipts_due
 from .feature_fold import careen_rows
 from .feature_overview import STYLE as OVERVIEW_STYLE
 from .feature_overview import by_feature, in_open, left_out, open_names, overview_card
@@ -36,7 +42,7 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
     one = chosen(features, scope)
     waits = waiting_of(features, listed.get("slices") or [])
     rail = rail_html(features, scope, waits, int(listed.get("count") or 0))
-    style, script = RAIL_STYLE + OVERVIEW_STYLE + LANES_STYLE, LANES_SCRIPT
+    style, script = RAIL_STYLE + OVERVIEW_STYLE + LANES_STYLE + CLOSE_STYLE, LANES_SCRIPT + CLOSE_SCRIPT
     inbox = list(kept.fleet.get("inbox") or [])
     if one is None:
         held = set(listed.get("slices") or [])
@@ -47,8 +53,9 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
         counted: dict[str, int] = {}
         for shot in screens(board.root, rows):
             counted[shot["feature"]] = counted.get(shot["feature"], 0) + 1
+        handed = carried(board.root, kept.fleet)
         overview = overview_card(features, decisions(board.root), waits, int(listed.get("count") or 0),
-                                 sum(1 for row in rows if row.get("state") == "working"), counted)
+                                 sum(1 for row in rows if row.get("state") == "working"), counted, tile_html(handed))
 
         def everything(found: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
             shown = [("overview", "Overview", band("overview", overview))]
@@ -56,7 +63,7 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
                 shown.append((key, face, left_out(features, "Screens") + body if key == "screens" and body else body))
             return shown
         return Scoped(ALL, rail, "", everything, "".join(band(name, html) for name, html in lanes.items()),
-                      {"overview": overview, **lanes}, style, script)
+                      {"overview": overview, **lanes}, style, script, carried_dialog(handed))
     spec = spec_card(one.name, board.named_seat()) if (board.root / "specs" / one.name / "spec.md").is_file() else ""
 
     def tabs(found: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
@@ -69,8 +76,9 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
         return shown
     done = {row["slice"] for row in rows if row.get("state") == "done"}
     fairway_of = {piece: row.fairway for piece, row in charted(board.root).items()}
-    return Scoped(scope, rail, head_html(one) + banner_html(one, inbox, fairway_of, done), tabs, style=style,
-                  script=script)
+    due = receipts_due(one, decisions(board.root), inbox)
+    return Scoped(scope, rail, head_html(one, actions_html(one)) + banner_html(one, inbox, fairway_of, done), tabs,
+                  style=style, script=script, outside=dialog_html(one, due))
 
 
 def kept_for(scoped: Scoped | None, kept: Read) -> dict[str, Any]:

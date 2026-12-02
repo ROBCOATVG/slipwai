@@ -84,6 +84,8 @@ class Scoped:
     bands: dict[str, str] = field(default_factory=dict)
     style: str = ""
     script: str = ""
+    #: Drawn outside every band, after the tabs: the close dialog and the Carried over list, never repainted.
+    outside: str = ""
 
 
 def multi(features: list[Feature]) -> bool:

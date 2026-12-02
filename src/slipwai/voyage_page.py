@@ -707,7 +707,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("next", "Next features", next_features(root, ideas or []))]
     inner = (f"{where}{band('trunk', trunk)}{landed}{'' if adopting else band('expect', expect_card(found))}"
              f"{band('captains', captains)}{band('head', scoped.head) if scoped else ''}"
-             f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{console_card()}")
+             f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{scoped.outside if scoped else ''}{console_card()}")
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"

@@ -116,6 +116,7 @@
 # why: 2026-12-01 18997dfc907d2e9c phase 26: the fence now holds .github/ (CI files go under the forge's ci.directory, .github/workflows with no forge chosen, so they are recorded as generated today); scripts/agents/forge_ci.py is new and the harbourmaster, mender and session ask it, and with no forge in project.json and origin on GitHub or on disk every path is the one it was
 # why: 2026-12-02 0440d5df98e23bd3 the board by feature: the decision ceiling leaves out closed features' decisions (inbox.py, the shared features_closed.py), a session's tell records its slice and a person's its feature (fleet.py, captain.py, talk.py), careen.py is carried from the keel, and model.py, launch.py, feature_stages.py, chart.py and model.ts drive more work for an existing feature; behaviour on macOS and Linux is otherwise unchanged
 # why: 2026-12-02 05fc97baa95a0f28 captain.py, landing.py and logs.py: no slice is lit from a plan its worktree will not hold, and a claim no chart names is withdrawn
+# why: 2026-12-02 c8e2e33bc9f7d18e withdraw_uncharted reads each chart through clearance.chart, the one chart reader, rather than opening it itself
 
 02b525de4079ea8e26c476bee0a2ca9052b650080e1cccbdeef3e3c4cebf04e4  event-modelling-memory-none  scripts/agents/ids.py
 02b525de4079ea8e26c476bee0a2ca9052b650080e1cccbdeef3e3c4cebf04e4  event-modelling-postgres-toy-serve  scripts/agents/ids.py
@@ -302,6 +303,10 @@
 692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
 692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  standard-memory-none  scripts/agents/feature_stages.py
 692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  standard-postgres-toy-serve  scripts/agents/feature_stages.py
+697f4fe0bc5b8bf1a56db642ef09c49a033755567df20307e587f6c5dc552320  event-modelling-memory-none  scripts/agents/captain.py
+697f4fe0bc5b8bf1a56db642ef09c49a033755567df20307e587f6c5dc552320  event-modelling-postgres-toy-serve  scripts/agents/captain.py
+697f4fe0bc5b8bf1a56db642ef09c49a033755567df20307e587f6c5dc552320  standard-memory-none  scripts/agents/captain.py
+697f4fe0bc5b8bf1a56db642ef09c49a033755567df20307e587f6c5dc552320  standard-postgres-toy-serve  scripts/agents/captain.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-memory-none  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-postgres-toy-serve  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  standard-memory-none  scripts/test_benchmark.py
@@ -379,10 +384,6 @@
 9181b6da3e902cb7041ca6ad7c98026dce9423f507d1c253c6d60cdfd27f67a9  event-modelling-postgres-toy-serve  scripts/agents/surface_hint.py
 9181b6da3e902cb7041ca6ad7c98026dce9423f507d1c253c6d60cdfd27f67a9  standard-memory-none  scripts/agents/surface_hint.py
 9181b6da3e902cb7041ca6ad7c98026dce9423f507d1c253c6d60cdfd27f67a9  standard-postgres-toy-serve  scripts/agents/surface_hint.py
-9242f0f2ebab96c0885f0b8907db4fead604368c72b7b167d3d125e5e3856a06  event-modelling-memory-none  scripts/agents/captain.py
-9242f0f2ebab96c0885f0b8907db4fead604368c72b7b167d3d125e5e3856a06  event-modelling-postgres-toy-serve  scripts/agents/captain.py
-9242f0f2ebab96c0885f0b8907db4fead604368c72b7b167d3d125e5e3856a06  standard-memory-none  scripts/agents/captain.py
-9242f0f2ebab96c0885f0b8907db4fead604368c72b7b167d3d125e5e3856a06  standard-postgres-toy-serve  scripts/agents/captain.py
 925a71b9e01299e85de73ab15e8cee79a055a68ae686680964ba1b6ab9518e3f  event-modelling-memory-none  scripts/check-constitution.py
 925a71b9e01299e85de73ab15e8cee79a055a68ae686680964ba1b6ab9518e3f  event-modelling-postgres-toy-serve  scripts/check-constitution.py
 925a71b9e01299e85de73ab15e8cee79a055a68ae686680964ba1b6ab9518e3f  standard-memory-none  scripts/check-constitution.py

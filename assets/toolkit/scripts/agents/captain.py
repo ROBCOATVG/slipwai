@@ -2691,11 +2691,13 @@ def withdraw_uncharted(feature: str, fairway: str, found: list[logs.Entry]) -> l
     can be read, and a careen, which no chart lists, is never withdrawn.
     """
     named: set[str] = set()
-    for path in sorted(clearance.SPECS.glob("*/chart.yaml")) if clearance.SPECS.is_dir() else []:
+    for name in clearance.features():
         try:
-            loaded = clearance.load_yaml(path.read_text(encoding="utf-8"))
+            loaded, charted = clearance.chart(name)
         except Exception:  # noqa: BLE001 — a chart that will not read names nothing, so withdraw nothing
             return []
+        if not charted:
+            continue
         slices = loaded.get("slices") if isinstance(loaded, dict) else None
         named |= {str(one) for one in slices} if isinstance(slices, dict) else set()
     if not named:

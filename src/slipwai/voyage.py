@@ -213,7 +213,7 @@ def folded(root: Path, feature: str = "", now: datetime | None = None) -> tuple[
     EVIDENCE[str(root)] = {str(e.fields.get("slice")) for one in found for e in one.entries
                            if e.kind in ("demo", "stowed") and e.fields.get("slice")}
     CAREENS[str(root)] = {one.name: "merged" if careen_slice(one.name) in one.merged else "waiting" if one.parked
-                          else "working" for one in found if careen_slice(one.name) in one.claimed + one.merged}
+                          else "working" for one in found if careen_slice(one.name) in {*one.claimed, *one.merged}}
     named: dict[str, dict[str, str]] = {}
     ceiling = ceiling_of(config(root))
     rows: list[dict[str, str]] = []
@@ -262,6 +262,7 @@ def asked_charts(root: Path, feature: str = "") -> tuple[dict[str, tuple[str, di
     The next feedback points ride on the first chart's query, kept for the page that is about to ask for them.
     """
     charts = [feature] if feature else [chart.parent.name for chart in sorted((root / "specs").glob("*/chart.yaml"))]
+    charts = charts or [""]  # no chart: the query says so itself, with nothing and no fault
     found: dict[str, tuple[str, dict]] = {}
     faults: list[str] = []
     for index, chart in enumerate(charts):

@@ -54,6 +54,8 @@ ALLOWED = {
     "captain_events.py:Helm.decided": "`Helm.open`, which puts an event: not a file read",
     "claims.py:take": PROJECT,
     "clearance.py:chart": PROJECT,
+    # Which features a person closed on the board, beside the logs: the ceiling leaves out their decisions.
+    "features_closed.py:load": "the board's close record beside the logs, a JSON file no log reader holds",
     # The split's `## Slice graph` and the feature's decision log: which slices may run beside which (#177).
     "clearance.py:graph_rows": PROJECT,
     "clearance.py:beside_decisions": PROJECT,

@@ -19,7 +19,7 @@ stream's (F, `docs/captain-agent-plan.md`); when they land, this button hands to
 """
 from __future__ import annotations
 
-# budget: 380 — the cards, the tab and its poll, and what is worth a person's eye apart from what was taken with
+# budget: 384 — the cards, the tab and its poll, and what is worth a person's eye apart from what was taken with
 # high confidence, which is folded and read in one press: one page of one log, drawn whole.
 import hashlib
 import json
@@ -345,21 +345,23 @@ def bar_html() -> str:
     return f'<div class="bar">{picks}</div>'
 
 
-def tab(root: Path, band: Callable[[str, str], str],
-        keep: Callable[[Decision], bool] | None = None) -> tuple[str, int]:
+def tab(root: Path, band: Callable[[str, str], str], keep: Callable[[Decision], bool] | None = None,
+        draw: Callable[[list[Decision]], str] = listing) -> tuple[str, int]:
     """The Decisions tab, and how many decisions in it nobody has read. `band` wraps the cards as the page's
-    poll keeps them current; `keep` narrows them to the feature in view (`feature_scope`)."""
+    poll keeps them current; `keep` narrows them to the features in view and `draw` groups them by feature,
+    on a project with several (`feature_scope`)."""
     found = [one for one in decisions(root) if keep is None or keep(one)]
     if not found:
         return "", 0
     return (f'<div class="card decs" id="decisions"><div class="head"><h2>Decisions</h2></div>{bar_html()}'
-            f'{band("decisions", listing(found))}<p class="empty shown"></p></div>', unread(found))
+            f'{band("decisions", draw(found))}<p class="empty shown"></p></div>', unread(found))
 
 
-def polled(root: Path, keep: Callable[[Decision], bool] | None = None) -> tuple[str, int]:
-    """What the poll carries: the cards, and the count on the tab, of the feature in view where `keep` says."""
+def polled(root: Path, keep: Callable[[Decision], bool] | None = None,
+           draw: Callable[[list[Decision]], str] = listing) -> tuple[str, int]:
+    """What the poll carries: the cards, and the count on the tab, of the features in view where `keep` says."""
     found = [one for one in decisions(root) if keep is None or keep(one)]
-    return (listing(found) if found else ""), unread(found)
+    return (draw(found) if found else ""), unread(found)
 
 
 def slice_panel(root: Path, slice_id: str) -> tuple[str, int]:

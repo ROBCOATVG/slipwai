@@ -690,7 +690,8 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
         sum(1 for one in held or () if any(row["slice"] == one for row in rows))
     # What waits on a person first: it sat under ninety-six done slices, eighteen thousand pixels down.
     work = (band("streams", streams) + band("look", strip) + band("points", feedback_points_card(points or []))
-            + band("work", work_card(rows, fault, held), ' data-view="cards"'))
+            + (scoped.work if scoped and scoped.work
+               else band("work", work_card(rows, fault, held), ' data-view="cards"')))
     tabs = [("work", f'Work<span class="count" data-waiting-count{"" if count else " hidden"}>'
                      f'{f"{count} waiting" if count else ""}</span>', work),
             ("try", "Try it & feedback" if trying else "Feedback", f"{trying}{feedback}"),
@@ -710,11 +711,11 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
-            f"{INBOX_STYLE}{SCOPE_STYLE if scoped else ''}</style>"
+            f"{INBOX_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
             + (f'<div class="by-feature">{band("rail", scoped.rail)}<div class="feature-main">{inner}</div></div>'
                if scoped else inner))
-    script = (SCOPE_SCRIPT if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT + FILM_SCRIPT \
-        + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
+    script = (SCOPE_SCRIPT + scoped.script if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT \
+        + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
         + (TRY_SCRIPT if trying else "") \
         + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] or scoped else "") + INTAKE_SCRIPT \
         + ("" if viewer_fault or not xml else "\n")

@@ -271,6 +271,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # And each feature of the project, folded from that read: built, what it owes, finished; which
               # feature a window shows, in its address; and the Screens card, drawn for whichever is in view.
               "feature_fold", "feature_scope", "screens_card",
+              # And the rail beside a project of several features, All features' overview, and its swimlanes.
+              "feature_rail", "feature_overview", "feature_swimlanes",
               # And trunk on it: what the trunk mender did about a red trunk, folded, and drawn as a band,
               # a card on the Fleet tab and an item under Waiting on you; and whether the folder the board
               # reads is level with the forge's trunk (`checkout_level`, in answers: migrate reads it too).

@@ -23,7 +23,15 @@ from .board_read import Read, read
 from .captains_strip import strip_html
 from .decision_cards import polled as decisions_polled
 from .decision_cards import tab as decision_tab
+from .decision_log import decisions
+from .feature_overview import STYLE as OVERVIEW_STYLE
+from .feature_overview import by_feature, in_open, left_out, open_names, overview_card
+from .feature_rail import STYLE as RAIL_STYLE
+from .feature_rail import rail_html, waiting_of
 from .feature_scope import ALL, Scoped, chosen, head_html, multi, of_feature, rows_in, scope_of, spec_card
+from .feature_swimlanes import SCRIPT as LANES_SCRIPT
+from .feature_swimlanes import STYLE as LANES_STYLE
+from .feature_swimlanes import swimlanes
 from .feedback_card import card as feedback_card
 from .feedback_card import payload as feedback_payload
 from .film import films_card, films_of
@@ -108,15 +116,34 @@ def made_of(board: Any, rows: list[dict[str, str]], fleet: dict, kept: Read) -> 
     return said + "|" + ",".join(f"{one.name}:{'f' if one.finished else one.state[:2]}" for one in kept.features)
 
 
-def scoped_view(board: Any, kept: Read, query: str) -> Scoped | None:
-    """The feature this window is showing, or all of them; None where the project has one feature and no
-    idea waiting, which is today's page exactly."""
-    if not multi(kept.features):
+def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
+                listed: dict[str, Any]) -> Scoped | None:
+    """The feature this window is showing, or all of them, with the rail beside it; None where the project
+    has one feature and no idea waiting, which is today's page exactly."""
+    features = kept.features
+    if not multi(features):
         return None
-    scope = scope_of(query, kept.features)
-    one = chosen(kept.features, scope)
+    scope = scope_of(query, features)
+    one = chosen(features, scope)
+    waits = waiting_of(features, listed.get("slices") or [])
+    rail = rail_html(features, scope, waits, int(listed.get("count") or 0))
+    style, script = RAIL_STYLE + OVERVIEW_STYLE + LANES_STYLE, LANES_SCRIPT
     if one is None:
-        return Scoped(ALL)
+        held = set(listed.get("slices") or [])
+        lanes = swimlanes(features, rows, held, waits)
+        counted: dict[str, int] = {}
+        for shot in screens(board.root, rows):
+            counted[shot["feature"]] = counted.get(shot["feature"], 0) + 1
+        overview = overview_card(features, decisions(board.root), waits, int(listed.get("count") or 0),
+                                 sum(1 for row in rows if row.get("state") == "working"), counted)
+
+        def everything(found: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+            shown = [("overview", "Overview", band("overview", overview))]
+            for key, face, body in found:
+                shown.append((key, face, left_out(features, "Screens") + body if key == "screens" and body else body))
+            return shown
+        return Scoped(ALL, rail, "", everything, "".join(band(name, html) for name, html in lanes.items()),
+                      {"overview": overview, **lanes}, style, script)
     spec = spec_card(one.name, board.named_seat()) if (board.root / "specs" / one.name / "spec.md").is_file() else ""
 
     def tabs(found: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
@@ -127,14 +154,28 @@ def scoped_view(board: Any, kept: Read, query: str) -> Scoped | None:
             if key == "model":
                 shown.append(("spec", "Spec", spec))
         return shown
-    return Scoped(scope, "", head_html(one), tabs)
+    return Scoped(scope, rail, head_html(one), tabs, style=style, script=script)
 
 
-def kept_for(scoped: Scoped | None) -> Any:
-    """Which decisions the window shows: the feature in view's, or every one."""
-    if scoped is None or scoped.scope == ALL:
-        return None
-    return lambda one: one.feature == scoped.scope
+def kept_for(scoped: Scoped | None, kept: Read) -> dict[str, Any]:
+    """Which decisions the window shows, and how: the feature in view's; on All features the open features',
+    under a heading each; every one, as it always was, on a project with one feature."""
+    if scoped is None:
+        return {}
+    if scoped.scope == ALL:
+        return {"keep": in_open(kept.features), "draw": by_feature(kept.features)}
+    return {"keep": lambda one: one.feature == scoped.scope}
+
+
+def shown_of(scoped: Scoped | None, kept: Read, found: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Screenshots or mock-ups in view: the feature's own, or on All features the open features'."""
+    if scoped is None:
+        return found
+    if scoped.scope == ALL:
+        going = open_names(kept.features) | {""}
+        known = {one.name for one in kept.features}
+        return [one for one in found if one.get("feature") in going or one.get("feature") not in known]
+    return of_feature(found, scoped.scope)
 
 
 def scoped_count(listed: dict[str, Any], rows: list[dict[str, str]], scoped: Scoped | None) -> int:
@@ -189,9 +230,9 @@ def live_json(board: Any, query: str = "") -> str:
     rows = lit_rows(board, kept)
     flags = able(board, kept.rows, fleet)
     listed = waiting(board, fleet, flags, kept.rows, trunk=kept.trunk)
-    scoped = scoped_view(board, kept, query)
+    scoped = scoped_view(board, kept, query, rows, listed)
     shown = rows_in(rows, scoped.scope if scoped else "")
-    cards, unread = decisions_polled(board.root, kept_for(scoped))
+    cards, unread = decisions_polled(board.root, **kept_for(scoped, kept))
     drawn = {"trunk": trunk_band(kept.trunk), "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
@@ -202,7 +243,7 @@ def live_json(board: Any, query: str = "") -> str:
     if cards:  # the tab exists only once there is a decision; the first one is a change of the page's shape
         drawn["decisions"] = cards
     if scoped is not None:
-        drawn.update({"rail": scoped.rail, "head": scoped.head})
+        drawn.update({"rail": scoped.rail, "head": scoped.head, **scoped.bands})
     more = {"waiting_count": scoped_count(listed, shown, scoped)} if scoped is not None else {}
     decided = bool(cards or decisions_polled(board.root)[0]) if scoped is not None else bool(cards)
     return json.dumps({"passage": json.loads(passage(board, found, kept.rows, fleet, flags, listed, decided, kept)),
@@ -219,11 +260,11 @@ def voyage(board: Any, query: str = "") -> str:
     rows = lit(kept.rows, folds, root, films)
     flags = able(board, kept.rows, fleet)
     listed = waiting(board, fleet, flags, kept.rows, trunk=kept.trunk)
-    scoped = scoped_view(board, kept, query)
+    scoped = scoped_view(board, kept, query, rows, listed)
     scope = scoped.scope if scoped else ""
     shown = rows_in(rows, scope)
     feature = board.made_of(rows, fleet)[0]
-    decided = decision_tab(root, band, kept_for(scoped))
+    decided = decision_tab(root, band, **kept_for(scoped, kept))
     # The shape says whether any decision exists, whichever feature is in view, so the poll agrees with it.
     any_decided = bool(decided[0]) if scoped is None else bool(decisions_polled(root)[0])
     now = live(board)
@@ -238,8 +279,8 @@ def voyage(board: Any, query: str = "") -> str:
     # The frames are the one thing on this page the browser fetches without a script's help, so the seat
     # goes on their addresses here: a frame that asked unseated would be shown another window's project.
     return voyage_page(root, found, shown, fault, xml, note, "", board.made(), flags["launchable"], fleet, held,
-                       of_feature(mockups(root, seat), scope), flags["castable"], flags["stoppable"], feature,
-                       flags["drawable"], made, intake_ideas(root), of_feature(screens(root, rows, seat), scope),
+                       shown_of(scoped, kept, mockups(root, seat)), flags["castable"], flags["stoppable"], feature,
+                       flags["drawable"], made, intake_ideas(root), shown_of(scoped, kept, screens(root, rows, seat)),
                        running_app(root),
                        flags["modelable"], try_card(root, seat), look_html(rows, folds, kept.trunk),
                        films_card(films, rows, fleet.get("demo_due_in"))

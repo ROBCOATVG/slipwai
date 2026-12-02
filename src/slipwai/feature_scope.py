@@ -76,6 +76,12 @@ class Scoped:
     rail: str = ""
     head: str = ""
     tabs: Callable[[list[tuple[str, str, str]]], list[tuple[str, str, str]]] = field(default=lambda tabs: tabs)
+    #: What stands in the Work tab in place of the one set of columns: on All features, the swimlanes.
+    work: str = ""
+    #: The bands this view adds, by name, which the poll sends beside the page's own.
+    bands: dict[str, str] = field(default_factory=dict)
+    style: str = ""
+    script: str = ""
 
 
 def multi(features: list[Feature]) -> bool:

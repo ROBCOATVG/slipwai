@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import file_memo
+from . import chart_rows, file_memo
 from .decision_entry import ID, SENTENCE, awaiting, is_id, parse
 from .deck import entries, mark_read, streams
 from .logs import logs_dir
@@ -66,6 +66,8 @@ class Decision:
     capability: str = ""
     feature: str = ""
     confirmed: str = ""
+    #: The feature whose record the entry was read from, which a confirmation is kept against.
+    record: str = ""
 
     @property
     def awaiting(self) -> bool:
@@ -116,15 +118,7 @@ def entry_of(book: dict[tuple[str, str], dict[str, str]], number: str, piece: st
 
 def capabilities(root: Path) -> dict[str, str]:
     """Each slice's capability, as the chart names it: `slices: <id>: capability: <name>`."""
-    found: dict[str, str] = {}
-    for chart in sorted(root.glob("specs/*/chart.yaml")):
-        current = ""
-        for line in chart.read_text(encoding="utf-8", errors="replace").splitlines():
-            if (named := re.match(r"^\s{2}([A-Za-z0-9_.-]+):\s*$", line)):
-                current = named.group(1)
-            elif current and (held := re.match(r"^\s{4}capability:\s*['\"]?([^'\"#]+?)['\"]?\s*$", line)):
-                found.setdefault(current, held.group(1))
-    return found
+    return {slice_id: row.capability for slice_id, row in chart_rows.charted(root).items() if row.capability}
 
 
 def upstream_read(root: Path) -> set[str]:
@@ -150,6 +144,8 @@ def decisions(root: Path) -> list[Decision]:
     sure = confirmations(root)
     used: set[tuple[str, str] | None] = set()
     found: list[Decision] = []
+    # A decision is its slice's feature's first, whatever log or record it was read from (`chart_rows`).
+    owner = chart_rows.feature_of(root)
     for feature, fairway in streams(root):
         lines, _ = entries(root, fairway, feature)
         asked = {str(e.fields.get("id")): str(e.fields.get("what", "")) for e in lines if e.kind == "question"}
@@ -170,12 +166,13 @@ def decisions(root: Path) -> list[Decision]:
                 parts["Question"] = asked[ident]
             title = entry.get("title") or asked.get(ident) or (f"{ident} (not in decisions.md)" if ident else what)
             piece = str(line.fields.get("slice", "")) or _slice(entry.get("Slice", ""))
-            home = entry.get(FROM) or feature
+            # A confirmation is kept against the record the entry was read from, as it always was.
+            record = entry.get(FROM) or feature
             found.append(Decision(f"deck:{fairway}:{line.t}", number or ident, title,
                                   entry.get("Decision") or what, line.t, piece, fairway,
                                   "you" if yours else by, parts, yours or line.t in receipts, yours,
                                   entry.get(SENTENCE, ""), entry.get("Status", ""), charted.get(piece, ""),
-                                  home, sure.get(f"{home}/{number or ident}", "")))
+                                  owner.get(piece) or record, sure.get(f"{record}/{number or ident}", ""), record))
     marked = upstream_read(root)
     first = {number: home for home, number in reversed(list(book))}
     for (home, number), entry in book.items():
@@ -192,8 +189,8 @@ def decisions(root: Path) -> list[Decision]:
                               entry.get("When", ""), piece, entry.get("Stream", ""),
                               "you" if yours else entry.get("Decided by", ""), _shown(entry),
                               yours or name in marked, yours, entry.get(SENTENCE, ""), entry.get("Status", ""),
-                              charted.get(piece, ""), entry.get(FROM, ""),
-                              sure.get(f"{entry.get(FROM, '')}/{number}", "")))
+                              charted.get(piece, ""), owner.get(piece) or entry.get(FROM, ""),
+                              sure.get(f"{entry.get(FROM, '')}/{number}", ""), entry.get(FROM, "")))
     return sorted(found, key=lambda one: (one.when, one.number), reverse=True)
 
 
@@ -247,7 +244,7 @@ def confirm(root: Path, key: str, now: datetime | None = None) -> str:
     if not one.awaiting:
         raise ValueError(f"{one.number} is not awaiting confirmation; its status is {one.status or 'not written'}")
     held = confirmations(root)
-    held[f"{one.feature}/{one.number}"] = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    held[f"{one.record or one.feature}/{one.number}"] = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
     path = logs_dir(root) / CONFIRMED
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(held, indent=1, sort_keys=True) + "\n", encoding="utf-8")

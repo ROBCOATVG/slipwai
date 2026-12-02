@@ -63,6 +63,19 @@ class LogTest(unittest.TestCase):
         self.assertEqual(sorted(one.key for one in found if one.key.startswith("md:")),
                          [f"md:{THIRD}/D3", "md:D3"], "and the other two are still listed")
 
+    def test_a_deck_decision_is_its_slice_s_feature_whatever_record_it_was_read_from(self) -> None:
+        """B1: a decision of a further feature's slice with no entry of its own, or an entry in the chart
+        feature's record, was filed under the chart's feature."""
+        (self.root / "specs" / FIRST / "chart.yaml").write_text(
+            "feature: 001-first\nslices:\n  S45:\n    fairway: intake\n    feature: 002-further\n",
+            encoding="utf-8")
+        deck = logs.deck_path(self.root, FIRST, "intake")
+        deck.parent.mkdir(parents=True)
+        deck.write_text(logs.entry("decision", fairway="intake", slice="S45", id="S45-Q9", what="D88 (a): so",
+                                   decided_by="sail-decide-skipper").line(), encoding="utf-8")
+        on_deck = next(one for one in decisions(self.root) if one.key.startswith("deck:"))
+        self.assertEqual(on_deck.feature, FURTHER)
+
 
 class FoldTest(unittest.TestCase):
     """`render-fairways.py` in a project with two features that each have fairway files."""

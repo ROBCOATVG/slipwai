@@ -229,7 +229,10 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        # How long a drawing may take, read once for the board and the script. The experiment's stage had no clock.
        "drawing_budget",
        # A prototype or a storyboard as one file to send. The experiment's pages never left the board.
-       "page_copy"}
+       "page_copy",
+       # The board by feature: each slice read under the feature its chart row names, and everything the board
+       # says per feature. The experiment built one feature, so nothing needed saying per feature.
+       "chart_rows"}
 # Present, but in a version 2 shape that is not the experiment's yet: `cli` answers `--version` and will
 # grow a verb per slice, `assets` holds the paths and not the asset trees, `__init__` and `__main__` are
 # the package's own. The ledger's row for each describes what it becomes, not what is here, so they are

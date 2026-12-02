@@ -106,7 +106,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # One validated answer per axis, which applications a project has, and what they add up to being able
     # to do.
     # `captain_decisions` reads back what a stream's captain agent decided, for the board.
-    ("answers", ("captain_decisions",
+    # `chart_rows` is each charted slice's feature, capability and fairway, read off the charts as text.
+    ("answers", ("captain_decisions", "chart_rows",
                  "selection", "origin", "layout", "services", "tooling", "capabilities", "berths", "fleet",
                  "fleet_record", "inbox_rows", "timeline", "deck",
                  # What a person does about each block on the board: why, the steps, and an answer held.

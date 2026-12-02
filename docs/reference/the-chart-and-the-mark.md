@@ -1,7 +1,11 @@
 # The chart and the mark
 
-The chart is the contracts, written before the split. There is one committed chart file for each feature:
-`specs/<feature>/chart.yaml`. The chart names:
+The chart is the contracts, written before the split. There is one committed chart file for the project,
+written under its first feature: `specs/<feature>/chart.yaml`. A further feature's slices are rows on it, each
+naming its feature with `feature: <its directory under specs/>`, and a slice added as more work for a feature
+already specified names the idea it was added for with `intake: <slug>`. A row that names no feature is the
+chart's own feature's. An older project may still have one chart per feature; the board reads every chart,
+and draws each slice under the feature its own row names. The chart names:
 
 - the fairways;
 - the marks that each slice sets;

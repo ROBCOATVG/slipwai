@@ -98,6 +98,18 @@ class ParkAnswerTest(BoardTest):
         self.assertNotIn("Change my answer", drawn, "nothing takes back what has been read")
 
 
+    def test_a_message_from_a_feature_s_window_carries_that_feature_and_a_name_it_has_not_got_none(self) -> None:
+        """Lines record what they are about: the page sends the feature in view, the captain records it."""
+        (self.root / "specs" / "003-usable").mkdir(parents=True)
+        self.assertEqual(self.post("/tell", {"fairway": "ORD", "message": "about 003", "feature": "003-usable"})[0],
+                         200)
+        captain = talk.place(logs.run_dir(self.root), "ORD", talk.CAPTAIN)
+        self.assertEqual([one.get("feature") for one in talk.inbox(captain)], ["003-usable"])
+        self.assertTrue(talk.genuine(captain, talk.inbox(captain)[0]), "the feature is signed with the rest")
+        self.post("/tell", {"fairway": "ORD", "message": "elsewhere", "feature": "../etc"})
+        self.assertEqual(sorted(str(one.get("feature")) for one in talk.inbox(captain)), ["003-usable", "None"])
+
+
 class ReceiptTest(BoardTest):
     def setUp(self) -> None:
         super().setUp()

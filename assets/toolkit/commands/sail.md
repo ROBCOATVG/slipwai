@@ -39,6 +39,15 @@ and do not scaffold again. Under `/cruise` the question goes to
 `sail-decide-skipper`. A session given a slice id stays on that slice. The product-specification rung below
 is the rest of the order.
 
+**More work for a feature already specified is not a new idea.** An idea under `docs/intake/<slug>/` with an
+`extends` file — written by the board's *Ingest a feature* when a person chose *More work for an existing
+feature*, or by you when they say the words are more work for a feature they name — names that feature. Do not
+confirm or assess it as a new feature. Read its `brief.md`, and `carries.json` where there is one: the items
+earlier features carried over that this work is to close. Amend that feature's `spec.md` in place where the
+work changes a requirement, never rewrite it, and add the work's slices to the model and the chart each with
+`feature: <that feature>` and `intake: <slug>`, which is how the stages above the chart tell it is modelled and
+charted. The board's **Model** and **Continue the build** buttons run exactly those two steps for it.
+
 ## Enter at the first incomplete stage
 
 Read artifacts from disk rather than conversation memory and walk this ladder from the top. The entry stage

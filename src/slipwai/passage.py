@@ -215,7 +215,9 @@ def modelled_in_hand(root: Path) -> bool:
     """Whether the model holds the feature in hand — never merely whether it holds a slice: an earlier
     feature's model answered yes for every feature after it, and a further feature was launched past its
     storyboard, its model and its split. The project's own answer where nothing says which feature."""
-    feature = feature_stages.name_in_hand(root)
+    feature, more = feature_stages.work_in_hand(root)
+    if more:  # more work for a feature modelled already: modelled once a slice names the idea
+        return feature_stages.extension_modelled(root, more)
     return feature_stages.modelled_for(root, feature) if feature else modelled(root)
 
 

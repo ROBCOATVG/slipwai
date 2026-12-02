@@ -23,6 +23,14 @@ RECEIPT = "specified.json"
 UNDISCUSSED = "not-discussed"
 #: The surfaces the hand-over's agent thought the idea touches: a hint for the storyboard stage, never an answer.
 SURFACES = "surfaces.json"
+#: Beside the brief of more work for a feature already specified: that feature's directory under `specs/`. An
+#: idea that extends one is not assessed as a new feature; its slices are modelled and charted into that one.
+EXTENDS = "extends"
+#: The hand-written form of the same thing a project wrote before there was a way to say it: "part of specs/<x>".
+ROUTED = "routed"
+#: The keys of the carried-over items an idea was started from (`carried_over`), which its specification closes.
+CARRIES = "carries.json"
+_EXTENDED = re.compile(r"specs/([A-Za-z0-9][A-Za-z0-9_.-]*)")
 ASSESSMENTS = ".specify/assessments"
 README = "docs/intake/README.md"
 #: What Spec Kit's `assess` extension writes as its last word. Anything else is still being decided.
@@ -59,7 +67,8 @@ def slug_of(words: str, taken: set[str]) -> str:
 
 
 def capture(root: Path, request: str, sources: tuple[Path, ...] | list[Path] = (),
-            discussed: bool = True, surfaces: tuple[str, ...] | list[str] = ()) -> tuple[Path, tuple[str, ...]]:
+            discussed: bool = True, surfaces: tuple[str, ...] | list[str] = (), extends: str = "",
+            carries: tuple[str, ...] | list[str] = ()) -> tuple[Path, tuple[str, ...]]:
     """Write the request under `docs/intake/` and copy every source the session can read.
 
     A source that is not a file is named in the second result and not invented. The caller stops on that
@@ -69,8 +78,14 @@ def capture(root: Path, request: str, sources: tuple[Path, ...] | list[Path] = (
     """
     home = root / PLACE
     taken = {path.name for path in home.iterdir() if path.is_dir()} if home.is_dir() else set()
+    if extends and not (root / "specs" / extends / "spec.md").is_file():
+        raise ValueError(f"there is no specs/{extends}/spec.md for this to be more work for")
     folder = home / slug_of(request, taken)
     folder.mkdir(parents=True)
+    if extends:
+        (folder / EXTENDS).write_text(f"{extends}\n", encoding="utf-8")
+    if carries:
+        (folder / CARRIES).write_text(json.dumps([str(one) for one in carries], indent=1) + "\n", encoding="utf-8")
     text = request.strip()
     (folder / BRIEF).write_text(f"# {text}\n\n{text}\n", encoding="utf-8")
     if not discussed:
@@ -150,8 +165,25 @@ def _receipt(folder: Path) -> tuple[str, str]:
     return str(held.get("feature") or ""), str(held.get("digest") or "")
 
 
+def extends_of(folder: Path) -> str:
+    """The feature this idea is more work for: its `extends` file, else a hand-written `routed` naming specs/<x>."""
+    for name in (EXTENDS, ROUTED):
+        try:
+            said = (folder / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        named = said.strip().splitlines()[0].strip() if name == EXTENDS and said.strip() else ""
+        found = named if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", named) else ""
+        if not found and (match := _EXTENDED.search(said)):
+            found = match.group(1)
+        if found:
+            return found
+    return ""
+
+
 def ideas(root: Path) -> list[Idea]:
-    """Every captured idea, in name order, with the state the files prove."""
+    """Every captured idea, in name order, with the state the files prove. More work for a feature already
+    specified is `extends`, never waiting for a yes that it is a new feature."""
     home = root / PLACE
     if not home.is_dir():
         return []
@@ -160,6 +192,9 @@ def ideas(root: Path) -> list[Idea]:
         if not (folder / BRIEF).is_file() and not (folder / RECEIPT).is_file():
             continue
         feature, recorded = _receipt(folder)
+        if (extended := extends_of(folder)) and not recorded:
+            found.append(Idea(folder.name, "extends", extended, f"more work for {extended}"))
+            continue
         digest = digest_of(folder)
         if recorded and recorded == digest and feature:
             found.append(Idea(folder.name, "specified", feature, feature))
@@ -181,8 +216,8 @@ def ideas(root: Path) -> list[Idea]:
 
 
 def pending(root: Path) -> list[str]:
-    """Ideas that are not specified and were not killed."""
-    return [one.slug for one in ideas(root) if one.state not in ("specified", "kill")]
+    """Ideas that are not specified and were not killed, nor more work for a feature that already is."""
+    return [one.slug for one in ideas(root) if one.state not in ("specified", "kill", "extends")]
 
 
 def ready(root: Path) -> list[str]:
@@ -207,6 +242,9 @@ left them, nobody asked whether they are one clear idea, and the assessment is t
 `surfaces.json` is a hint from that conversation, where the agent named any: the existing surfaces the idea
 seems to touch, as `{"suggested": ["<name>", …], "by": "hand-over", "authoritative": false, "note": "…"}`.
 It is a suggestion: the storyboard stage may start from it and conclude otherwise, and the file is read, never edited.
+`extends` is there instead where the idea is more work for a feature already specified, naming its directory
+under `specs/`: it is not assessed as a new feature, and its slices are modelled and charted into that one.
+`carries.json` lists the items from the board's Carried over list it was started from, which it must close.
 `confirmed` is the yes that this is a new feature — a person in the session, or the skipper
 when `/cruise` is driving — and it is written before Spec Kit assesses the idea.
 

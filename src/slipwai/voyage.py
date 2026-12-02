@@ -14,7 +14,7 @@ which is offline from the second time on and says so plainly on a machine that h
 
 The screens are the design review's photographs, labelled by the same fold as the columns.
 """
-# budget: 599 — the action line a waiting slice's card carries, a paused slice as queued with the time it
+# budget: 646 — the action line a waiting slice's card carries, a paused slice as queued with the time it
 # lifts, and the park its card answers, beside the fold,
 # the model, the mock-ups and the screenshots one voyage is read from, and the
 # design files under `docs/design/` a storyboard links, served at the path they have in the project
@@ -23,6 +23,8 @@ The screens are the design review's photographs, labelled by the same fold as th
 # and when the storyboard's files were last written, in what the page is made of, so one rebuilt in place reloads
 # and a slice's files read under the feature that holds them, which a further feature's are not the chart's
 # and a slice's name from the model the drawio captions it with, for any slice-shaped id
+# and every chart folded with each slice drawn under the feature its own row names, claimed or not, and which
+# slices left a `demo` or `stowed` line, which says whether a capability predates gating, and each careen slice
 from __future__ import annotations
 
 import json
@@ -36,6 +38,7 @@ from urllib.parse import quote, unquote
 
 from .assets import SLIPWAI
 from .block_actions import action
+from .careen import careen_slice
 from .drawn import app_look
 from .example_map_source import card_line
 from .fleet import Fairway, ceiling_of, clearance_query, fairways, harbour_log, park_row
@@ -55,7 +58,9 @@ CLEARANCE = {"done": "done", "running": "working", "awaiting-demo": "working"}
 #: board's tokens, because the picture keeps draw.io's colours in both themes.
 STROKES = {"done": ("#0f6b6b", "3", ""), "working": ("#8a6d24", "3", ""),
            "waiting": ("#b4432f", "3", "dashed=1;dashPattern=6 4;"),
-           "queued": ("#8a6d24", "2", "dashed=1;dashPattern=2 3;"), "todo": ("", "", "")}
+           "queued": ("#8a6d24", "2", "dashed=1;dashPattern=2 3;"), "todo": ("", "", ""),
+           # Another feature's slice, on a window about one feature: there, and quiet.
+           "dim": ("#d6d6d6", "1", "opacity=35;")}
 MODEL = "docs/event-model/model.yaml"
 #: What a slice id looks like, the shape `check-dispatch` reads: `S10`, `L04`, `SB7V`.
 SLICE_ID = r"[A-Z]{1,5}\d{1,3}[A-Z]{0,2}"
@@ -178,6 +183,14 @@ def park_of(owner: Fairway, slice_id: str) -> str:
 POINTS: dict[str, list[dict]] = {}
 
 
+#: The slices any stream wrote a `demo` or `stowed` line for, by project: a capability none of whose slices has
+#: one, and that has no gates record, was built before gating existed (`feature_fold`). Filled by `folded`.
+EVIDENCE: dict[str, set[str]] = {}
+#: Each stream's careen slice where it has been claimed, by project: `merged`, `waiting` or `working`. Never on the
+#: chart, so never a row; the All features Work tab draws it in a Hardening swimlane. Filled by `folded`.
+CAREENS: dict[str, dict[str, str]] = {}
+
+
 def feedback_points(root: Path) -> list[dict]:
     """The observables a person is asked to look at next, as `clearance.py --feedback` ranks them — the
     three the last fold read, each with its score and the terms it was read from."""
@@ -190,20 +203,27 @@ def folded(root: Path, feature: str = "", now: datetime | None = None) -> tuple[
 
     A slice in flight is `working` only while a session is on it — a line naming it inside the stall bound —
     and `queued` while it waits for a slot: claimed, carried on when one frees, and writing nothing meanwhile."""
-    feature, result, fault = clearance_query(root, feature)
-    states = result.get("states") if isinstance(result.get("states"), dict) else {}
-    # The next feedback points ride on the same query, kept for the page that is about to ask for them.
-    POINTS[str(root)] = [row for row in result.get("feedback") or [] if isinstance(row, dict)]
-    if fault or not states:
+    states, fault = asked_charts(root, feature)
+    if fault and not states:
         return [], fault
+    if not states:
+        return [], ""
     harbour = harbour_log(root)
     found, _ = fairways(root, harbour)
-    named = titles(root, feature)
+    EVIDENCE[str(root)] = {str(e.fields.get("slice")) for one in found for e in one.entries
+                           if e.kind in ("demo", "stowed") and e.fields.get("slice")}
+    CAREENS[str(root)] = {one.name: "merged" if careen_slice(one.name) in one.merged else "waiting" if one.parked
+                          else "working" for one in found if careen_slice(one.name) in {*one.claimed, *one.merged}}
+    named: dict[str, dict[str, str]] = {}
     ceiling = ceiling_of(config(root))
     rows: list[dict[str, str]] = []
-    for slice_id, entry in states.items():
+    for slice_id, (feature, entry) in states.items():
         state = CLEARANCE.get(str(entry.get("state", "")), "todo")
-        row = {"slice": str(slice_id), "title": named.get(str(slice_id), ""), "feature": feature, "state": state,
+        # The row's own feature, which clearance reads off the chart row: a further feature's slice nobody has
+        # claimed yet is that feature's, and drawn in its swimlane rather than the chart's.
+        own = str(entry.get("feature") or "") or feature
+        title = named.setdefault(own, titles(root, own)).get(str(slice_id), "")
+        row = {"slice": str(slice_id), "title": title, "feature": own, "state": state,
                "why": str(entry.get("why", "")), "fairway": "", "clearance": str(entry.get("state", ""))}
         owner = next((one for one in found if slice_id in one.claimed or slice_id in one.merged), None)
         if owner is not None:
@@ -231,7 +251,34 @@ def folded(root: Path, feature: str = "", now: datetime | None = None) -> tuple[
             if row["state"] in ("working", "queued", "waiting"):
                 row.update(rung(root, home, str(slice_id), owner.entries, harbour))
         rows.append(row)
-    return sorted(rows, key=lambda row: (COLUMNS.index(row["state"]), row["slice"])), ""
+    return sorted(rows, key=lambda row: (COLUMNS.index(row["state"]), row["slice"])), fault
+
+
+def asked_charts(root: Path, feature: str = "") -> tuple[dict[str, tuple[str, dict]], str]:
+    """Every charted slice's clearance entry with the chart that answered for it, and any fault.
+
+    Every chart, not the first: a project with a chart per feature — the older layout — drew one feature's
+    slices and none of the others'. Where one chart holds every feature, as it does now, this is one query.
+    The next feedback points ride on the first chart's query, kept for the page that is about to ask for them.
+    """
+    charts = [feature] if feature else [chart.parent.name for chart in sorted((root / "specs").glob("*/chart.yaml"))]
+    charts = charts or [""]  # no chart: the query says so itself, with nothing and no fault
+    found: dict[str, tuple[str, dict]] = {}
+    faults: list[str] = []
+    for index, chart in enumerate(charts):
+        named, result, fault = clearance_query(root, chart)
+        if index == 0:
+            POINTS[str(root)] = [row for row in result.get("feedback") or [] if isinstance(row, dict)]
+        if fault:
+            faults.append(fault)
+            continue
+        states = result.get("states")
+        for slice_id, entry in states.items() if isinstance(states, dict) else ():
+            if isinstance(entry, dict):
+                found.setdefault(str(slice_id), (named or chart, entry))
+    if not charts:
+        POINTS[str(root)] = []
+    return found, "\n".join(faults)
 
 
 def counts(rows: list[dict[str, str]]) -> dict[str, int]:

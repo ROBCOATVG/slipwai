@@ -7,6 +7,7 @@ not tell what was asked or why it was theirs. The plain line is held to the rule
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -76,6 +77,26 @@ class PlainTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.lines("question"), [])
         self.assertNotIn("decide", self.told().fields["needs"][0])
+
+
+class AboutTest(PlainTest):
+    """Lines record what they are about, so the board files them under the right feature."""
+
+    def test_a_session_s_note_records_its_slice_without_being_told_to(self) -> None:
+        env = {**os.environ, "SLIPWAI_FAIRWAY": "ORD", "SLIPWAI_SLICE": "ORD-01"}
+        done = subprocess.run([sys.executable, str(self.root / "scripts/agents/fleet.py"), "tell", "ORD",
+                               "For the host: the seed needs a third person"],
+                              capture_output=True, text=True, cwd=self.root, check=False, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((self.told().fields.get("slice"), self.told().fields.get("by")), ("ORD-01", "session"))
+
+    def test_a_person_says_which_feature_and_the_line_records_it(self) -> None:
+        env = {key: value for key, value in os.environ.items() if key not in ("SLIPWAI_FAIRWAY", "SLIPWAI_SLICE")}
+        done = subprocess.run([sys.executable, str(self.root / "scripts/agents/fleet.py"), "tell", "ORD",
+                               "--feature", "ordering", "look at the basket next"],
+                              capture_output=True, text=True, cwd=self.root, check=False, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((self.told().fields.get("feature"), self.told().fields.get("slice")), ("ordering", None))
 
 
 if __name__ == "__main__":

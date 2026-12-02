@@ -9,6 +9,7 @@ it keep working; it is only where the words go that changed.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 from urllib.parse import unquote
 
@@ -59,16 +60,21 @@ def route_post(board: Any, where: str, held: dict[str, Any]) -> bool:
     """One thing a person did, placed as a signed message; `ValueError` says why it could not be."""
     root = board.root
     fairway, slice_id = str(held.get("fairway", "")), str(held.get("slice", "") or "")
+    # The feature the window was showing, which the stream's line records: a name under specs/, or nothing.
+    about = str(held.get("feature") or "")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}", about) or not (root / "specs" / about).is_dir():
+        about = ""
     if where == "/tell":
         mode = "interrupt" if held.get("mode") == "interrupt" else "wait"
         replaces = str(held.get("replaces", "") or "")
         said = (answer(root, fairway, str(held["question"]), str(held.get("message", "")), replaces)
                 if held.get("question") else
                 tell(root, fairway, str(held.get("message", "")), slice_id, mode=mode, of=str(held.get("of", "") or ""),
-                     replaces=replaces))
+                     replaces=replaces, feature=about))
     elif where == "/talk/say":
         mode = "interrupt" if held.get("mode") == "interrupt" else "wait"
-        sent = say(root, fairway, slice_id, str(held.get("text", "")), mode, talk.PERSON, str(held.get("of", "")))
+        sent = say(root, fairway, slice_id, str(held.get("text", "")), mode, talk.PERSON, str(held.get("of", "")),
+                   about)
         said = receipt_line(root, fairway, slice_id, sent)
     elif where == "/talk/steer":
         sent = steer(root, fairway, slice_id, str(held.get("kind", "")), str(held.get("why", "")),

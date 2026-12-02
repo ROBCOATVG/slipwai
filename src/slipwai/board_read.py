@@ -19,19 +19,21 @@ from __future__ import annotations
 
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .activity import live
 from .checkout_level import level
+from .feature_fold import Feature, facts_of
+from .feature_fold import fold as features_of
 from .fleet import ASKED, board, harbour_log
 from .harbour import config
 from .logs import Entry
 from .park_verdict import mark
 from .shell_environment import ANSWERED, KEEP_LOGIN
 from .trunk_story import story
-from .voyage import feedback_points, fleet_running, folded
+from .voyage import EVIDENCE, feedback_points, fleet_running, folded
 
 #: Seconds a read is kept. Under the page's poll, so each poll of a window on its own still reads the run
 #: fresh; long enough that every band, window and route asking at once is answered by one read.
@@ -53,6 +55,8 @@ class Read:
     folds: dict[str, dict]
     points: list[dict]
     trunk: dict[str, Any]
+    #: Each feature, folded from this same read (`feature_fold`): what the rail, the swimlanes and the scope read.
+    features: list[Feature] = field(default_factory=list)
 
 
 GUARD = threading.Lock()
@@ -98,10 +102,12 @@ def fold(root: Path) -> Read:
         if fault or (isinstance(unreadable, dict) and unreadable.get("clearance")):
             ANSWERED.clear()  # the shell's answer may be why: the next read asks it again
         harbour = harbour_log(root)
+        features = features_of(facts_of(root, rows, list(fleet.get("inbox") or []), fleet.get("capabilities") or {},
+                                        EVIDENCE.get(str(root), set())))
         # And whether this folder is level with the forge's trunk, which is how old a project it is drawing.
         return Read(rows, fault, fleet, held, live(root, rows), feedback_points(root),
                     {**trunk_of(harbour), **story(root, harbour, held),
-                     "checkout": level(root, held.get("trunk")), "unlanded": unlanded(harbour)})
+                     "checkout": level(root, held.get("trunk")), "unlanded": unlanded(harbour)}, features)
     finally:
         ASKED.reset(asked)
         KEEP_LOGIN.reset(login)

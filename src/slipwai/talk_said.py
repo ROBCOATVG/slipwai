@@ -62,12 +62,12 @@ def known(root: Path, fairway: str) -> None:
 
 
 def say(root: Path, fairway: str, slice_id: str, text: str, mode: str = "wait", by: str = "",
-        of: str = "") -> dict[str, Any]:
-    """One message, into a slice's inbox or its captain's."""
+        of: str = "", feature: str = "") -> dict[str, Any]:
+    """One message, into a slice's inbox or its captain's, carrying the feature in view where there was one."""
     known(root, fairway)
     if not text.strip():
         raise ValueError("a message needs something to say")
-    return talk.send(home(root, fairway, slice_id), "say", text, mode, by or teller(), of=of)
+    return talk.send(home(root, fairway, slice_id), "say", text, mode, by or teller(), of=of, feature=feature)
 
 
 def steer(root: Path, fairway: str, slice_id: str, kind: str, why: str = "", of: str = "") -> dict[str, Any]:
@@ -97,14 +97,15 @@ def replace(root: Path, fairway: str, slice_id: str, was: str) -> None:
 
 
 def tell(root: Path, fairway: str, message: str, slice_id: str = "", by: str = "", mode: str = "wait",
-         of: str = "", replaces: str = "") -> str:
+         of: str = "", replaces: str = "", feature: str = "") -> str:
     """The board's one way to say something to a stream: to the slice named, or to the stream's captain. `of`
-    names what it answers (`park:<instant>`), and `replaces` an answer of the person's it takes back."""
+    names what it answers (`park:<instant>`), `replaces` an answer of the person's it takes back, and `feature`
+    the feature the window was showing, which the line the captain writes for it records."""
     if not fairway or not message.strip():
         raise ValueError("a message needs a stream to go to and something to say")
     known(root, fairway)
     replace(root, fairway, slice_id, replaces)
-    sent = say(root, fairway, slice_id, message, mode, by, of)
+    sent = say(root, fairway, slice_id, message, mode, by, of, feature)
     return receipt_line(root, fairway, slice_id, sent)
 
 

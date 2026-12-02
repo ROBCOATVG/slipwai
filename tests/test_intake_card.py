@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 import time
+import unittest
+from pathlib import Path
 
 import checkout_packages  # noqa: F401
 from intake_fixture import CLEAR, HandoverTest
@@ -165,3 +168,29 @@ class RefusalTest(HandoverTest):
                 self.assertEqual(code, 400, said)
         self.assertEqual(sorted(one for one in self.root.rglob("*") if one.is_file()), before)
         self.assertFalse((self.root.parent / "evil.md").exists())
+
+
+class IngestKindTest(unittest.TestCase):
+    """A new feature, or more work for one: the features in progress first, the finished ones reopened."""
+
+    def test_the_form_offers_a_new_feature_or_more_work_and_clearing_finished_features(self) -> None:
+        from slipwai.intake_card import kind_html
+
+        html = kind_html([("001-pir", "finished"), ("003-usable", "building")])
+        self.assertIn('value="" checked> A new feature', html)
+        self.assertIn("More work for an existing feature", html)
+        self.assertLess(html.index('value="003-usable">003-usable<'), html.index("001-pir — reopens it"))
+        self.assertIn("Before it starts: Clear finished features", html)
+        self.assertNotIn("Clear finished", kind_html([("003-usable", "building")]), "nothing finished to clear")
+        self.assertEqual(kind_html([]), "")
+
+    def test_more_work_waiting_is_listed_and_continue_the_next_feature_is_not_offered_for_it(self) -> None:
+        from slipwai.intake_card import next_features
+        from slipwai.project.intake import Idea
+
+        root = Path(tempfile.mkdtemp())
+        (root / "specs/003-usable").mkdir(parents=True)
+        (root / "specs/003-usable/spec.md").write_text("# Usable\n", encoding="utf-8")
+        html = next_features(root, [Idea("send-invites", "extends", "003-usable", "more work for 003-usable")])
+        self.assertIn("<b>send-invites</b> — extends. more work for 003-usable", html)
+        self.assertNotIn("intake-go", html)

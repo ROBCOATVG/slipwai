@@ -19,6 +19,11 @@ EOF
 The first word is the stream and the rest is the message, which goes in as written — the quoted heredoc is so
 a quote or a `$` inside it never reaches the shell. {{verbatim}}
 
+**Say what it is about.** Where the words are about one slice or one feature, put `--slice <id>` or
+`--feature <its directory under specs/>` after `tell`, before the heredoc. The line records it, and the board
+files it with that feature rather than in the Project-wide swimlane, where a line about nothing in particular
+goes.
+
 **The stream is required and the command refuses without one**, naming the streams there are. That is
 deliberate: there is no single run to talk to any more, and four captains each somewhere different in their
 work are rarely all meant to hear the same thing. `--everyone` as the first word is the deliberate broadcast.

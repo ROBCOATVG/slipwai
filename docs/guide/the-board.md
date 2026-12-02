@@ -142,6 +142,62 @@ you), **Feedback** (*Try it & feedback* once a slice has a story to try), **Scre
 **Decisions** (with the count nobody has read) and **Next features**. A tab with nothing in it is left out;
 **Next features** is there from the project's first specification on, with ideas waiting or without.
 
+### Several features
+
+A project with more than one feature, or with an idea waiting to be one, has a **rail** down the left of the
+window: **All features**, then the features **In progress**, then **Finished · n**, collapsed. Each entry says
+its pill, how many of its slices are done, and how many things about it wait on you, and pressing it changes
+the window's address to `/voyage?feature=<name>`, so a reload or a link keeps the feature. Without a feature in
+the address the window shows the one this browser last looked at. A project with one feature and no idea
+waiting has no rail and sees the window exactly as below.
+
+**One feature.** Its head says its name, its pill and its progress, and the tabs are that feature's: **Work**,
+**Decisions**, **Screens & storyboards**, **Model** (other features' slices drawn faintly) and **Spec**, beside
+the project's **Try it**, **Fleet** and **Ingest a feature**. Where a stream that works the feature is parked
+as a whole, a slim line under the head says so and links to the park.
+
+**All features** opens on an **Overview**: tiles for what waits on you, what is working now, the decisions worth
+your eye and the features in progress, and a row per feature whose every cell opens that feature's tab. Its
+**Work** tab is a **swimlane** per feature, each holding its five columns; the features in progress open, and
+**collapse** one by pressing its line, which this browser remembers. A finished feature is one line. After the
+features come a **Hardening** swimlane for each careen fairway with rows still open, and a **Project-wide**
+swimlane for a stream parked as a whole and anything said that names no slice or feature; each is drawn only
+while something in it is open. Decisions and Screens on All features list the open features', and say how many
+finished features they leave out.
+
+**Built and finished.** A feature is **Built** once every slice is done, and its pill says what it still owes:
+*Built · 3 owed*. It is **Finished** when it owes nothing, or when you close it. **Close feature** on a built
+feature's head lists what it owes by kind, each with an outcome you can change:
+
+- A capability built before gating existed — none of its slices left a `demo` or `stowed` line and it has no
+  `gates.md` — is written off, with *predates gates* filled in as the reason. One built since is carried over.
+- A capability not accepted, where `demos` says a person accepts them, is accepted now, which writes the
+  `accepted` line as **Accept** does. Under `hand` nothing is waiting on you, and none is listed.
+- A release blocker and a careen row are carried over, or written off with a reason.
+- A park or question naming one of its slices can only be fixed first.
+- Decisions taken with medium or low confidence that nobody has read are left on the feature's page, marked
+  read, or reviewed first.
+
+Anything set to **Fix before closing** or **Review now** keeps the close button off, and the feature Built.
+Closing writes the record beside the logs and **clears** the feature: a read receipt for each of its own
+unread decisions taken with high confidence and each plain note about its slices. Nothing is moved, and no
+park, question, hand-back with needs or file a gate reads is touched. A finished feature that owes nothing
+offers **Clear**, which does the same; a closed one offers **Reopen**, and new slices charted for it reopen it
+by themselves. A closed feature's decisions stop counting against the decision ceiling, so it never parks a
+stream still at work — once the project has the toolkit that counts that way (`slipwai migrate`).
+
+**Carried over.** What a close carried over is listed on the **Carried over** tile on All features, by kind and
+by the feature it came from. An item stays until its own source closes — the careen row done, the stand-in
+replaced, the gates cleared, the demo accepted — or until you write it off there with a reason. Tick some and
+**Start a feature from these** opens **Ingest a feature** with them written into the brief; whether that is a
+new feature or more work for one stays your choice.
+
+**Ingest a feature.** On a project with several features the Next features tab is called this. Before you
+capture, say whether it is **A new feature** or **More work for an existing feature**, picked from the features
+in progress first and the finished ones saying it reopens them; **Before it starts: Clear finished features**
+clears every finished feature not yet cleared. More work is never confirmed or assessed as a new feature:
+**Model** adds its slices to the feature it names, and **Continue the build** charts and splits them.
+
 The cards come in this order, from the top.
 
 ### The stage strip

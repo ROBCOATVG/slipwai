@@ -87,11 +87,12 @@ class HeardTest(Abreast):
                   logs.entry("parked", fairway="LVR", why="L01: a host change only a person may make", cause="host",
                              t="2026-10-01T09:01:00Z"))
         home = talk.place(self.run_dir, "LVR", talk.CAPTAIN)
-        sent = talk.send(home, "say", "Sorted, carry on")
+        sent = talk.send(home, "say", "Sorted, carry on", feature="ordering")
         self.sail_on(self.merged)
         told = [e for e in self.read("LVR") if e.kind == "told"]
         self.assertEqual([(e.fields["by"], e.fields["inbox"], e.fields["message"]) for e in told],
                          [("person", sent["id"], "Sorted, carry on")])
+        self.assertEqual(told[0].fields.get("feature"), "ordering", "the feature in view is on the line it wrote")
         self.assertTrue(any(e.kind == "cleared" for e in logs.harbour_fold(self.root)))
         if not self.agent:
             self.assertEqual(self.receipt(home, sent["id"])["state"], "delivered")

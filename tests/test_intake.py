@@ -139,3 +139,33 @@ class ProfileStaysTest(unittest.TestCase):
             self.project("standard", ["standard", "event-modelling"]))
         self.assertTrue(any("event-modelling" in line and "other profile" in line for line in both))
         self.assertFalse(any("not enabled" in line for line in both))
+
+
+class ExtendsTest(unittest.TestCase):
+    """More work for a feature already specified is never waiting for a yes that it is a new feature."""
+
+    def setUp(self) -> None:
+        self.root = tree()
+        (self.root / "specs/003-usable").mkdir(parents=True)
+        (self.root / "specs/003-usable/spec.md").write_text("# Usable\n", encoding="utf-8")
+
+    def test_captured_as_more_work_it_names_its_feature_and_is_not_pending(self) -> None:
+        folder, _ = intake.capture(self.root, "send invites from the app", extends="003-usable",
+                                   carries=["careen:intake:a"])
+        self.assertEqual((folder / intake.EXTENDS).read_text(encoding="utf-8"), "003-usable\n")
+        self.assertEqual(json.loads((folder / intake.CARRIES).read_text(encoding="utf-8")), ["careen:intake:a"])
+        [idea] = intake.ideas(self.root)
+        self.assertEqual((idea.state, idea.feature, idea.detail), ("extends", "003-usable", "more work for 003-usable"))
+        self.assertEqual(intake.pending(self.root), [], "the Specification stage does not say it waits")
+
+    def test_a_hand_written_routed_file_is_read_the_same_way(self) -> None:
+        """manda's two ideas of 25 Nov, routed by hand: both read as waiting for a yes until this."""
+        folder, _ = intake.capture(self.root, "one checked extraction path")
+        (folder / intake.ROUTED).write_text("routed: part of specs/003-usable (S112-S114)\n", encoding="utf-8")
+        self.assertEqual(intake.ideas(self.root)[0].state, "extends")
+        self.assertEqual(intake.ideas(self.root)[0].feature, "003-usable")
+
+    def test_more_work_for_a_feature_that_is_not_there_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "no specs/004-none/spec.md"):
+            intake.capture(self.root, "something", extends="004-none")
+        self.assertFalse((self.root / "docs/intake").exists() and any((self.root / "docs/intake").iterdir()))

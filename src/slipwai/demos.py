@@ -139,14 +139,16 @@ def accept(root: Path, capability: str) -> str:
     return f"{capability} accepted"
 
 
-def on_board(root: Path, found: list[tuple[str, list[Entry]]]) -> tuple[str, list[str], dict[str, str]]:
+def on_board(root: Path, found: list[tuple[str, list[Entry]]],
+             reported: dict | None = None) -> tuple[str, list[str], dict[str, str]]:
     """The setting, the capabilities accepted and those owed a person, as the board shows them. Under `hand`
     a capability the hand accepted before the line existed is read off its record (`capabilities.py`'s
-    `recorded_by_hand`), so a project that migrated mid-voyage keeps what the hand already accepted."""
+    `recorded_by_hand`), so a project that migrated mid-voyage keeps what the hand already accepted.
+    `reported` is the project's report where the caller has asked for it already."""
     demos = setting(root)
     accepted, due = acceptance(found, demos)
     if demos == HAND:
-        accepted = sorted(set(accepted) | set(recorded(report(root))))
+        accepted = sorted(set(accepted) | set(recorded(report(root) if reported is None else reported)))
     return demos, accepted, due
 
 

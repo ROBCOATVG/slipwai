@@ -23,6 +23,8 @@ from .board_read import Read, read
 from .captains_strip import strip_html
 from .decision_cards import polled as decisions_polled
 from .decision_cards import tab as decision_tab
+from .feature_scope import ALL, multi, rows_in
+from .feature_view import kept_for, scoped_count, scoped_view, shown_of
 from .feedback_card import card as feedback_card
 from .feedback_card import payload as feedback_payload
 from .film import films_card, films_of
@@ -98,11 +100,21 @@ def shaped(made_of: str, decided: bool, running: str = "") -> str:
     return f"{running}|{'d' if decided else ''}" if running else f"{made_of}|{'d' if decided else ''}"
 
 
+def made_of(board: Any, rows: list[dict[str, str]], fleet: dict, kept: Read) -> str:
+    """What the page is made of (`voyage.shape`), and, once a project has several features, which features
+    there are and which are finished: a new feature, a close or a reopen is which cards exist, so a reload."""
+    said = board.made_of(rows, fleet)[1]
+    if not multi(kept.features):
+        return said
+    return said + "|" + ",".join(f"{one.name}:{'f' if one.finished else one.state[:2]}" for one in kept.features)
+
+
 def passage(board: Any, found: list, rows: list[dict[str, str]], fleet: dict, flags: dict[str, Any],
-            listed: dict[str, Any], decided: bool) -> str:
+            listed: dict[str, Any], decided: bool, kept: Read | None = None) -> str:
     return voyage_payload(found, flags["launchable"], any(one.state == "working" for one in found),
                           flags["castable"], flags["stoppable"], flags["drawable"],
-                          shaped(board.made_of(rows, fleet)[1], decided, live(board)["running"]),
+                          shaped(made_of(board, rows, fleet, kept) if kept is not None
+                                 else board.made_of(rows, fleet)[1], decided, live(board)["running"]),
                           flags["modelable"], waiting=listed,
                           draftable=flags["draftable"], writing=writing(board), held=flags["held"])
 
@@ -121,7 +133,7 @@ def voyage_json(board: Any) -> str:
     found, rows, _, fleet, _, kept = parts(board)
     flags = able(board, rows, fleet)
     return passage(board, found, rows, fleet, flags, waiting(board, fleet, flags, rows, trunk=kept.trunk),
-                   bool(decisions_polled(board.root)[0]))
+                   bool(decisions_polled(board.root)[0]), kept)
 
 
 def lit_rows(board: Any, kept: Read) -> list[dict[str, str]]:
@@ -133,50 +145,66 @@ def machinery(kept: Read, rows: list[dict[str, str]], stoppable: bool) -> str:
     return fleet_tab(kept.fleet, rows, kept.trunk, stoppable) + mend_card(kept.trunk)
 
 
-def live_json(board: Any) -> str:
+def live_json(board: Any, query: str = "") -> str:
     """Every band, each with its signature: the passage strip's state, the list of what waits on a person,
-    the unread decisions, and the drawn bands the page swaps where their signature has moved."""
+    the unread decisions, and the drawn bands the page swaps where their signature has moved. On a project
+    with several features, of the feature the window is showing (`feature_scope`)."""
     found, _, fault, fleet, _, kept = parts(board)
     rows = lit_rows(board, kept)
     flags = able(board, kept.rows, fleet)
     listed = waiting(board, fleet, flags, kept.rows, trunk=kept.trunk)
-    cards, unread = decisions_polled(board.root)
+    scoped = scoped_view(board, kept, query, rows, listed)
+    shown = rows_in(rows, scoped.scope if scoped else "")
+    cards, unread = decisions_polled(board.root, **kept_for(scoped, kept))
     drawn = {"trunk": trunk_band(kept.trunk), "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
-             "work": work_card(rows, fault, set(listed["slices"])),
+             "work": work_card(shown, fault, set(listed["slices"])),
              "streams": streams_card(fleet),
              "captains": strip_html(board.root, kept.rows, set(listed["slices"])),
              "expect": expect_card(found),
              "fleet": machinery(kept, rows, flags["stoppable"])}
     if cards:  # the tab exists only once there is a decision; the first one is a change of the page's shape
         drawn["decisions"] = cards
-    return json.dumps({"passage": json.loads(passage(board, found, kept.rows, fleet, flags, listed, bool(cards))),
-                       "waiting": listed, "decisions": unread, "model": model_said(kept.rows),
+    if scoped is not None:
+        drawn.update({"rail": scoped.rail, "head": scoped.head, **scoped.bands})
+    more = {"waiting_count": scoped_count(listed, shown, scoped)} if scoped is not None else {}
+    decided = bool(cards or decisions_polled(board.root)[0]) if scoped is not None else bool(cards)
+    return json.dumps({"passage": json.loads(passage(board, found, kept.rows, fleet, flags, listed, decided, kept)),
+                       "waiting": listed, "decisions": unread, "model": model_said(shown), **more,
                        "bands": {name: {"said": signature(html), "html": html} for name, html in drawn.items()}})
 
 
-def voyage(board: Any) -> str:
-    """The window, drawn whole once; the bands in it are kept current by `live_json`."""
+def voyage(board: Any, query: str = "") -> str:
+    """The window, drawn whole once; the bands in it are kept current by `live_json`. On a project with
+    several features, of the feature its address names, or of all of them (`feature_scope`)."""
     found, _, fault, fleet, held, kept = parts(board)
     root, seat = board.root, board.named_seat()
     folds, films = kept.folds, films_of(root, seat)
     rows = lit(kept.rows, folds, root, films)
     flags = able(board, kept.rows, fleet)
     listed = waiting(board, fleet, flags, kept.rows, trunk=kept.trunk)
-    feature, made_of = board.made_of(rows, fleet)
-    decided = decision_tab(root, band)
+    scoped = scoped_view(board, kept, query, rows, listed)
+    scope = scoped.scope if scoped else ""
+    shown = rows_in(rows, scope)
+    feature = board.made_of(rows, fleet)[0]
+    decided = decision_tab(root, band, **kept_for(scoped, kept))
+    # The shape says whether any decision exists, whichever feature is in view, so the poll agrees with it.
+    any_decided = bool(decided[0]) if scoped is None else bool(decisions_polled(root)[0])
     now = live(board)
-    made_of = shaped(made_of, bool(decided[0]), now["running"])
-    xml, note = model_xml(root, states_of(rows))
+    made = shaped(made_of(board, rows, fleet, kept), any_decided, now["running"])
+    states = states_of(shown) if scoped is None or scope == ALL else {
+        **{row["slice"]: "dim" for row in rows if row.get("feature") != scope}, **states_of(shown)}
+    xml, note = model_xml(root, states)
     running = bool(board.fitting and not board.fitting.said()["done"])
     adopting = adoption_card(root, running)
     tab = band("fleet", machinery(kept, rows, flags["stoppable"])) + settings(
         fleet["pressure"], held, True, project_tabs(root, True))
     # The frames are the one thing on this page the browser fetches without a script's help, so the seat
     # goes on their addresses here: a frame that asked unseated would be shown another window's project.
-    return voyage_page(root, found, rows, fault, xml, note, "", board.made(), flags["launchable"], fleet, held,
-                       mockups(root, seat), flags["castable"], flags["stoppable"], feature, flags["drawable"],
-                       made_of, intake_ideas(root), screens(root, rows, seat), running_app(root),
+    return voyage_page(root, found, shown, fault, xml, note, "", board.made(), flags["launchable"], fleet, held,
+                       shown_of(scoped, kept, mockups(root, seat)), flags["castable"], flags["stoppable"], feature,
+                       flags["drawable"], made, intake_ideas(root), shown_of(scoped, kept, screens(root, rows, seat)),
+                       running_app(root),
                        flags["modelable"], try_card(root, seat), look_html(rows, folds, kept.trunk),
                        films_card(films, rows, fleet.get("demo_due_in"))
                        + feedback_card(root, rows, fleet, board.triaging(), trunk_head(root)),
@@ -185,17 +213,17 @@ def voyage(board: Any) -> str:
                        draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
                        captains=strip_html(root, kept.rows, set(listed["slices"])), stage=now,
                        trunk=trunk_band(kept.trunk), locked=flags["held"],
-                       unlocking=unlock(root, flags["held"], seat))
+                       unlocking=unlock(root, flags["held"], seat), scoped=scoped)
 
 
 def route_get(board: Any, where: str, query: str) -> bool:
     """Answer one of the Voyage window's GETs, or say it was not one."""
     if where == "/voyage":
-        board.send(200, voyage(board))
+        board.send(200, voyage(board, query))
     elif where == "/voyage.json":
         board.send(200, voyage_json(board), JSON)
     elif where == "/live.json":
-        board.send(200, live_json(board), JSON)
+        board.send(200, live_json(board, query), JSON)
     elif where in ("/slice", "/slice.json"):
         fairway, named = unquote(parameter(query, "fairway")), unquote(parameter(query, "slice"))
         if where == "/slice":

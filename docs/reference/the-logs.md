@@ -52,6 +52,14 @@ still reads that file with the rest, and nothing rewrites it: these lines are th
 
 ---
 
+**Beside the logs, and never synced or committed**, the board keeps three records of a person's acts:
+`decisions-read.json` (decisions with no deck line marked read), `decisions-confirmed.json` (decisions a person
+confirmed), and `features-closed.json`: each feature a person closed, with an outcome for each thing it owed,
+the slices it held, and the receipts clearing it wrote. The decision ceiling leaves out the decisions of a
+closed feature's slices — on the captain's side and the board's alike — while the chart gives that feature no
+slice the record does not hold. A machine without the record counts every decision, which parks sooner,
+never later.
+
 ## Every line carries `v`
 
 `v` is the format version of the line. When a reader meets a version that it does not know, it refuses the
@@ -82,10 +90,11 @@ Every line has `v`, `t` and `kind`. Each kind also has the fields named here.
 | `accepted` | `fairway`, `capability` | A capability was accepted: by the hand's verdict, the default, or by a person where `demos` is `person`. Against a capability, not a slice |
 | `demo-due` | `fairway`, `capability` | A capability's last slice has merged, so a person's demo is owed. Written only where `demos` is `person` |
 | `merged` | `fairway`, `slice`, `commit` | The slice is on trunk |
+| `withdrawn` | `fairway`, `slice`, `why` | A claim let go because no chart names its slice any more (the feature was charted again); it answers that slice's park |
 | `decision` | `fairway`, `id`, `what` | A decision, with the fairway-carrying id that makes renumbering impossible |
 | `question` | `fairway`, `slice`, `id`, `what` | A product question this slice cannot be guessed past, waiting on a person. Open until a `decision` line carries the same `id`, or the harbourmaster writes a `question-met` for it because nobody owes it an answer any more; while it is open [clearance](clearance.md) reports the slice as *awaiting decision* and names the siblings the wait reaches |
-| `told` | `fairway`, `message` | A person said something to this captain |
-| `read` | `fairway`, `told` | The captain read it. Carries the `t` of the `told` it answers, which is what makes it a receipt rather than an assertion |
+| `told` | `fairway`, `message` | A person said something to this captain. It may carry `slice` or `feature`, saying what it is about: a slice's session records its own slice, and a person's message records the feature their window was showing. The board files a line that names neither in the Project-wide swimlane |
+| `read` | `fairway`, `told` | The captain read it. Carries the `t` of the `told` it answers, which is what makes it a receipt rather than an assertion. A receipt the board wrote when a person cleared a finished feature carries `cleared: <feature>@<instant>` |
 | `heartbeat` | `fairway` | Still working |
 | `request` | `fairway`, `id`, `what`, `detail` | Something outside the berth is wanted: `push`, `merge`, `deploy`, `flag` or `publish` |
 | `berth-request` | `fairway` | A berth is wanted |

@@ -35,8 +35,14 @@ def specified() -> bool:
 
 
 def feature() -> str:
-    """The feature this launch is about: the one `.specify/feature.json` names, else the only one it could be."""
-    return feature_stages.name_in_hand(ROOT)
+    """The feature this launch is about: a new one not yet split, else the one more work is for, else the one
+    `.specify/feature.json` names (`feature_stages.work_in_hand`)."""
+    return feature_stages.work_in_hand(ROOT)[0]
+
+
+def extension() -> str:
+    """The idea under `docs/intake/` whose slices this launch adds to an existing feature, or `""`."""
+    return feature_stages.work_in_hand(ROOT)[1]
 
 
 def split() -> bool:
@@ -46,6 +52,8 @@ def split() -> bool:
     and its launch cast off a fleet with nothing to start. Where nothing says which feature is in hand, the
     project's own answer is the only one there is.
     """
+    if extension():
+        return feature_stages.extension_split(ROOT, extension())
     named = feature()
     if named:
         return feature_stages.split_for(ROOT, named)
@@ -64,7 +72,9 @@ def chart_and_split() -> int:
     line = template.replace("{prompt}", shlex.quote(harness.prompt_for(chosen, "launch", COMMAND, feature() or None)))
     print(f"{said}; {why}", flush=True)
     print(f"+ {line}", flush=True)
-    environment = {**harness.child_environment(chosen), "SLIPWAI_STAGE": "launch"}
+    # More work for a feature already split: the session charts the slices added for that idea, and no others.
+    environment = {**harness.child_environment(chosen), "SLIPWAI_STAGE": "launch",
+                   **({"SLIPWAI_EXTENDS": f"docs/intake/{extension()}"} if extension() else {})}
     # While a fleet is running, a commit on local trunk is one the harbourmaster cannot bring forward: the
     # session works on a branch of its own, which is pushed and landed through the full gate (`landing.py`).
     aside, left = landing.step_aside("launch", feature() or "feature")

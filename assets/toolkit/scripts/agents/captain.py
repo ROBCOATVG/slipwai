@@ -583,8 +583,14 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
     folded_logs = clearance.with_evidence(charted, clearance.folded(clearance.lines(feature)))
     done = clearance.done_marked(feature)
     found = abreast.ready(charted, folded_logs, done, fairway, beside)
+    unlanded = unpublished(feature, found)
+    found = [one for one in found if one not in unlanded]
     if found:
         return found, ""
+    if unlanded:
+        return [], (f"{', '.join(unlanded)} {'is' if len(unlanded) == 1 else 'are'} in this checkout's chart "
+                    f"and not yet on {clearance.trunk()}, which every slice's worktree is cut from: "
+                    f"{'it waits' if len(unlanded) == 1 else 'they wait'} for the plan to land")
     # An `observed` slice is what the code already does: nobody builds it, so it is never left to start.
     observed = clearance.observed(charted)
     left = [one for one in mine if one not in folded_logs.merged and one not in folded_logs.claimed
@@ -597,6 +603,30 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
     state, why = clearance.position(charted, folded_logs, left[0], done)
     return [], (f"{left[0]} may run, and not beside {', '.join(beside)}, which the slice graph's "
                 f"parallel_ok_with leaves out" if state in abreast.READY else f"{left[0]} waits on {why}")
+
+
+def unpublished(feature: str, offered: list[str]) -> list[str]:
+    """The slices offered here that the remote trunk's chart does not hold. `[]` where there is no remote.
+
+    A captain reads the chart in this checkout and cuts each slice's worktree from the remote trunk. Casting
+    off pushes the plan first (`published.py`), but a captain is also lit by the harbourmaster's pass, which
+    does not cast off, and it reads the chart as the checkout has it, uncommitted lines included. So a
+    launch still writing its chart, or one committed on a stage branch nothing had landed, had its slices
+    claimed into worktrees that held no definition of them: every session found nothing to build, and the
+    first parked for a person. A slice is offered only once trunk holds it; until then the captain says it
+    waits for the plan, which is a turn with nothing to start and not a park.
+    """
+    held = clearance.trunk()
+    if not offered or not feature or not held.startswith("origin/"):
+        return []
+    shown = clearance.git("show", f"{held}:specs/{feature}/chart.yaml")
+    try:
+        landed = clearance.load_yaml(shown) if shown else {}
+    except Exception:  # noqa: BLE001 — a trunk chart that will not parse holds nothing yet
+        landed = {}
+    slices = landed.get("slices") if isinstance(landed, dict) else None
+    there = {str(one) for one in slices} if isinstance(slices, dict) else set()
+    return [one for one in offered if one not in there]
 
 
 def careen_due(fairway: str, charted: dict, folded_logs: clearance.Folded, beside: list[str]) -> str:
@@ -2650,6 +2680,35 @@ def heard(feature: str, fairway: str) -> str:
     return max(travel.last_heard(ROOT, travel.deck_ref(fairway)), found[-1].t if found else "")
 
 
+def withdraw_uncharted(feature: str, fairway: str, found: list[logs.Entry]) -> list[str]:
+    """Let go of every claim of this stream whose slice no chart names any more, with a `withdrawn` line each.
+
+    A claim is otherwise let go only by merging, so a feature charted again under new ids left its old
+    claims to be resumed for ever: on manda, 004 was rewound and charted as S135-S152, and the captains
+    carried S118, S120, S121 and S127 on into worktrees that held no definition of them, each parking for a
+    person the moment it started. A slice no chart names has nothing to build. Its park goes with the claim
+    (`logs.open_parks`); a later claim of the same id takes it up again. Nothing is withdrawn where no chart
+    can be read, and a careen, which no chart lists, is never withdrawn.
+    """
+    named: set[str] = set()
+    for name in clearance.features():
+        try:
+            loaded, charted = clearance.chart(name)
+        except Exception:  # noqa: BLE001 — a chart that will not read names nothing, so withdraw nothing
+            return []
+        if not charted:
+            continue
+        slices = loaded.get("slices") if isinstance(loaded, dict) else None
+        named |= {str(one) for one in slices} if isinstance(slices, dict) else set()
+    if not named:
+        return []
+    gone = [one for one in logs.unmerged(found) if one not in named and not careen.fairway_of(one)]
+    for one in gone:
+        write(feature, fairway, logs.entry("withdrawn", fairway=fairway, slice=one,
+                                           why=f"no chart names {one} any more; it has nothing to build"))
+    return gone
+
+
 def resuming(found: list[logs.Entry]) -> list[str]:
     """The slices this stream was in the middle of: claimed, and not merged — every one of them.
 
@@ -2925,7 +2984,10 @@ def heard_stream(feature: str, fairway: str, told: set[str]) -> None:
                 talk.settle(home, of)
         elif kind in ("say", "resume") and ident not in told:
             text = str(message.get("text") or "") or ("try the paused slices now" if kind == "resume" else "")
-            write(feature, fairway, logs.entry("told", fairway=fairway, message=text, by=by, inbox=ident))
+            # The feature the person was looking at when they said it, where the board said, so the line is
+            # filed in that feature's swimlane rather than the project's.
+            about = {"feature": str(message["feature"])} if message.get("feature") else {}
+            write(feature, fairway, logs.entry("told", fairway=fairway, message=text, by=by, inbox=ident, **about))
             print(f"captain: {fairway} was told something by {by}", flush=True)
         if kind in ("pause", "stop"):
             talk.note(home, "failed", id=ident, why="a stream is paused or stopped one slice at a time, in its own")
@@ -3113,6 +3175,7 @@ def turn(fairway: str) -> str:
     LET_GO.clear()
     heard_closed(feature, fairway, found)
     heard_captain(fairway, feature)
+    withdraw_uncharted(feature, fairway, entries(feature, fairway))
     found = entries(feature, fairway)
     parked, held = state(found, fairway)
     if parked:

@@ -1,4 +1,9 @@
-#!/usr/bin/env python3
+# Written by scripts/shared-modules.py from src/slipwai/careen.py. Do not edit: edit the keel's module,
+# run `make shared`, and commit both. A generated project has no slipwai to import, and both runtimes need
+# this one — so there is one source and this copy, and `make check-shared` refuses a copy that has drifted.
+# Written by scripts/shared-modules.py from src/slipwai/careen.py. Do not edit: edit the keel's module,
+# run `make shared`, and commit both. A generated project has no slipwai to import, and both runtimes need
+# this one — so there is one source and this copy, and `make check-shared` refuses a copy that has drifted.
 """The careen's list, and the one writer that keeps it.
 
 A fairway's careen — `fairways/<fairway>/careen.md` — is the list every slice of that fairway stows into, and
@@ -20,7 +25,9 @@ open, the captain starts `<fairway>-careen` as that fairway's next and last slic
 state — a pre-launch product hoists no flag, so "before the flag is hoisted" alone was a moment that never
 came, and the stream reported *every slice is claimed or merged* and went idle on a list nobody worked.
 
-Standalone and dependency-free, like everything under `scripts/`.
+Standalone and dependency-free, like everything under `scripts/`. The keel's copy is the source: the board
+reads the same rows to say which feature still owes them (`feature_fold`), so it is carried into a project as
+`scripts/agents/careen.py` by `scripts/shared-modules.py`, and one reading of a row serves both.
 """
 from __future__ import annotations
 
@@ -92,6 +99,12 @@ def is_open(row: str) -> bool:
 
 def open_rows(text: str) -> list[str]:
     return [row for row in rows(text) if is_open(row)]
+
+
+def by_slice(row: str) -> str:
+    """The slice a row says stowed it: its `By slice` cell, as written."""
+    held = cells(row)
+    return held[COLUMNS.index("By slice")].strip("` ") if len(held) >= len(COLUMNS) else ""
 
 
 def page(fairway: str) -> str:

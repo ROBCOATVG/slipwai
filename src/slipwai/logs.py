@@ -721,7 +721,8 @@ def paused(parks: list[Entry], now: str = "") -> list[Entry]:
 def unmerged(deck: list[Entry]) -> list[str]:
     """Every slice this fairway claimed and has not merged, in the order it claimed them.
 
-    A slice is let go only by merging, or by a `withdrawn` line once no chart names it: a stop, a park since cleared, a machine that went down mid-stage —
+    A slice is let go only by merging, or by a `withdrawn` line once no chart names it: a stop, a park
+    since cleared, a machine that went down mid-stage —
     none of them hands a slice back, so all of them leave it here to be carried on. With one slice at a time
     this was the last claimed; with several in flight it is all of them, and a reader that took the last
     would resume one and step past the rest as claimed.

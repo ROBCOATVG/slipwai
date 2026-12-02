@@ -57,7 +57,9 @@ CLEARANCE = {"done": "done", "running": "working", "awaiting-demo": "working"}
 #: board's tokens, because the picture keeps draw.io's colours in both themes.
 STROKES = {"done": ("#0f6b6b", "3", ""), "working": ("#8a6d24", "3", ""),
            "waiting": ("#b4432f", "3", "dashed=1;dashPattern=6 4;"),
-           "queued": ("#8a6d24", "2", "dashed=1;dashPattern=2 3;"), "todo": ("", "", "")}
+           "queued": ("#8a6d24", "2", "dashed=1;dashPattern=2 3;"), "todo": ("", "", ""),
+           # Another feature's slice, on a window about one feature: there, and quiet.
+           "dim": ("#d6d6d6", "1", "opacity=35;")}
 MODEL = "docs/event-model/model.yaml"
 #: What a slice id looks like, the shape `check-dispatch` reads: `S10`, `L04`, `SB7V`.
 SLICE_ID = r"[A-Z]{1,5}\d{1,3}[A-Z]{0,2}"

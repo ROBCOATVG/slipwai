@@ -345,19 +345,20 @@ def bar_html() -> str:
     return f'<div class="bar">{picks}</div>'
 
 
-def tab(root: Path, band: Callable[[str, str], str]) -> tuple[str, int]:
+def tab(root: Path, band: Callable[[str, str], str],
+        keep: Callable[[Decision], bool] | None = None) -> tuple[str, int]:
     """The Decisions tab, and how many decisions in it nobody has read. `band` wraps the cards as the page's
-    poll keeps them current."""
-    found = decisions(root)
+    poll keeps them current; `keep` narrows them to the feature in view (`feature_scope`)."""
+    found = [one for one in decisions(root) if keep is None or keep(one)]
     if not found:
         return "", 0
     return (f'<div class="card decs" id="decisions"><div class="head"><h2>Decisions</h2></div>{bar_html()}'
             f'{band("decisions", listing(found))}<p class="empty shown"></p></div>', unread(found))
 
 
-def polled(root: Path) -> tuple[str, int]:
-    """What the poll carries: the cards, and the count on the tab."""
-    found = decisions(root)
+def polled(root: Path, keep: Callable[[Decision], bool] | None = None) -> tuple[str, int]:
+    """What the poll carries: the cards, and the count on the tab, of the feature in view where `keep` says."""
+    found = [one for one in decisions(root) if keep is None or keep(one)]
     return (listing(found) if found else ""), unread(found)
 
 

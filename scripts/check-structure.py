@@ -268,8 +268,9 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # And the board kept current: one read of a project shared by every poll, the one poll that
               # carries every band, the one list of what waits on a person, and the Fleet tab's machinery.
               "board_read", "voyage_live", "on_you", "fleet_tab",
-              # And each feature of the project, folded from that read: built, what it owes, finished.
-              "feature_fold",
+              # And each feature of the project, folded from that read: built, what it owes, finished; which
+              # feature a window shows, in its address; and the Screens card, drawn for whichever is in view.
+              "feature_fold", "feature_scope", "screens_card",
               # And trunk on it: what the trunk mender did about a red trunk, folded, and drawn as a band,
               # a card on the Fleet tab and an item under Waiting on you; and whether the folder the board
               # reads is level with the forge's trunk (`checkout_level`, in answers: migrate reads it too).

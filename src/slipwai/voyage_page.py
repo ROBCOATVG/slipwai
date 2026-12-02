@@ -19,6 +19,9 @@ from .captains_strip import STYLE as CAPTAINS_STYLE
 from .console_page import console_card
 from .decision_cards import SCRIPT as DECISIONS_SCRIPT
 from .decision_cards import STYLE as DECISIONS_STYLE
+from .feature_scope import SCRIPT as SCOPE_SCRIPT
+from .feature_scope import STYLE as SCOPE_STYLE
+from .feature_scope import Scoped
 from .feedback_card import SCRIPT as FEEDBACK_SCRIPT
 from .feedback_card import STYLE as FEEDBACK_STYLE
 from .film import SCRIPT as FILM_SCRIPT
@@ -35,6 +38,7 @@ from .launch_lock import held_for, line
 from .live_page import STYLE as LIVE_STYLE
 from .page_shell import document, esc
 from .passage import Stage, current, meanwhile
+from .screens_card import TITLES, screens_card  # noqa: F401 — the card's names, kept importable here
 from .slice_card import STYLE as SLICE_STYLE
 from .slice_card import (  # noqa: F401 — the card's names, kept importable here
     answer_html,
@@ -79,7 +83,6 @@ from .your_turn import box, classes, turn
 # and the Feedback card in one of them (`feedback_card.py`) and the decision log's tab, drawn by
 # `decision_cards.py` and the Next features tab, placed here and drawn by `intake_card.py`
 
-TITLES = {"todo": "To do", "queued": "Queued", "working": "Working", "waiting": "Waiting on you", "done": "Done"}
 #: The model's controls, in the order they sit on the bar: what each does, its face, and its tooltip.
 MODEL_CONTROLS = (("left", "←", "Nudge left"), ("right", "→", "Nudge right"), ("up", "↑", "Nudge up"),
                   ("down", "↓", "Nudge down"), ("out", "−", "Zoom out"), ("in", "+", "Zoom in"),
@@ -288,7 +291,7 @@ function paintPassage(found){
     const model = document.querySelector('[data-model-said]');
     if (model) model.querySelector('.stale').hidden = model.dataset.modelSaid === found.model;
     if (window.waiting) waiting.set(found.waiting);
-    count('[data-waiting-count]', found.waiting.count, 'waiting');
+    count('[data-waiting-count]', found.waiting_count ?? found.waiting.count, 'waiting');
     count('[data-decisions-unread]', found.decisions, 'to review');
     for (const [name, band] of Object.entries(found.bands)) {
       const node = document.querySelector('[data-band="' + name + '"]');
@@ -581,64 +584,6 @@ def model_said(rows: list[dict[str, str]]) -> str:
     return signature(json.dumps(states_of(rows), sort_keys=True))
 
 
-def shot_html(shot: dict[str, str]) -> str:
-    """One photograph, linked at its own size. The address is the file, so opening it is the picture."""
-    label = shot["title"] or shot["name"]
-    return (f'<a class="shot" href="{esc(shot["href"])}" target="_blank" rel="noopener">'
-            f'<img src="{esc(shot["href"])}" alt="{esc(label)}" loading="lazy">'
-            f"<b>{esc(label)}</b></a>")
-
-
-def intended_html(mocks: list[dict[str, str]]) -> str:
-    """The mock-ups of one feature, the storyboard where there is one — it is how the rest are reached."""
-    boards = [row for row in mocks if row["name"] == "storyboard.html"]
-    tiles = "".join(
-        f'<a class="mock" href="{esc(row["href"])}" target="_blank" rel="noopener">'
-        f'<iframe src="{esc(row["href"])}" loading="lazy" tabindex="-1" title="{esc(row["title"])}"></iframe>'
-        f"<b>{esc(row['title'])}</b></a>"
-        for row in (boards or mocks))
-    return f"<div><h3>Intended</h3><div class=\"mocks\">{tiles}</div></div>"
-
-
-def built_group(shots: list[dict[str, str]]) -> str:
-    """One slice's photographs, under its name and the standing the columns already use."""
-    one = shots[0]
-    name = f'{one["slice"]} · {one["title"]}' if one["title"] else one["slice"]
-    images = "".join(shot_html(shot) for shot in shots)
-    return (f'<div class="slice {esc(one["state"])}"><b>{esc(name)}</b>'
-            f'<span class="fw">{esc(TITLES[one["state"]])}</span><div class="shots">{images}</div></div>')
-
-
-def screens_card(shots: list[dict[str, str]], mocks: list[dict[str, str]], app: str) -> str:
-    """What has been rendered, beside the mock-up it was drawn from.
-
-    Nothing where the design review has not photographed a screen yet: an empty band would be a promise
-    that pictures are coming. The running app is a link, where the project records one, and not a frame —
-    the picture is the record, and the link is how a person opens the thing itself.
-    """
-    if not shots:
-        return ""
-    features: list[str] = []
-    for shot in shots:
-        if shot["feature"] not in features:
-            features.append(shot["feature"])
-    blocks = ""
-    for feature in features:
-        mine = [shot for shot in shots if shot["feature"] == feature]
-        groups: list[list[dict[str, str]]] = []
-        for shot in mine:
-            if groups and groups[-1][0]["slice"] == shot["slice"]:
-                groups[-1].append(shot)
-            else:
-                groups.append([shot])
-        built = f"<div><h3>Built</h3>{''.join(built_group(group) for group in groups)}</div>"
-        intended = [row for row in mocks if row["feature"] == feature]
-        blocks += f'<div class="compare">{intended_html(intended)}{built}</div>' if intended else built
-    link = (f'<a class="quiet" href="{esc(app)}" target="_blank" rel="noopener">Open the running app</a>'
-            if app else "")
-    return f'<div class="card" id="built"><h2>Built screens · {len(shots)}</h2>{link}{blocks}</div>'
-
-
 def feedback_points_card(points: list[dict]) -> str:
     """The next three feedback points: the observables a person is asked to look at first, by what delaying
     their judgement would cost, each with the decisions it would let them test. From the project's own
@@ -713,10 +658,11 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
          decisions: tuple[str, int] = ("", 0), points: list[dict] | None = None, adopting: str = "",
          dates: str = "", draftable: bool = False, machinery: str = "", streams: str = "",
          waiting: dict | None = None, captains: str = "", stage: dict | None = None, trunk: str = "",
-         locked: str = "", unlocking: str = "") -> str:
+         locked: str = "", unlocking: str = "", scoped: Scoped | None = None) -> str:
     """The window. `strip` is Needs a look, `machinery` the Fleet tab and `streams` what the streams asked,
     each a band the poll keeps current; `waiting` is the one list, whose slices the column draws; `stage` is
-    the stage with a tab of its own running now, which that tab says (`storyboard_card.live`)."""
+    the stage with a tab of its own running now, which that tab says (`storyboard_card.live`). `scoped` is
+    the feature in view and the rail, on a project with more than one (`feature_scope`)."""
     now = current(found)
     # An adopted repository walks its own steps until its first specification, and the strip a generated
     # project has would name a stage it is not on: the adoption's card stands where the strip does.
@@ -740,7 +686,8 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     # The count on the tab is the one list's: the strip's, and the column's slices among it.
     listed = waiting or {}
     held = set(listed.get("slices") or []) if waiting is not None else None
-    count = int(listed.get("count") or 0)
+    count = int(listed.get("count") or 0) if scoped is None or scoped.scope == "all" else \
+        sum(1 for one in held or () if any(row["slice"] == one for row in rows))
     # What waits on a person first: it sat under ninety-six done slices, eighteen thousand pixels down.
     work = (band("streams", streams) + band("look", strip) + band("points", feedback_points_card(points or []))
             + band("work", work_card(rows, fault, held), ' data-view="cards"'))
@@ -757,15 +704,19 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("decisions", f'Decisions<span class="count" data-decisions-unread{"" if decisions[1] else " hidden"}>'
                           f"{decisions[1]} to review</span>", decisions[0]),
             ("next", "Next features", next_features(root, ideas or []))]
+    inner = (f"{where}{band('trunk', trunk)}{landed}{'' if adopting else band('expect', expect_card(found))}"
+             f"{band('captains', captains)}{band('head', scoped.head) if scoped else ''}"
+             f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{console_card()}")
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
-            f"{DECISIONS_STYLE if decisions[0] else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
-            f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}{INBOX_STYLE}</style>"
-            f"{where}{band('trunk', trunk)}{landed}{'' if adopting else band('expect', expect_card(found))}"
-            f"{band('captains', captains)}"
-            f"{tabs_html(tabs)}{console_card()}")
-    script = SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
+            f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
+            f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
+            f"{INBOX_STYLE}{SCOPE_STYLE if scoped else ''}</style>"
+            + (f'<div class="by-feature">{band("rail", scoped.rail)}<div class="feature-main">{inner}</div></div>'
+               if scoped else inner))
+    script = (SCOPE_SCRIPT if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT + FILM_SCRIPT \
+        + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
         + (TRY_SCRIPT if trying else "") \
-        + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] else "") + INTAKE_SCRIPT \
+        + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] or scoped else "") + INTAKE_SCRIPT \
         + ("" if viewer_fault or not xml else "\n")
     # Named for the project rather than "Voyage": this is a window of its own now, and what a person
     # picks it out by — in the dock, in a window switcher, across two runs open at once — is its title.

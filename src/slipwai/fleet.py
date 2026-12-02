@@ -45,7 +45,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import spend
+from . import capability_rows, spend
 from .block_actions import acted
 from .deck import recent, said
 from .demos import on_board, release_blockers, report
@@ -659,24 +659,14 @@ def asked_of(root: Path, feature: str) -> tuple[str, dict, str]:
                              f"`python3 {script} --json --feature {feature}` and repair the reported fault")
 
 
-def gates_owed(root: Path) -> list[str]:
-    """The capabilities that are whole and whose gates have not cleared, through the project's own script.
+def gates_owed(reported: dict) -> list[str]:
+    """The capabilities that are whole and whose gates have not cleared, out of the project's own report.
 
     The headline said *Built* once every claimed slice had merged, and recap's eight capabilities had never been
-    gated: nothing on the board said a whole capability is not a finished one. Empty where the project's script
-    is too old to answer, which `slipwai migrate` updates, or cannot be run.
+    gated: nothing on the board said a whole capability is not a finished one. Read off the one
+    `capabilities.py --json` report the read asks for (`capability_rows`); empty where the script is too old.
     """
-    script = root / "scripts/agents/capabilities.py"
-    if not script.is_file() or "--json" not in script.read_text(encoding="utf-8"):
-        return []
-    try:
-        done = subprocess.run([project_python(root), "-B", str(script), "--gates", "--json"],
-                              capture_output=True, text=True, timeout=15, env=login_environment(root=root))
-        result = json.loads(done.stdout)
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return []
-    owed = result.get("owed") if isinstance(result, dict) else None
-    return [str(name) for name in owed] if isinstance(owed, list) else []
+    return capability_rows.gates_owed(reported)
 
 
 def ceiling_of(held: dict) -> int | None:
@@ -704,7 +694,8 @@ def board(root: Path, config: dict | None = None, now: datetime | None = None) -
         if fault:
             clearance_faults.add(feature)
             faults["clearance"] = str(faults.get("clearance", "")) + f"{feature}: {fault}\n"
-    demos, accepted, due_in = on_board(root, [(one.name, one.entries) for one in found])
+    reported = report(root)  # the project's one capabilities report, which the feature fold reads too
+    demos, accepted, due_in = on_board(root, [(one.name, one.entries) for one in found], reported)
     # Each park and question with the slice it is about and any answer a person has placed: `talk_placed`.
     listed = inbox(found, bound, now, ceiling_of(held), root, trunk_commit(root, held.get("trunk")))
     # Who acts on each need — the mender, a slice's merge, whoever decides, a person — and why (`need_who`).
@@ -722,8 +713,9 @@ def board(root: Path, config: dict | None = None, now: datetime | None = None) -
         # under `hand`, the default, nothing is ever owed a person.
         "demos": demos,
         "accepted": accepted,
-        "gates_owed": gates_owed(root),
-        "release_blockers": release_blockers(report(root)),  # built on a stand-in: not done, whatever merged
+        "gates_owed": gates_owed(reported),
+        "release_blockers": release_blockers(reported),  # built on a stand-in: not done, whatever merged
+        "capabilities": reported,
         "demo_due": sorted(due_in),
         "demo_due_in": due_in,  # each against the fairway whose log said it
         # Each stream's own lines, said rather than printed. The board answers "is anything stuck"; the

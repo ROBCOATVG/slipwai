@@ -27,6 +27,8 @@ from .feature_scope import ALL, Scoped, banner_html, chosen, head_html, multi, o
 from .feature_swimlanes import SCRIPT as LANES_SCRIPT
 from .feature_swimlanes import STYLE as LANES_STYLE
 from .feature_swimlanes import hardening, project_wide, swimlanes
+from .intake_card import next_features
+from .project.intake import ideas
 from .voyage import CAREENS, screens
 from .voyage_page import band
 
@@ -61,7 +63,7 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
             shown = [("overview", "Overview", band("overview", overview))]
             for key, face, body in found:
                 shown.append((key, face, left_out(features, "Screens") + body if key == "screens" and body else body))
-            return shown
+            return ingest(board.root, features, shown)
         return Scoped(ALL, rail, "", everything, "".join(band(name, html) for name, html in lanes.items()),
                       {"overview": overview, **lanes}, style, script, carried_dialog(handed))
     spec = spec_card(one.name, board.named_seat()) if (board.root / "specs" / one.name / "spec.md").is_file() else ""
@@ -73,7 +75,7 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
                           body))
             if key == "model":
                 shown.append(("spec", "Spec", spec))
-        return shown
+        return ingest(board.root, features, shown)
     done = {row["slice"] for row in rows if row.get("state") == "done"}
     fairway_of = {piece: row.fairway for piece, row in charted(board.root).items()}
     due = receipts_due(one, decisions(board.root), inbox)
@@ -108,3 +110,10 @@ def scoped_count(listed: dict[str, Any], rows: list[dict[str, str]], scoped: Sco
         return int(listed.get("count") or 0)
     mine = {row["slice"] for row in rows}
     return sum(1 for one in listed.get("slices") or [] if one in mine)
+
+
+def ingest(root: Any, features: list, found: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
+    """The Next features tab as *Ingest a feature*: a new feature, or more work for one of these."""
+    kinds = [(one.name, one.state) for one in features if not one.idea]
+    return [(key, "Ingest a feature", next_features(root, ideas(root), kinds)) if key == "next" else (key, face, body)
+            for key, face, body in found]

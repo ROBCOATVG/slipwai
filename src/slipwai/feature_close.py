@@ -88,6 +88,20 @@ SCRIPT = """
       const button = event.target.closest('[data-' + attribute.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ']');
       if (button) { button.disabled = true; post(where, {feature: button.dataset[attribute]}); }
     }
+    // Start a feature from the ticked items: the ingest form, its brief written from them and their keys kept
+    // for the capture; whether it is a new feature or more work for one stays the person's choice there.
+    if (event.target.closest('[data-carried-start]')) {
+      const picked = [...document.querySelectorAll('[data-carried-pick]:checked')];
+      const box = document.getElementById('handover-said'), keys = document.querySelector('[data-carries]');
+      if (!picked.length || !box) { alert('Tick what the feature should close first.'); return; }
+      box.value = 'Close what earlier features carried over:\\n' + picked.map(one =>
+        '- ' + one.dataset.what + ' (from ' + one.dataset.from + ')').join('\\n');
+      if (keys) keys.value = JSON.stringify(picked.map(one => one.value));
+      event.target.closest('dialog').close();
+      location.hash = '#tab-next';
+      box.focus();
+      return;
+    }
     const off = event.target.closest('[data-carried-off]');
     if (off) {
       const reason = document.querySelector('[data-carried-reason="' + CSS.escape(off.dataset.carriedOff) + '"]');
@@ -175,3 +189,12 @@ def route_post(board: Any, where: str, held: dict) -> bool:
 def carried(root: Any, fleet: dict) -> list:
     """The Carried over list as it stands, against the sources the board read this time."""
     return items(root, capability_rows(fleet.get("capabilities") or {}), {row["key"] for row in careen_rows(root)})
+
+
+def clear_finished(root: Any) -> str:
+    """*Before it starts: Clear finished features*, on the ingest form: Clear each feature finished with nothing
+    owed and not yet cleared. A feature that owes something is closed with its own dialog, never here."""
+    read = fold(root)
+    due = [one for one in read.features if one.finished and not one.owed and not one.closed and one.slices]
+    found, inbox = decisions(root), list(read.fleet.get("inbox") or [])
+    return "; ".join(clear(root, one, found, inbox) for one in due) or "no finished feature waited to be cleared"

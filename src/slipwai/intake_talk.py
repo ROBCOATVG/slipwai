@@ -292,9 +292,10 @@ class Handover:
             self.on = self.source = self.overlap = ""
         return "cleared"
 
-    def capture(self) -> str:
+    def capture(self, extends: str = "", carries: tuple[str, ...] | list[str] = ()) -> str:
         """The idea written under `docs/intake/`, by the one function that writes one, and the conversation
-        let go of. Never `confirmed`: that is the person's next press."""
+        let go of. Never `confirmed`: that is the person's next press. `extends` names the feature it is more
+        work for, and `carries` the Carried over items it was started from."""
         with self.lock:
             if self.busy:
                 raise Busy("the last answer is still being written")
@@ -317,7 +318,8 @@ class Handover:
                 encoding="utf-8")
             sources.append(page)
         touched = suggested([one["text"] for one in kept if one["role"] == "agent"]) if discussed else []
-        folder, _ = capture(self.root, mine[0].get("request") or mine[0]["text"], sources, discussed, touched)
+        folder, _ = capture(self.root, mine[0].get("request") or mine[0]["text"], sources, discussed, touched,
+                            extends, carries)
         marked = "" if discussed else (", marked not discussed: no agent read it with you, and the assessment "
                                        "is told to ask first")
         linked = became_idea(self.root, str(mine[0].get("feedback") or ""), folder)
@@ -325,6 +327,9 @@ class Handover:
         if touched:
             linked += f" Kept as a suggestion for the storyboard: it seems to touch {'; '.join(touched)}."
         self.reset()
+        if extends:
+            return (f"captured {PLACE}/{folder.name} as more work for {extends}{marked}.{linked} Model and Continue "
+                    f"the build add its slices to {extends}.{warned}")
         return (f"captured {PLACE}/{folder.name}{marked}.{linked} Continue the next feature confirms it is a new "
                 f"feature, and then assesses it.{warned}")
 

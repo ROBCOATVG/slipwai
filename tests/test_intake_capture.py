@@ -95,6 +95,16 @@ class NoAgentTest(HandoverTest):
         self.assertIn("<b>billing-for-clubs</b> — confirm.", tab)
         self.assertIn("not discussed", tab)
 
+    def test_captured_as_more_work_for_a_feature_with_the_carried_items_it_started_from(self) -> None:
+        self.post("/handover/say", {"message": "Close the gaps"})
+        self.settle()
+        code, captured = self.post("/handover/capture", {"extends": "001-demo", "carries": ["careen:intake:a"]})
+        self.assertEqual(code, 200, captured)
+        self.assertIn("as more work for 001-demo", captured)
+        self.assertEqual(self.written(), ["close-the-gaps/brief.md", "close-the-gaps/carries.json",
+                                          "close-the-gaps/extends", "close-the-gaps/not-discussed"])
+        self.assertEqual(intake.ideas(self.root)[0].state, "extends")
+
     def test_nothing_said_is_nothing_to_capture(self) -> None:
         code, refused = self.post("/handover/capture", {})
         self.assertEqual(code, 400)

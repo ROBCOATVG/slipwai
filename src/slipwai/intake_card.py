@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import Busy
+from .feature_close import clear_finished
 from .init_run import assess
 from .intake_document import LIMIT
 from .intake_talk import for_root
@@ -59,6 +60,9 @@ STYLE = """
 #handover label.file:focus-within .pick{outline:2px solid var(--teal);outline-offset:1px}
 #handover .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #handover .said,#handover .warn,#handover .alone{color:var(--brass);font-size:.88rem;margin:0}
+#handover fieldset.kind{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;
+  font-size:.86rem}
+#handover fieldset.kind legend{font-weight:500;color:var(--ink-2);padding:0;margin-right:6px;float:left}
 """
 
 SCRIPT = """
@@ -127,7 +131,12 @@ document.addEventListener('click', event => {
     again.addEventListener('click', async () => { await post('/handover/reset', {}); emptied(); poll(); });
     take.addEventListener('click', async () => {
       take.disabled = true;
-      const answer = await post('/handover/capture', {});
+      const kind = home.querySelector('input[name=handover-kind]:checked');
+      const which = home.querySelector('[data-extends]'), carried = home.querySelector('[data-carries]');
+      const clear = home.querySelector('[data-clear-finished]');
+      const answer = await post('/handover/capture', {
+        extends: kind && kind.value === 'extend' && which ? which.value : '',
+        carries: carried && carried.value ? JSON.parse(carried.value) : [], clear: Boolean(clear && clear.checked)});
       take.disabled = false;
       refuse(await answer.text());
       if (!answer.ok) return;
@@ -141,7 +150,26 @@ document.addEventListener('click', event => {
 """.replace("%LIMIT%", str(LIMIT)).replace("%KB%", str(LIMIT // 1024))
 
 
-def handover_html() -> str:
+def kind_html(features: list[tuple[str, str]]) -> str:
+    """A new feature, the default, or more work for one already specified, picked from the features in progress
+    first and the finished ones saying that it reopens them; and Clear finished features before it starts.
+    `features` is each feature's name with `finished` where it is, from the board's fold."""
+    if not features:
+        return ""
+    going = [name for name, state in features if state != "finished"]
+    done = [name for name, state in features if state == "finished"]
+    options = "".join(f'<option value="{esc(name)}">{esc(name)}</option>' for name in going) + "".join(
+        f'<option value="{esc(name)}">{esc(name)} — reopens it</option>' for name in done)
+    clear = ('<label class="file"><input type="checkbox" data-clear-finished> Before it starts: Clear finished '
+             "features</label>" if done else "")
+    return ('<fieldset class="kind"><legend>This is</legend><label><input type="radio" name="handover-kind" '
+            'value="" checked> A new feature</label><label><input type="radio" name="handover-kind" '
+            'value="extend"> More work for an existing feature</label>'
+            f'<select data-extends aria-label="Which feature">{options}</select></fieldset>{clear}'
+            '<input type="hidden" data-carries value="">')
+
+
+def handover_html(features: list[tuple[str, str]] | None = None) -> str:
     """The hand-over: the conversation's log, written empty and filled by the script, and the box under it."""
     return ('<div id="handover"><div class="head"><h3>Hand over a further feature</h3><span class="on"></span>'
             '<button type="button" data-clear hidden>Start again</button></div>'
@@ -158,6 +186,7 @@ def handover_html() -> str:
             'pasted here too."></textarea>'
             '<label class="file"><input type="file" accept=".md,.txt,text/*"><span class="pick">Attach a document'
             f'</span><span class="name"></span><span>Markdown or plain text, up to {LIMIT // 1024} KB</span></label>'
+            + kind_html(features or []) +
             '<div class="row"><button class="go" type="submit">Say</button>'
             '<button class="stop" type="button" hidden>Stop</button>'
             '<button class="go" type="button" data-capture hidden>Capture this idea</button></div>'
@@ -165,25 +194,31 @@ def handover_html() -> str:
             '<p class="said" role="status" hidden></p></form></div>')
 
 
-def next_features(root: Path, found: list) -> str:
+def next_features(root: Path, found: list, features: list[tuple[str, str]] | None = None) -> str:
     """The card: each idea not yet specified or killed, the button that moves the earliest, and — once the
-    project has its first specification — the hand-over, whether or not anything waits."""
+    project has its first specification — the hand-over, whether or not anything waits. `features` is each
+    feature and whether it is finished, which the hand-over offers more work for; the specifications where
+    the board's fold has not said."""
     pending = [one for one in found if one.state not in ("specified", "kill")]
     specified = bool(specifications(root))
+    if features is None:
+        features = [(page.parent.name, "") for page in specifications(root)]
     if not pending and not specified:
         return ""
     rows = "".join(f"<p><b>{esc(one.slug)}</b> — {esc(one.state)}. {esc(one.detail)}"
                    + (f'<br><span class="hint">Seems to touch (a suggestion): {esc("; ".join(one.surfaces))}</span>'
                       if one.surfaces else "") + "</p>" for one in pending)
-    move = '<div class="ask"><button class="go" id="intake-go">Continue the next feature</button></div>'
+    new = [one for one in pending if one.state not in ("extends", "extended")]
+    move = '<div class="ask"><button class="go" id="intake-go">Continue the next feature</button></div>' if new else ""
     none = '<p class="empty">No idea is waiting. A further feature starts here, or with /sail in the agent.</p>'
     return (f'<div class="card" id="intake"><h2>Next features</h2>{rows + move if pending else none}'
-            f'{handover_html() if specified else ""}</div>')
+            f'{handover_html(features) if specified else ""}</div>')
 
 
 def carry_on(bridge: Any) -> str:
-    """*Continue the next feature*: the earliest waiting idea confirmed, or assessed once it is."""
-    pending = [one for one in ideas(bridge.root) if one.state not in ("specified", "kill")]
+    """*Continue the next feature*: the earliest waiting idea confirmed, or assessed once it is. More work for a
+    feature already specified is never confirmed as a new one: Model and Continue the build take it."""
+    pending = [one for one in ideas(bridge.root) if one.state not in ("specified", "kill", "extends", "extended")]
     if not pending:
         raise ValueError(NOTHING)
     idea = pending[0]
@@ -239,7 +274,10 @@ def route_post(bridge: Any, where: str, held: dict) -> bool:
         elif where == "/handover/reset":
             said = for_root(bridge.root).reset()
         elif where == "/handover/capture":
-            said = for_root(bridge.root).capture()
+            carries = held.get("carries")
+            cleared = clear_finished(bridge.root) + ". " if held.get("clear") else ""
+            said = cleared + for_root(bridge.root).capture(
+                str(held.get("extends") or ""), [str(one) for one in carries] if isinstance(carries, list) else [])
         else:
             return False
         bridge.send(200, said, TEXT)

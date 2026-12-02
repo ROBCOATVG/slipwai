@@ -1,4 +1,5 @@
-"""The All features Work tab: a swimlane per feature, each holding that feature's five columns.
+"""The All features Work tab: a swimlane per feature, each holding that feature's five columns, and then the
+work no feature holds — a Hardening swimlane per careen fairway, and a Project-wide one.
 
 Each swimlane is a band of its own (`work-<feature>`), so one whose slices did not move is not swapped and a
 person typing an answer into a card of one does not hold the others still. A swimlane is sent closed; the
@@ -24,6 +25,7 @@ STYLE = """
 .swimlane .columns{margin-top:10px}
 .swimlane.finished{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;opacity:.85}
 .swimlane .waits{font-size:.72rem;padding:0 6px;border-radius:999px;background:var(--brass-soft);color:var(--brass)}
+.swimlane .careen-rows{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:.82rem;color:var(--ink-2)}
 """
 
 #: Opens the swimlanes a person has not chosen for, by whether the feature is in progress, and keeps a choice.
@@ -91,3 +93,51 @@ def swimlanes(features: list[Feature], rows: list[dict[str, str]], held: set[str
     return {band_name(one.name): swimlane_html(one, [row for row in rows if row.get("feature") == one.name], held,
                                                waits.get(one.name, 0))
             for one in features if not one.idea}
+
+
+#: What a careen slice's standing reads as on its swimlane.
+CAREEN_SAID = {"working": "its careen slice is at work", "waiting": "its careen slice is waiting",
+               "merged": "its careen slice has merged, and nothing works rows stowed since",
+               "": "its careen slice has not started"}
+
+
+def hardening(careen: list[dict[str, str]], states: dict[str, str]) -> dict[str, str]:
+    """A Hardening swimlane per careen fairway, drawn only while it has a row open or its slice is in flight.
+
+    The careen is per fairway, not per feature, and its slice is never on the chart: without this the work
+    that closes what every slice stowed had no place on the board at all."""
+    fairways = sorted({row["fairway"] for row in careen} | {name for name, said in states.items() if said != "merged"})
+    found: dict[str, str] = {}
+    for fairway in fairways:
+        rows = [row for row in careen if row["fairway"] == fairway]
+        said = states.get(fairway, "")
+        if not rows and said in ("", "merged"):
+            continue
+        items = "".join(f'<li><span class="tag">{esc(row["slice"] or "—")}</span> {esc(row["what"])}</li>'
+                        for row in rows[:40])
+        more = f'<p class="empty">and {len(rows) - 40} more in fairways/{esc(fairway)}/careen.md</p>' \
+            if len(rows) > 40 else ""
+        found[f"work-hardening-{fairway}"] = (
+            f'<details class="swimlane hardening" data-card="hardening-{esc(fairway)}" '
+            f'data-swimlane="hardening-{esc(fairway)}" data-going="{"1" if said == "working" else "0"}"><summary>'
+            f'<b>Hardening · {esc(fairway)}</b><span class="pill">{len(rows)} open</span>'
+            f'<small class="empty">{esc(CAREEN_SAID.get(said, said))}</small></summary>'
+            f'<ul class="careen-rows">{items}</ul>{more}</details>')
+    return found
+
+
+def project_wide(inbox: list[dict]) -> str:
+    """The Project-wide swimlane: what waits on a person and names no slice and no feature — a stream parked
+    as a whole, a question of no slice, a note about nothing in particular. Drawn only while one is open."""
+    rows = [row for row in inbox if row.get("kind") in ("parked", "question", "told")
+            and not row.get("slice") and not row.get("feature") and row.get("paused") != "yes"]
+    if not rows:
+        return ""
+    words = {"parked": "parked", "question": "asks", "told": "note"}
+    items = "".join(f'<li><span class="tag">{esc(str(row.get("fairway") or ""))}</span> '
+                    f'{esc(words.get(str(row.get("kind")), ""))}: {esc(str(row.get("what") or "")[:200])} '
+                    f'<a href="#from-streams">Answer</a></li>' for row in rows)
+    return (f'<details class="swimlane project-wide" data-card="project-wide" data-swimlane="project-wide" '
+            f'data-going="1"><summary><b>Project-wide</b><span class="pill">{len(rows)} open</span>'
+            f'<small class="empty">about a whole stream, or no slice or feature</small></summary>'
+            f'<ul class="careen-rows">{items}</ul></details>')

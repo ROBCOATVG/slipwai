@@ -14,7 +14,7 @@ which is offline from the second time on and says so plainly on a machine that h
 
 The screens are the design review's photographs, labelled by the same fold as the columns.
 """
-# budget: 640 — the action line a waiting slice's card carries, a paused slice as queued with the time it
+# budget: 646 — the action line a waiting slice's card carries, a paused slice as queued with the time it
 # lifts, and the park its card answers, beside the fold,
 # the model, the mock-ups and the screenshots one voyage is read from, and the
 # design files under `docs/design/` a storyboard links, served at the path they have in the project
@@ -24,7 +24,7 @@ The screens are the design review's photographs, labelled by the same fold as th
 # and a slice's files read under the feature that holds them, which a further feature's are not the chart's
 # and a slice's name from the model the drawio captions it with, for any slice-shaped id
 # and every chart folded with each slice drawn under the feature its own row names, claimed or not, and which
-# slices left a `demo` or `stowed` line, which says whether a capability predates gating
+# slices left a `demo` or `stowed` line, which says whether a capability predates gating, and each careen slice
 from __future__ import annotations
 
 import json
@@ -38,6 +38,7 @@ from urllib.parse import quote, unquote
 
 from .assets import SLIPWAI
 from .block_actions import action
+from .careen import careen_slice
 from .drawn import app_look
 from .example_map_source import card_line
 from .fleet import Fairway, ceiling_of, clearance_query, fairways, harbour_log, park_row
@@ -185,6 +186,9 @@ POINTS: dict[str, list[dict]] = {}
 #: The slices any stream wrote a `demo` or `stowed` line for, by project: a capability none of whose slices has
 #: one, and that has no gates record, was built before gating existed (`feature_fold`). Filled by `folded`.
 EVIDENCE: dict[str, set[str]] = {}
+#: Each stream's careen slice where it has been claimed, by project: `merged`, `waiting` or `working`. Never on the
+#: chart, so never a row; the All features Work tab draws it in a Hardening swimlane. Filled by `folded`.
+CAREENS: dict[str, dict[str, str]] = {}
 
 
 def feedback_points(root: Path) -> list[dict]:
@@ -208,6 +212,8 @@ def folded(root: Path, feature: str = "", now: datetime | None = None) -> tuple[
     found, _ = fairways(root, harbour)
     EVIDENCE[str(root)] = {str(e.fields.get("slice")) for one in found for e in one.entries
                            if e.kind in ("demo", "stowed") and e.fields.get("slice")}
+    CAREENS[str(root)] = {one.name: "merged" if careen_slice(one.name) in one.merged else "waiting" if one.parked
+                          else "working" for one in found if careen_slice(one.name) in one.claimed + one.merged}
     named: dict[str, dict[str, str]] = {}
     ceiling = ceiling_of(config(root))
     rows: list[dict[str, str]] = []

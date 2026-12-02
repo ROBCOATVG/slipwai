@@ -40,6 +40,8 @@ STYLE = """
   vertical-align:middle}
 .progress i{display:block;height:100%;background:var(--teal)}
 .spec-frame{width:100%;height:70vh;border:1px solid var(--rule);border-radius:8px;background:#fff}
+.parked-banner{border:1px solid var(--critical);border-radius:8px;padding:6px 12px;margin:0 0 10px;font-size:.86rem;
+  color:var(--ink-2)}
 """
 
 #: Keeps the scope on the one poll, and remembers the last one this browser looked at. The page's own
@@ -143,3 +145,14 @@ def spec_card(feature: str, seat: str = "") -> str:
             f'<a class="quiet" href="{esc(where)}" target="_blank" rel="noopener">Open in its own window</a></div>'
             f'<iframe class="spec-frame" src="{esc(where)}" title="The specification of {esc(feature)}">'
             "</iframe></div>")
+
+
+def banner_html(feature: Feature, inbox: list[dict], fairway_of: dict[str, str], done: set[str]) -> str:
+    """One slim line on a feature's window for each stream that works it and is parked as a whole, linked to
+    the park. A stream works a feature where the chart gives it a slice of the feature that is not done."""
+    working = {fairway_of[piece] for piece in feature.slices if piece not in done and fairway_of.get(piece)}
+    parks = [row for row in inbox if row.get("kind") == "parked" and not row.get("slice")
+             and row.get("fairway") in working and row.get("paused") != "yes"]
+    return "".join(f'<p class="parked-banner" role="status">The {esc(str(row["fairway"]))} stream, which works this '
+                   f'feature, is parked: {esc(str(row.get("what") or "")[:160])} — <a href="#from-streams">see the '
+                   "park</a></p>" for row in parks)

@@ -36,7 +36,7 @@ Carried into every project by `scripts/shared-modules.py`, which is why this imp
 standard library and is handed the run folder rather than finding it: the board reads with it, the captain
 writes with it, and a reader and a writer that each kept a copy of the format would stop agreeing.
 """
-# budget: 642 — the conversation's whole format in one place, both runtimes' copy: the one reader for the run
+# budget: 648 — the conversation's whole format in one place, both runtimes' copy: the one reader for the run
 # folder, the inbox and its signing, the thread read to its end and who holds a slice since when,
 # the key and what makes one trustworthy (and what a remade one leaves standing), the thread read by offset,
 # the fold into receipts for every kind, which a reader and the writer must not disagree on, and the instant
@@ -184,7 +184,7 @@ def key(home: Path, make: bool = False) -> bytes:
 def signature(secret: bytes, message: dict[str, Any], home: Path) -> str:
     # `quote` — a person's words a captain routes, carried beside its own — is signed where it is there and
     # left out of the body where it is not, so every message signed before it existed still verifies.
-    quoted = {name: message.get(name) for name in ("quote", "quote_from") if name in message}
+    quoted = {name: message.get(name) for name in ("quote", "quote_from", "feature") if name in message}
     body = json.dumps({**{name: message.get(name) for name in SIGNED}, **quoted,
                        "for": [Path(home).parent.name, Path(home).name]}, sort_keys=True, ensure_ascii=False)
     return hmac.new(secret, body.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -210,10 +210,11 @@ def fresh_id(home: Path, t: str) -> str:
 
 
 def send(home: Path, kind: str, text: str = "", mode: str = "wait", by: str = PERSON, of: str = "",
-         via: str = "", quote: str = "", quote_from: str = "") -> dict[str, Any]:
+         via: str = "", quote: str = "", quote_from: str = "", feature: str = "") -> dict[str, Any]:
     """Drop one thing into a conversation's inbox, signed and whole: written aside and renamed into place.
     `quote` is another's words carried unaltered beside the sender's own, `quote_from` whose they are: what a
-    captain routes stays the captain's message, `from` the captain, with the words quoted in it.
+    captain routes stays the captain's message, `from` the captain, with the words quoted in it. `feature` is
+    the one the person was looking at, which the captain records on the line it writes for the message.
     `ValueError` with what to do where it cannot be."""
     if kind not in KINDS:
         raise ValueError(f"{kind!r} is not something a conversation takes: {', '.join(KINDS)}")
@@ -235,6 +236,8 @@ def send(home: Path, kind: str, text: str = "", mode: str = "wait", by: str = PE
     if quote:
         message["quote"] = quote
         message["quote_from"] = quote_from
+    if feature:
+        message["feature"] = feature
     message["sig"] = signature(key(home, make=True), message, home)
     whole = json.dumps(message, ensure_ascii=False) + "\n"
     if len(whole.encode("utf-8")) > LARGEST:

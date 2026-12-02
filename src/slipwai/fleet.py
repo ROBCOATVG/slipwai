@@ -475,7 +475,8 @@ def inbox(found: list[Fairway], bound: float = STALL_MINUTES, now: datetime | No
     for one in found:
         for e in one.unanswered:
             row: dict[str, Any] = {"fairway": one.name, "kind": "told", "what": str(e.fields.get("message", "")),
-                                   "t": e.t, "slice": str(e.fields.get("slice") or "")}
+                                   "t": e.t, "slice": str(e.fields.get("slice") or ""),
+                                   "feature": str(e.fields.get("feature") or "")}
             if e.fields.get("needs"):
                 # A hand-back with needs is a park's shape without the park: the board draws its checklist,
                 # groups it with the parks under *Waiting on you*, and offers Done only once trunk has it —

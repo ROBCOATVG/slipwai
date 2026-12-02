@@ -2925,7 +2925,10 @@ def heard_stream(feature: str, fairway: str, told: set[str]) -> None:
                 talk.settle(home, of)
         elif kind in ("say", "resume") and ident not in told:
             text = str(message.get("text") or "") or ("try the paused slices now" if kind == "resume" else "")
-            write(feature, fairway, logs.entry("told", fairway=fairway, message=text, by=by, inbox=ident))
+            # The feature the person was looking at when they said it, where the board said, so the line is
+            # filed in that feature's swimlane rather than the project's.
+            about = {"feature": str(message["feature"])} if message.get("feature") else {}
+            write(feature, fairway, logs.entry("told", fairway=fairway, message=text, by=by, inbox=ident, **about))
             print(f"captain: {fairway} was told something by {by}", flush=True)
         if kind in ("pause", "stop"):
             talk.note(home, "failed", id=ident, why="a stream is paused or stopped one slice at a time, in its own")

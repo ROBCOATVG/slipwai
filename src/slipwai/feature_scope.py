@@ -59,10 +59,20 @@ SCRIPT = """
   } else { try { localStorage.setItem('voyage-feature', FEATURE); } catch (fault) {} }
   const plain = window.fetch.bind(window);
   window.fetch = (where, how) => {
-    if (FEATURE && typeof where === 'string' && where.split('?')[0] === '/live.json') {
+    const path = typeof where === 'string' ? where.split('?')[0] : '';
+    if (FEATURE && path === '/live.json') {
       const url = new URL(where, location.href);
       if (!url.searchParams.has('feature')) url.searchParams.set('feature', FEATURE);
       where = url.pathname + url.search;
+    }
+    // What is said to a stream from a feature's window says which feature it is about.
+    if (FEATURE && FEATURE !== 'all' && (path === '/tell' || path === '/talk/say') && how
+        && typeof how.body === 'string') {
+      try {
+        const body = JSON.parse(how.body);
+        if (!body.feature) body.feature = FEATURE;
+        how = Object.assign({}, how, {body: JSON.stringify(body)});
+      } catch (fault) {}
     }
     return plain(where, how);
   };

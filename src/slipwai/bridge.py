@@ -149,7 +149,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 952 — a feature closed, cleared and reopened; the mend-again route; the held launch names the pages a
+# budget: 953 — a feature closed, cleared and reopened; the mend-again route; the held launch names the pages a
 # later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
 # by a conversation keeps Model again away, and a verdict is refused while a turn is about to change the

@@ -466,7 +466,7 @@ def need_of(what: str, check: str, by: str, plain: str = "") -> dict:
 
 
 def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, slice_id: str = "",
-         dark: bool = False) -> int:
+         dark: bool = False, feature: str = "") -> int:
     """Write one `told` line into each named stream's deck log, which its captain reads at its next boundary.
 
     With `needs`, the line is a hand-back that names a shared surface — a dependency the slice may not add,
@@ -485,6 +485,11 @@ def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, 
     pushed onto a queue only its own iteration drained, so a message queued while nothing was running waited
     on a run that might never come. This one is read by whatever is lit next, on whichever machine.
     """
+    # What the line is about, recorded on it, so the board files it in that feature's swimlane rather than the
+    # project's: a session a captain dispatched is about its slice whether or not it says so (`SLIPWAI_SLICE`),
+    # and a person says the slice or the feature (`--slice`, `--feature`).
+    if not slice_id and os.environ.get("SLIPWAI_FAIRWAY"):
+        slice_id = os.environ.get("SLIPWAI_SLICE", "").strip()
     if dark and not (slice_id and needs):
         raise SystemExit("--dark names the slice whose story the needs keep dark: it takes --slice and --need")
     # A need that names its hand-back patch lands with the slice's merge (`need_owner.whose`), not as a question.
@@ -509,6 +514,8 @@ def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, 
             extra["needs"] = needs
         if slice_id:
             extra["slice"] = slice_id
+        if feature:
+            extra["feature"] = feature
         if dark:
             # The hand-back is why this slice's story cannot seed yet, named as the story it keeps dark: the
             # harbourmaster lets the slice merge on that, and on no other hand-back it happens to have.
@@ -630,6 +637,7 @@ def main(argv: list[str]) -> int:
                              "English with no paths, ids or line numbers — the line the board leads with; one "
                              "per --need, in order, and required")
     parser.add_argument("--slice", default="", help="for `tell`: the slice the message is about")
+    parser.add_argument("--feature", default="", help="for `tell`: the feature (its specs/ directory) it is about")
     parser.add_argument("--dark", action="store_true",
                         help="for `tell --slice --need`: these needs are why the slice's story cannot seed yet")
     # Intermixed, so a message may follow the options: `sail.md` spells `tell <fairway> --need … <message>`,
@@ -661,7 +669,7 @@ def main(argv: list[str]) -> int:
         plains = list(parsed.plain) + [""] * (len(parsed.need) - len(parsed.plain))
         needs = [need_of(what, check, "fleet" if check else "person", plain)
                  for what, check, plain in zip(parsed.need, checks, plains, strict=True)]
-        return tell(telling(named, parsed.everyone), words, needs, parsed.slice, parsed.dark)
+        return tell(telling(named, parsed.everyone), words, needs, parsed.slice, parsed.dark, parsed.feature)
     held = config()
     limit = parsed.boilers if parsed.boilers is not None else held.get("boilers")
     if isinstance(limit, int) and limit <= 0:

@@ -153,17 +153,45 @@ def unread(written: list[dict]) -> list[dict]:
     return found
 
 
-def unreviewed(written: list[dict]) -> list[dict]:
+def unreviewed(written: list[dict], finished: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """Every `decision` a person has not read. The same receipt rule, for the same reason.
 
     A decision a person took is not one: `decided_by: human` is the captain recording a person's own answer
     to a park — `decide for me` among them, which is a person handing the choice over knowingly. Counting
     those held hr-test-2 over its ceiling on five answers its owner had typed, and nothing on the board could
     write the receipt that would have let it go on. The board's *Mark read* writes the receipt for the rest.
+
+    Nor is a decision of a finished feature's slice: `finished` is every slice of a feature a person closed
+    (`finished_slices`), so a feature somebody closed never parks a stream still at work. A decision naming no
+    slice is always counted.
     """
     receipts = {str(line.get("told")) for line in written if line.get("kind") == "read" and not line.get("inbox")}
     return [line for line in written if line.get("kind") == "decision" and line.get("decided_by") != "human"
-            and str(line.get("t")) not in receipts]
+            and str(line.get("t")) not in receipts
+            and not (line.get("slice") and str(line.get("slice")) in finished)]
+
+
+def finished_slices() -> set[str]:
+    """Every slice of a feature a person closed on the board and that is still closed, by the rule the board
+    counts with (`features_closed.py`, carried beside this). Nothing where there is no close record, or where
+    the record or the chart cannot be read: counting every decision is the safe answer, never fewer."""
+    try:
+        import features_closed  # noqa: PLC0415 — carried beside this; absent in a project not yet migrated
+        records = features_closed.load(LOGS)
+        if not records:
+            return set()
+        import clearance  # noqa: PLC0415 — it reads the charts
+        mine: dict[str, set[str]] = {}
+        for chart in sorted((ROOT / "specs").glob("*/chart.yaml")):
+            charted, _ = clearance.chart(chart.parent.name)
+            # A row's own `feature`, else the chart's, else the directory it is under: the board's reading.
+            home = str(charted.get("feature") or "") or chart.parent.name
+            for slice_id, entry in (charted.get("slices") or {}).items():
+                named = str(entry.get("feature") or "") if isinstance(entry, dict) else ""
+                mine.setdefault(named or home, set()).add(str(slice_id))
+        return features_closed.finished_slices(records, mine)
+    except Exception:  # noqa: BLE001 — a ceiling that cannot read the record counts everything, and parks sooner
+        return set()
 
 
 def overrun(written: list[dict], bound: float, now: datetime | None = None) -> list[dict]:
@@ -196,7 +224,7 @@ def owed(fairway: str, now: datetime | None = None) -> dict:
     ceiling, bound = settings()
     quiet = cruising()
     written = lines(fairway)
-    waiting, backlog = unread(written), unreviewed(written)
+    waiting, backlog = unread(written), unreviewed(written, finished_slices())
     late = overrun(written, bound, now)
     parks = [{**line, "waited": max(0.0, minutes_since(str(line.get("t", "")), now)),
               "waiting_on": "you"} for line in open_parks(written, fairway)]

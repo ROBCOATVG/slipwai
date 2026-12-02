@@ -10,11 +10,14 @@ reading is kept until the file changes (`file_memo`), since every poll asks it.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import file_memo
+from .features_closed import finished_slices, load
+from .logs import logs_dir
 
 _TOP = re.compile(r"^feature:\s*['\"]?(?P<name>[^'\"#\s]+)['\"]?\s*$")
 _ID = re.compile(r"^  (?P<id>[A-Za-z0-9_.-]+):\s*$")
@@ -73,3 +76,23 @@ def charted(root: Path) -> dict[str, Row]:
 def feature_of(root: Path) -> dict[str, str]:
     """Each charted slice's feature."""
     return {slice_id: row.feature for slice_id, row in charted(root).items()}
+
+
+def closed_slices(root: Path) -> frozenset[str]:
+    """Every slice of a feature a person closed and that is still closed, which the decision ceiling leaves out —
+    where the project's own `inbox.py` leaves them out too. A project not yet migrated parks on the old count,
+    and a board that said *not blocking* over a captain that parks would be wrong in the worse direction."""
+    try:
+        layout = json.loads((root / "project.json").read_text(encoding="utf-8")).get("layout") or {}
+        delivery = str(layout.get("delivery") or ".") if isinstance(layout, dict) else "."
+        if "finished_slices" not in (root / delivery / "scripts/agents/inbox.py").read_text(encoding="utf-8"):
+            return frozenset()
+    except (OSError, ValueError, UnicodeDecodeError, AttributeError):
+        return frozenset()
+    records = load(logs_dir(root))
+    if not records:
+        return frozenset()
+    mine: dict[str, set[str]] = {}
+    for slice_id, row in charted(root).items():
+        mine.setdefault(row.feature, set()).add(slice_id)
+    return frozenset(finished_slices(records, mine))

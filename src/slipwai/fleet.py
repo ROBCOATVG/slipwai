@@ -47,6 +47,7 @@ from typing import Any
 
 from . import capability_rows, spend
 from .block_actions import acted
+from .chart_rows import closed_slices
 from .deck import recent, said
 from .demos import on_board, release_blockers, report
 from .fleet_record import (  # noqa: F401 - RUNNING and GROUPED are read by name through this module
@@ -99,6 +100,8 @@ class Fairway:
     feature: str
     entries: list[Entry] = field(default_factory=list)
     receipts: list[Entry] = field(default_factory=list)
+    #: The slices of features a person closed, whose decisions the ceiling leaves out (`chart_rows.closed_slices`).
+    finished: frozenset[str] = frozenset()
 
     @property
     def claimed(self) -> list[str]:
@@ -213,7 +216,7 @@ class Fairway:
         rule `inbox.py` holds the ceiling to, so what the board offers to mark read is what the ceiling counts."""
         receipts = {str(e.fields["told"]) for e in self.entries if e.kind == "read" and not e.fields.get("inbox")}
         return [e for e in self.entries if e.kind == "decision" and e.fields.get("decided_by") != "human"
-                and e.t not in receipts]
+                and e.t not in receipts and str(e.fields.get("slice") or "-") not in self.finished]
 
     @property
     def unanswered(self) -> list[Entry]:
@@ -355,11 +358,12 @@ def fairways(root: Path, receipts: list[Entry] | None = None) -> tuple[list[Fair
     receipts = harbour_log(root) if receipts is None else receipts
     found: list[Fairway] = []
     faults: dict[str, str] = {}
+    closed = closed_slices(root)
     for name, paths in streams(root).items():
         entries, fault = read_log(paths)
         if fault:
             faults[name] = fault
-        found.append(Fairway(name, paths[0].parent.name, entries, receipts))
+        found.append(Fairway(name, paths[0].parent.name, entries, receipts, closed))
     return found, faults
 
 

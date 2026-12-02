@@ -90,6 +90,7 @@ Every line has `v`, `t` and `kind`. Each kind also has the fields named here.
 | `accepted` | `fairway`, `capability` | A capability was accepted: by the hand's verdict, the default, or by a person where `demos` is `person`. Against a capability, not a slice |
 | `demo-due` | `fairway`, `capability` | A capability's last slice has merged, so a person's demo is owed. Written only where `demos` is `person` |
 | `merged` | `fairway`, `slice`, `commit` | The slice is on trunk |
+| `withdrawn` | `fairway`, `slice`, `why` | A claim let go because no chart names its slice any more (the feature was charted again); it answers that slice's park |
 | `decision` | `fairway`, `id`, `what` | A decision, with the fairway-carrying id that makes renumbering impossible |
 | `question` | `fairway`, `slice`, `id`, `what` | A product question this slice cannot be guessed past, waiting on a person. Open until a `decision` line carries the same `id`, or the harbourmaster writes a `question-met` for it because nobody owes it an answer any more; while it is open [clearance](clearance.md) reports the slice as *awaiting decision* and names the siblings the wait reaches |
 | `told` | `fairway`, `message` | A person said something to this captain. It may carry `slice` or `feature`, saying what it is about: a slice's session records its own slice, and a person's message records the feature their window was showing. The board files a line that names neither in the Project-wide swimlane |

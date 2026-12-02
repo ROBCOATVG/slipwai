@@ -2680,6 +2680,33 @@ def heard(feature: str, fairway: str) -> str:
     return max(travel.last_heard(ROOT, travel.deck_ref(fairway)), found[-1].t if found else "")
 
 
+def withdraw_uncharted(feature: str, fairway: str, found: list[logs.Entry]) -> list[str]:
+    """Let go of every claim of this stream whose slice no chart names any more, with a `withdrawn` line each.
+
+    A claim is otherwise let go only by merging, so a feature charted again under new ids left its old
+    claims to be resumed for ever: on manda, 004 was rewound and charted as S135-S152, and the captains
+    carried S118, S120, S121 and S127 on into worktrees that held no definition of them, each parking for a
+    person the moment it started. A slice no chart names has nothing to build. Its park goes with the claim
+    (`logs.open_parks`); a later claim of the same id takes it up again. Nothing is withdrawn where no chart
+    can be read, and a careen, which no chart lists, is never withdrawn.
+    """
+    named: set[str] = set()
+    for path in sorted(clearance.SPECS.glob("*/chart.yaml")) if clearance.SPECS.is_dir() else []:
+        try:
+            loaded = clearance.load_yaml(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 — a chart that will not read names nothing, so withdraw nothing
+            return []
+        slices = loaded.get("slices") if isinstance(loaded, dict) else None
+        named |= {str(one) for one in slices} if isinstance(slices, dict) else set()
+    if not named:
+        return []
+    gone = [one for one in logs.unmerged(found) if one not in named and not careen.fairway_of(one)]
+    for one in gone:
+        write(feature, fairway, logs.entry("withdrawn", fairway=fairway, slice=one,
+                                           why=f"no chart names {one} any more; it has nothing to build"))
+    return gone
+
+
 def resuming(found: list[logs.Entry]) -> list[str]:
     """The slices this stream was in the middle of: claimed, and not merged — every one of them.
 
@@ -3146,6 +3173,7 @@ def turn(fairway: str) -> str:
     LET_GO.clear()
     heard_closed(feature, fairway, found)
     heard_captain(fairway, feature)
+    withdraw_uncharted(feature, fairway, entries(feature, fairway))
     found = entries(feature, fairway)
     parked, held = state(found, fairway)
     if parked:

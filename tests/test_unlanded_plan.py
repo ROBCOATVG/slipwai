@@ -93,5 +93,40 @@ class CaptainTest(Harbour):
         self.assertEqual(captain.unpublished("f", ["S1"]), [])
 
 
+class WithdrawnTest(unittest.TestCase):
+    """A claim on a slice that no chart names any more is let go, and so is its park."""
+
+    def test_a_withdrawn_claim_is_not_resumed_and_its_park_is_answered(self) -> None:
+        from slipwai import logs
+        deck = [logs.entry("claimed", fairway="LED", slice="S1", t="2026-12-02T16:00:00Z"),
+                logs.entry("claimed", fairway="LED", slice="S2", t="2026-12-02T16:00:01Z"),
+                logs.entry("parked", fairway="LED", slice="S1", why="nothing to build", t="2026-12-02T16:01:00Z"),
+                logs.entry("withdrawn", fairway="LED", slice="S1", why="no chart names S1",
+                           t="2026-12-02T16:02:00Z")]
+        self.assertEqual(logs.unmerged(deck), ["S2"])
+        self.assertEqual(logs.open_parks(deck, [], "LED"), [])
+        deck.append(logs.entry("claimed", fairway="LED", slice="S1", t="2026-12-02T16:03:00Z"))
+        self.assertEqual(logs.unmerged(deck), ["S2", "S1"])
+
+
+class CaptainWithdrawsTest(Harbour):
+    def test_the_captain_withdraws_only_what_no_chart_names(self) -> None:
+        chart = self.root / CHART
+        chart.parent.mkdir(parents=True, exist_ok=True)
+        chart.write_text("feature: f\nslices:\n  S135: {fairway: LED}\n", encoding="utf-8")
+        captain = self.load("captain")
+        written: list = []
+        captain.write = lambda feature, fairway, entry: written.append(entry)
+        logs = captain.logs
+        found = [logs.entry("claimed", fairway="LED", slice=one) for one in ("S120", "S135", "LED-careen")]
+        self.assertEqual(captain.withdraw_uncharted("f", "LED", found), ["S120"])
+        self.assertEqual([(e.kind, e.fields["slice"]) for e in written], [("withdrawn", "S120")])
+
+    def test_with_no_chart_nothing_is_withdrawn(self) -> None:
+        captain = self.load("captain")
+        found = [captain.logs.entry("claimed", fairway="LED", slice="S120")]
+        self.assertEqual(captain.withdraw_uncharted("f", "LED", found), [])
+
+
 if __name__ == "__main__":
     unittest.main()

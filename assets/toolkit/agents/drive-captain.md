@@ -113,6 +113,7 @@ its newest lines. These are its kinds, all written by the program or a slice's s
 | `accepted` | a whole capability is accepted, by the hand's verdict or a person's | `capability`, `by` |
 | `demo-due` | a capability is ready for a person to accept, where a person accepts demos | `capability` |
 | `merged` | the slice is on trunk | `slice`, `commit` |
+| `withdrawn` | no chart names the claimed slice any more, so its claim and park are let go | `slice`, `why` |
 | `decision` | something another stream could contradict, decided | `id`, `what` |
 | `question` | a product question this slice cannot be guessed past; open until a `decision` carries its `id` | `slice`, `id`, `what` |
 | `told` | something somebody needed to know | `message`, `by`; `slice`, `needs` |

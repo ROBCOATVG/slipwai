@@ -116,6 +116,9 @@ DECK_KINDS: dict[str, tuple[str, ...]] = {
     "accepted": ("fairway", "capability"),
     "demo-due": ("fairway", "capability"),
     "merged": ("fairway", "slice", "commit"),
+    # A claim let go because no chart names its slice any more — the feature was charted again under new
+    # ids. Written by the captain; it ends the claim and answers the slice's park, as a merge would.
+    "withdrawn": ("fairway", "slice", "why"),
     "decision": ("fairway", "id", "what"),
     # A product question the slice cannot be guessed past, written by the stage that met it. `id` is what
     # the answering `decision` line names back, which is how a reader tells an open question from an
@@ -666,7 +669,7 @@ def open_parks(deck: list[Entry], harbour: list[Entry], fairway: str) -> list[En
     # A park an earlier slipwai wrote, carried across a migration (`crossed`), that a person dismissed as obsolete.
     dismissed = {str(e.fields.get("told", "")) for e in deck if e.kind == "read" and not e.fields.get("inbox")}
     last_claim = {str(e.fields["slice"]): index for index, e in enumerate(deck)
-                  if e.kind == "claimed" and e.fields.get("slice")}
+                  if e.kind in ("claimed", "withdrawn") and e.fields.get("slice")}
     return [e for index, e in enumerate(deck) if e.kind == "parked" and str(e.fields["fairway"]) == fairway
             and (fairway, e.t) not in receipts and not (e.fields.get("crossed") and e.t in dismissed)
             and last_claim.get(str(e.fields.get("slice") or ""), -1) < index]
@@ -721,7 +724,7 @@ def paused(parks: list[Entry], now: str = "") -> list[Entry]:
 def unmerged(deck: list[Entry]) -> list[str]:
     """Every slice this fairway claimed and has not merged, in the order it claimed them.
 
-    A slice is let go only by merging: a stop, a park since cleared, a machine that went down mid-stage —
+    A slice is let go only by merging, or by a `withdrawn` line once no chart names it: a stop, a park since cleared, a machine that went down mid-stage —
     none of them hands a slice back, so all of them leave it here to be carried on. With one slice at a time
     this was the last claimed; with several in flight it is all of them, and a reader that took the last
     would resume one and step past the rest as claimed.
@@ -732,4 +735,6 @@ def unmerged(deck: list[Entry]) -> list[str]:
         named = str(e.fields.get("slice", ""))
         if e.kind == "claimed" and named not in merged and named not in found:
             found.append(named)
+        elif e.kind == "withdrawn" and named in found:
+            found.remove(named)  # a claim of it after this line takes it up again
     return found

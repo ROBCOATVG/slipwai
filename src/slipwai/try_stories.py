@@ -20,8 +20,9 @@ from collections.abc import Callable
 
 from .page_shell import esc
 
-#: How much of what refused a story is said on its row.
+#: How much of what refused a story is said on its row, and of one line of what holds a capability back.
 SAID = 160
+HOLD = 400
 
 STYLE = """
 #try-stories .views{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
@@ -57,7 +58,8 @@ SCRIPT = """
       const mine = !view || cap.dataset.features.split(' ').includes(view);
       cap.hidden = !mine;
       if (view && mine) cap.open = true;
-      cap.querySelectorAll('ul.stories > li').forEach(one => { one.hidden = !!view && one.dataset.feature !== view; });
+      cap.querySelectorAll('ul.stories > li[data-feature]').forEach(
+        one => { one.hidden = !!view && one.dataset.feature !== view; });
       const mark = cap.querySelector('.diff');
       if (mark) mark.textContent = !view ? '' : (cap.dataset.feature === view ? 'new' : 'changed');
     });
@@ -121,10 +123,31 @@ def counted(number: int, one: str, many: str = "") -> str:
     return f"{number} {one if number == 1 else many or one + 's'}"
 
 
+#: What a capability's record can say holds it back, by how the line starts or ends, and how each is counted.
+HELD = (("built on a stand-in", "stand-in", "stand-ins"),
+        ("the walk cannot reach", "screen not reached", "screens not reached"),
+        ("try-it.json is empty", "slice with no story", "slices with no story"))
+
+
+def held_by(row: dict) -> str:
+    """What is holding a capability back, counted by kind: manda's card said *built on a stand-in* on all
+    fifteen of its held capabilities, and fourteen of their forty lines were stand-ins."""
+    lines = [str(one) for one in row.get("blockers") or []]
+    parts = []
+    for mark, one, many in HELD:
+        number = sum(1 for line in lines if mark in line)
+        if number:
+            parts.append(counted(number, one, many))
+    other = len(lines) - sum(1 for line in lines if any(mark in line for mark, _, _ in HELD))
+    if other:
+        parts.append(counted(other, "other thing holding it", "other things holding it"))
+    return ", ".join(parts) or "held back from done"
+
+
 def standing(row: dict) -> tuple[str, str]:
     """How far a capability has come, as the chip says it and the chip's kind."""
     if row.get("blocked"):
-        return "built on a stand-in", "failed"
+        return held_by(row), "failed"
     if row.get("accepted"):
         return "walked and accepted", "ready"
     if row.get("gated"):
@@ -188,6 +211,10 @@ def capability_html(number: int, row: dict, people: dict[str, dict], link: Calla
                and any(one.get("path") for one in stories) else "")
             + say({"capability": str(row.get("capability", "")), "feature": str(row.get("feature", ""))}))
     listed = "".join(story_html(one, people, link) for one in stories)
+    holding = "".join(f"<li>{esc(str(one)[:HOLD])}</li>" for one in row.get("blockers") or [])
+    if holding:
+        listed += (f'<li><details><summary class="warn">What is holding it back</summary><ul>{holding}</ul>'
+                   f"</details></li>")
     return (f'<details class="cap" id="try-cap-{number}" data-feature="{esc(row.get("feature", ""))}" '
             f'data-features="{esc(" ".join(row.get("features") or []))}"{" open" if failed else ""}>'
             f'<summary>{head}</summary><ul class="stories">{listed}</ul></details>')

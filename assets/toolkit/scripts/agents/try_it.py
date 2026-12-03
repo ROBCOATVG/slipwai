@@ -632,6 +632,9 @@ def stories_of(rows: list[dict], home: dict[str, str], links: list[dict], failed
                       "merged": int(row.get("merged") or 0), "of": len(members),
                       "whole": bool(row.get("whole")), "gated": bool(row.get("gated")),
                       "accepted": bool(row.get("accepted")), "blocked": bool(row.get("blockers")),
+                      # What holds it back from done, as its record says it: a stand-in, a screen the walk
+                      # could not reach, a slice whose story is empty. The card says which, and lists them.
+                      "blockers": [str(one) for one in row.get("blockers") or []],
                       "stories": stories})
     return found
 

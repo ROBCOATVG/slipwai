@@ -7,6 +7,9 @@ accepted, and the stories in it: a short title, who to sign in as, and a link th
 filmed a capability's walk, the chapters of that walk are its stories. A story whose data did not load is a
 row that says what refused it, and its capability is open when the card is.
 
+**A capability that is held back says by what.** Its chip counts what its record names — stand-ins, screens
+the walk could not reach, slices with no story — and each line is listed under it.
+
 **A further feature has a view of its own.** Where a project has more than one feature, the card offers
 each: its new stories, and the stories it added to capabilities an earlier feature built, marked *new* and
 *changed*.

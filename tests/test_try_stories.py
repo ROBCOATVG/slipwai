@@ -135,6 +135,21 @@ class StoriesCardTest(Project):
         self.assertEqual(shown.count("1 did not load"), 2, "once on the card and once on the capability")
         self.assertIn(">set up</span>", shown)
 
+    def test_a_held_capability_says_what_kind_of_thing_holds_it_and_lists_each(self) -> None:
+        rows = [{**ROWS[0], "blockers": ["built on a stand-in: OutboundMail · none · the grant",
+                                         "the walk cannot reach the receipt · no story prints one",
+                                         "the walk cannot reach the refund screen · not built",
+                                         "L2's try-it.json is empty, so no walk reaches its screens"]}]
+        row = self.module.stories_of(rows, HOME, LINKS, [], {})[0]
+        self.assertEqual(len(row["blockers"]), 4)
+        shown = stories_html({**self.state(), "capabilities": [row]}, lambda path, slice_id, who: path,
+                             lambda context: "")
+        self.assertIn("1 stand-in, 2 screens not reached, 1 slice with no story", shown)
+        self.assertIn("<li>the walk cannot reach the receipt · no story prints one</li>", shown)
+        older = stories_html({**self.state(), "capabilities": [{**row, "blockers": []}]},
+                             lambda path, slice_id, who: path, lambda context: "")
+        self.assertIn("held back from done", older, "a state written before the lines were carried")
+
     def test_a_state_without_capabilities_draws_the_links_as_before(self) -> None:
         state = {key: value for key, value in self.state().items() if key != "capabilities"}
         shown = card_html({**state, "behind": 0})

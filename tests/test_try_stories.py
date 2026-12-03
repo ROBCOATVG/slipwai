@@ -106,7 +106,7 @@ class StoriesCardTest(Project):
                                       "features": ["002-returns"], "merged": 1, "of": 1, "whole": True,
                                       "stories": [{"title": "Amara returns it", "slice": "002-returns/N2"}]})
         shown = stories_html(state, lambda path, slice_id, who: path, lambda context: "")
-        self.assertIn('data-try-view="002-returns">Returns · 1 new story, 1 changed</button>', shown)
+        self.assertIn('data-try-view="002-returns">Returns · 1 story, 1 added to earlier capabilities</button>', shown)
         self.assertIn('data-feature="001-shop" data-features="001-shop 002-returns"', shown)
         self.assertIn("built, not walked yet", shown)
         state["capabilities"].append({"capability": "Track an order", "feature": "001-shop", "merged": 1,

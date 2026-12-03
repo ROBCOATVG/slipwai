@@ -48,10 +48,16 @@ SCRIPT = """
 // Try it's stories: one feature's changes are the same list with the other features' rows hidden, and the
 // choice outlives the card's repaint.
 (function(){
-  let view = '';
+  // The window is showing one feature where its address names it, so the card opens on that feature's
+  // stories; a person who chose another view keeps it.
+  let view = null;
   const apply = () => {
     const box = document.getElementById('try-stories');
     if (!box) return;
+    if (view === null) {
+      const named = new URLSearchParams(location.search).get('feature') || '';
+      view = [...box.querySelectorAll('[data-try-view]')].some(one => one.dataset.tryView === named) ? named : '';
+    }
     box.querySelectorAll('[data-try-view]').forEach(one => one.classList.toggle('on', one.dataset.tryView === view));
     box.querySelectorAll('.feat, #try-cap-bare').forEach(one => { one.hidden = !!view; });
     box.querySelectorAll('details.cap[data-features]').forEach(cap => {
@@ -61,7 +67,7 @@ SCRIPT = """
       cap.querySelectorAll('ul.stories > li[data-feature]').forEach(
         one => { one.hidden = !!view && one.dataset.feature !== view; });
       const mark = cap.querySelector('.diff');
-      if (mark) mark.textContent = !view ? '' : (cap.dataset.feature === view ? 'new' : 'changed');
+      if (mark) mark.textContent = view && cap.dataset.feature !== view ? 'added to' : '';
     });
   };
   document.addEventListener('click', event => {
@@ -71,6 +77,7 @@ SCRIPT = """
     apply();
   });
   document.addEventListener('try-painted', apply);
+  apply();
 })();
 """
 
@@ -168,10 +175,11 @@ def views_html(rows: list[dict]) -> str:
         return ""
     buttons = '<button type="button" class="view on" data-try-view="">All capabilities</button>'
     for feature in features:
-        mine = [(row, story) for row in rows for story in row.get("stories") or [] if feature_of(story) == feature]
+        mine = [(row, story) for row in rows for story in told_once(row.get("stories") or [])
+                if feature_of(story) == feature]
         new = sum(1 for row, _ in mine if row.get("feature") == feature)
-        parts = ([counted(new, "new story", "new stories")] if new else []) + (
-            [f"{len(mine) - new} changed"] if len(mine) - new else [])
+        parts = ([counted(new, "story", "stories")] if new else []) + (
+            [f"{len(mine) - new} added to earlier capabilities"] if len(mine) - new else [])
         buttons += (f'<button type="button" class="view" data-try-view="{esc(feature)}">'
                     f'{esc(feature_title(feature))} · {esc(", ".join(parts))}</button>')
     return f'<div class="views">{buttons}</div>'

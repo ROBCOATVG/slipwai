@@ -180,12 +180,12 @@ def unfilmed(feature: str, capabilities: list[str], charted: dict | None = None)
     name as a folder spells it, so either is the film.
     """
     grouped = slices_by_capability(charted or {})
-    walks = logs.run_dir(ROOT) / "walks"
+    filmed = logs.run_dir(ROOT) / "walks"
     found = set()
     for capability in capabilities:
         home = feature_of(charted, feature, capability)
         spelled = re.sub(r"[^a-z0-9]+", "-", capability.lower()).strip("-")
-        if any((walks / home / name / "film.webm").is_file() for name in (capability, spelled)):
+        if any((filmed / home / name / "film.webm").is_file() for name in (capability, spelled)):
             continue
         for member in grouped.get(capability, []):
             story = SPECS / clearance.feature_of_slice(member, charted, feature) / "slices" / member / "try-it.json"

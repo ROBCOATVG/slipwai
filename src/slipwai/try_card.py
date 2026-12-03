@@ -421,10 +421,11 @@ def card_html(state: dict, walks: list[dict] | None = None,
         behind = int(state.get("behind", 0) or 0)
         newer = f"{behind} newer commit{'s' if behind != 1 else ''} on trunk" if behind else "up to date"
         failed = state.get("seed_failed") or []
-        first_reason = f" — {failed[0].get('said', '')}"[:80] if failed else ""
+        first_reason = "" if state.get("capabilities") else f" — {failed[0].get('said', '')}"[:80] if failed else ""
         facts = (("Showing", f"trunk at {commit}"), ("Trunk", newer), ("Address", url.removeprefix("http://")),
                  ("Example data", f"{len(state.get('seeded') or [])} slices loaded"
-                  + (f", {len(failed)} dark{first_reason}" if failed else "")))
+                  + (f", {len(failed)} {'did not load' if state.get('capabilities') else 'dark'}{first_reason}"
+                     if failed else "")))
         body = ('<div class="grid">'
                 + "".join(f'<div class="fact"><b>{esc(a)}</b><span>{esc(b)}</span></div>' for a, b in facts)
                 + "</div>" + by_capability(state, films) + flags_html(state))

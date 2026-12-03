@@ -42,10 +42,12 @@ class StoriesOfTest(Project):
 
     def test_a_long_label_is_a_short_title_with_the_whole_of_it_kept(self) -> None:
         story = self.rows()[0]["stories"][1]
-        self.assertEqual(story["title"], "Amara's basket")
+        self.assertEqual(story["title"], "Amara's basket: three lines")
         self.assertEqual(story["detail"], LONG)
         self.assertTrue(story["given"])
         self.assertNotIn("detail", self.rows()[0]["stories"][0])
+        self.assertEqual(self.module.short("Northwind Robotics, given, not made: the deal team's decisions, B chosen"),
+                         "Northwind Robotics: the deal team's decisions", "a name alone takes the clause after it")
 
     def test_a_refused_story_is_a_row_that_says_what_refused_it(self) -> None:
         story = self.rows()[1]["stories"][0]
@@ -88,7 +90,7 @@ class StoriesCardTest(Project):
         self.assertIn("walked and accepted", shown)
         self.assertIn("1 of 2 slices merged", shown)
         self.assertIn('href="http://localhost:6173/baskets/b1?slice=L2&amp;as=amara&amp;trunk=abc1234"', shown)
-        self.assertIn("2 capabilities with something built · 4 stories to try", shown)
+        self.assertIn("2 capabilities · 4 stories to try", shown)
         self.assertNotIn("Example data, by who to sign in as", shown)
 
     def test_a_refused_story_has_no_link_and_its_capability_is_open(self) -> None:
@@ -106,6 +108,12 @@ class StoriesCardTest(Project):
         self.assertIn('data-try-view="002-returns">Returns · 1 new story, 1 changed</button>', shown)
         self.assertIn('data-feature="001-shop" data-features="001-shop 002-returns"', shown)
         self.assertIn("built, not walked yet", shown)
+        state["capabilities"].append({"capability": "Track an order", "feature": "001-shop", "merged": 1,
+                                      "of": 1, "whole": True, "stories": []})
+        shown = stories_html(state, lambda path, slice_id, who: path, lambda context: "")
+        self.assertIn("<b>Built, with no story to try</b>", shown)
+        self.assertIn("1 capability</span>", shown)
+        self.assertNotIn("<b>Track an order</b>", shown)
         self.assertEqual(feature_title("004-real-io-template-model"), "Real io template model")
 
     def test_a_state_without_capabilities_draws_the_links_as_before(self) -> None:

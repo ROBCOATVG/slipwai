@@ -556,11 +556,15 @@ def named(text: str) -> str:
 
 
 def short(label: str) -> str:
-    """A link's label as a title: what comes before its first colon, where that is a clause of its own, and
-    never the whole acceptance script. manda's labels averaged 174 characters and the longest was 832."""
-    head, colon, _ = label.partition(": ")
-    head = head if colon and len(head) >= 12 else label
-    head = re.sub(r",?\s*given, not made\b", "", head).strip(" ,")
+    """A link's label as a title: what comes before its first colon, where that is a clause of its own, with
+    the clause after it where what comes before is only a name, and never the whole acceptance script. manda's labels averaged 174 characters and the longest was 832."""
+    label = re.sub(r",?\s*given, not made\b", "", label)
+    head, colon, rest = label.partition(": ")
+    if not colon or len(head) < 12:
+        head = label
+    elif len(head.split()) < 4:  # a name alone says whose record and not what is on it
+        head = f"{head}: {re.split(r'[,.;(]', rest, maxsplit=1)[0].strip()}"
+    head = head.strip(" ,:")
     return head if len(head) <= TITLE else head[:TITLE - 1].rstrip() + "…"
 
 

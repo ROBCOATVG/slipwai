@@ -52,8 +52,8 @@ SCRIPT = """
     const box = document.getElementById('try-stories');
     if (!box) return;
     box.querySelectorAll('[data-try-view]').forEach(one => one.classList.toggle('on', one.dataset.tryView === view));
-    box.querySelectorAll('.feat').forEach(one => { one.hidden = !!view; });
-    box.querySelectorAll('details.cap').forEach(cap => {
+    box.querySelectorAll('.feat, #try-cap-bare').forEach(one => { one.hidden = !!view; });
+    box.querySelectorAll('details.cap[data-features]').forEach(cap => {
       const mine = !view || cap.dataset.features.split(' ').includes(view);
       cap.hidden = !mine;
       if (view && mine) cap.open = true;
@@ -170,14 +170,24 @@ def stories_html(state: dict, link: Callable[[str, str, str], str], say: Callabl
     stories = [story for row in rows for story in row.get("stories") or []]
     failed = sum(1 for one in stories if one.get("failed"))
     body = views_html(rows)
-    body += (f'<p class="empty">{counted(len(rows), "capability", "capabilities")} with something built · '
+    body += (f'<p class="empty">{counted(sum(1 for row in rows if row.get("stories")), "capability", "capabilities")}'
+             f' · '
              f'{counted(len(stories), "story", "stories")} to try'
              + (f' · <span class="warn">{failed} did not load</span>' if failed else "")
              + ". Sign in once, in the app's tab: every story opens in that same tab.</p>")
     feature = None
     for number, row in enumerate(rows):
+        if not row.get("stories"):
+            continue
         if row.get("feature") != feature:
             feature = row.get("feature")
             body += f'<p class="feat">{esc(feature_title(str(feature or "")))}</p>'
         body += capability_html(number, row, people, link, say, films or {})
+    bare = [row for row in rows if not row.get("stories")]
+    if bare:
+        listed = "".join(f'<li><span class="what">{esc(row.get("capability", ""))}</span>'
+                         f'<span class="empty">{esc(standing(row)[0])}</span></li>' for row in bare)
+        body += (f'<details class="cap" id="try-cap-bare"><summary><b>Built, with no story to try</b>'
+                 f'<span class="empty">{counted(len(bare), "capability", "capabilities")}</span></summary>'
+                 f'<ul class="stories">{listed}</ul></details>')
     return f'<div id="try-stories">{body}</div>'

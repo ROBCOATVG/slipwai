@@ -31,6 +31,11 @@ refuse a capability one of whose stories opens a screen until its film is there,
 person's Accept on the board is not held by it, and a capability accepted already stays accepted. The card
 says *no film* on a walked capability that has none.
 
+**A stop asked of the fleet is no longer undone by the harbourmaster.** The harbourmaster's stop was raised
+as an ordinary fault, and a pass that happened to be relighting the fleet when it arrived caught it, said
+*the fleet could not be relit ()*, and carried on — then lit again the captains that had stopped. It now
+leaves whatever it was doing.
+
 **Catch-up:** `slipwai migrate`, then *Update to newest* on the card (`make try-update`). A Try it started
 before this has no record of its volumes, so where its links already open nothing, *Start over with fresh
 data* (`make try-fresh`) once.

@@ -2430,8 +2430,14 @@ STOP_GRACE = 240.0
 STOP_POLL = 2.0
 
 
-class Stopping(Exception):
-    """This process was asked to stop. Raised by the SIGTERM handler, wherever the pass is."""
+class Stopping(BaseException):
+    """This process was asked to stop. Raised by the SIGTERM handler, wherever the pass is.
+
+    Not an `Exception`, because the pass is full of places that catch one so that a fault in one part never
+    costs the rest: the signal arrived while the fleet was being relit, that block caught it and printed
+    *the fleet could not be relit ()*, and the harbourmaster went on — and a pass later lit again the two
+    captains that had stopped as asked. A stop that lands in such a block has to leave it.
+    """
 
 
 def asked_to_stop(_signal: int, _frame: object) -> None:

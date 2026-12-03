@@ -607,6 +607,7 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
 
 def parked_first(found: list[logs.Entry], fairway: str, why: str) -> str:
     """`why`, led by every slice of this stream parked for a person, where any is: that is what holds it.
+    Said as the slice waiting, never as a park of the stream, which goes on with its other slices.
 
     manda's intake had S141 parked on a fix to the toolkit only a person could land, and its captain exited
     twice saying "S2 waits on shipped before the mark log": the first slice not claimed, from a feature long
@@ -618,7 +619,7 @@ def parked_first(found: list[logs.Entry], fairway: str, why: str) -> str:
     named = {str(park.fields["slice"]): park for park in parks}
     if not named:
         return why
-    said = "; ".join(f"{one} is parked for a person: "
+    said = "; ".join(f"{one} waits for a person: "
                      f"{str(park.fields.get('plain') or park.fields.get('why') or 'see its park')[:200]}"
                      for one, park in named.items())
     return f"{said} (otherwise {why})"

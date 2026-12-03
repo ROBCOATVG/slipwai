@@ -29,6 +29,8 @@ def load() -> Any:
 
 class Answers(BaseHTTPRequestHandler):
     asked = 0
+    received = b""
+    kind = ""
 
     def do_GET(self) -> None:  # noqa: N802 — http.server's own spelling
         if self.path == "/later":
@@ -48,8 +50,56 @@ class Answers(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self) -> None:  # noqa: N802 — http.server's own spelling
+        Answers.received = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        Answers.kind = self.headers.get("Content-Type", "")
+        self.send_response(201)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002 — the base class's name
         """Quiet."""
+
+
+CUBE = "Client,Nov-25,Dec-25\nC-001,240,250\nC-002,90,100\nTotal,330,350\n£'000\n"
+
+
+class BodyTest(unittest.TestCase):
+    """A step's body reaches the service as the story wrote it: a file as its bytes, an object as JSON.
+
+    manda's S141 uploaded a CSV sales cube as `application/octet-stream` and the app was sent one quoted line,
+    so the cube read as no grid at all and the story could never seed green."""
+
+    def setUp(self) -> None:
+        self.module = load()
+        self.server = HTTPServer(("127.0.0.1", 0), Answers)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+    def sent(self, body: object, headers: dict | None = None) -> bytes:
+        self.module.request("POST", f"{self.base}/documents", body, headers=headers)
+        return Answers.received
+
+    def test_a_file_under_a_content_type_that_is_not_json_arrives_byte_for_byte(self) -> None:
+        for kind in ("application/octet-stream", "text/csv", "text/csv; charset=utf-8"):
+            with self.subTest(kind=kind):
+                self.assertEqual(self.sent(CUBE, {"Content-Type": kind}), CUBE.encode("utf-8"))
+                self.assertEqual(Answers.kind, kind)
+
+    def test_the_header_is_found_whatever_its_case(self) -> None:
+        self.assertEqual(self.sent(CUBE, {"content-type": "text/csv"}), CUBE.encode("utf-8"))
+
+    def test_an_object_is_still_sent_as_json(self) -> None:
+        self.assertEqual(self.sent({"stage": "full"}), b'{"stage": "full"}')
+        self.assertEqual(Answers.kind, "application/json")
+
+    def test_a_string_with_no_content_type_or_a_json_one_is_still_a_json_string(self) -> None:
+        self.assertEqual(self.sent("go"), b'"go"')
+        self.assertEqual(self.sent("go", {"Content-Type": "application/merge-patch+json"}), b'"go"')
 
 
 class RequestTest(unittest.TestCase):

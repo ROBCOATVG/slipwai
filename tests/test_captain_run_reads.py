@@ -84,6 +84,8 @@ ALLOWED = {
     "fleet.py:open_fairway_parks": LOGS,
     "fleet.py:watch": "`fleet.py watch`, a person's command that prints the logs; never the captain",
     "fleet.py:tell": WRITES,
+    # `fleet.py go`, a person's go-ahead from a terminal: reads the stream's deck log to plan what to write.
+    "fleet.py:go": LOGS,
     "fleet.py:app_too_old": PROJECT,
     "harness.py:registry": PROJECT,
     "harness.py:installed_keys": PROJECT,

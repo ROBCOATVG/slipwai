@@ -17,6 +17,7 @@ from . import talk
 from .captain_window import page as captain_page
 from .captain_window import window_payload as captain_payload
 from .captains_strip import heard as captain_heard
+from .park_go import give as go_ahead
 from .park_verdict import give
 from .seats import parameter
 from .storyboard_card import verdict_refused
@@ -95,6 +96,9 @@ def route_post(board: Any, where: str, held: dict[str, Any]) -> bool:
                          via=str(was.get("via", "") or ""), quote=str(was.get("quote", "") or ""),
                          quote_from=str(was.get("quote_from", "") or ""))
         said = receipt_line(root, fairway, slice_id, sent)
+    elif where == "/go-ahead":
+        # The big button on a parked card: one go-ahead, planned as `fleet.py go` plans it (`park_go`).
+        said = go_ahead(root, fairway, slice_id, str(held.get("note", "") or ""), held.get("read_decisions") is True)
     elif where == "/park/verdict":
         # Approve or Reject on a card whose park waits on a mock-up verdict: the storyboard's record, then the
         # person's answer to the park through this same inbox (`park_verdict`). Never on pages about to change.

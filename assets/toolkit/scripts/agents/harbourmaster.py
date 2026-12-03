@@ -1749,9 +1749,13 @@ def landings(trunk_state: str) -> list[logs.Entry]:
 def over_ceiling(fairway: str) -> bool | None:
     """Whether more decisions stand unread than `decision_ceiling` allows. None where it cannot be said."""
     try:
-        return bool(inbox.owed(fairway).get("over_ceiling"))
+        owed = inbox.owed(fairway)
     except (SystemExit, OSError, ValueError):
         return None
+    # Under `/cruise` the skipper decides because the person said it should, and the ceiling parks nothing
+    # (`inbox.owed`'s `forced`): it holds no answer either. manda's modelling, cruising, had a person's go-ahead
+    # to S149 held all night on 41 decisions the skipper had taken as asked.
+    return False if owed.get("cruising") else bool(owed.get("over_ceiling"))
 
 
 def told_after_parks() -> list[logs.Entry]:

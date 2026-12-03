@@ -84,7 +84,9 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
                     "careen",
                     # Which features a person closed, and which slices that finishes: read by the board and, for the
                     # decision ceiling, by the captain, so the two counts are one.
-                    "features_closed")),
+                    "features_closed",
+                    # A person's go-ahead to a park, planned once: the board's button and `fleet.py go`.
+                    "go_ahead")),
     # What a caller may ask for, what an option declares about the feature it owns, what an optional
     # dev-tooling hook is, where a project goes to production, what differs per package and where each
     # backend answers its probes. The registry and the loader land here in phase 2.
@@ -294,6 +296,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "talk_marks", "post_guard",
               # A block's action line drawn on its card, and Approve and Reject where it waits on a mock-up.
               "park_verdict", "block_card",
+              # The big Go ahead button's route: the go-ahead `go_ahead` plans, written from the board.
+              "park_go",
               # What a handed-over document stands on, carried in with it.
               "design_docs",
               # The same folder read before it is handed over, and the verb that prints the reading.

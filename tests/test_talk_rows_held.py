@@ -98,34 +98,26 @@ class GroupTest(BoardTest):
         super().setUp()
         self.deck("BIL", logs.entry("claimed", fairway="BIL", slice="BIL-01"))
         for fairway in ("ORD", "BIL"):
-            self.deck(fairway, logs.entry("parked", fairway=fairway, cause="trunk", t=PARKED,
-                                          why=f"{fairway}-01: trunk is red"))
+            self.deck(fairway, logs.entry("parked", fairway=fairway, cause="gate", t=PARKED,
+                                          why=f"{fairway}-01: has had every run it may without a person"))
 
-    def group(self) -> dict:
-        found: list[dict] = board(self.root, config(self.root))["groups"]  # type: ignore[assignment]
-        self.assertEqual(len(found), 1, "two streams parked on the one red trunk are one group")
-        return found[0]
-
-    def parks(self, card: str) -> list[dict]:
-        found = re.search(r"data-tell-each='([^']*)'", card)
+    def aimed(self, card: str) -> list[dict]:
+        found = re.search(r"data-go-ahead='([^']*)'", card)
         assert found is not None, card
         return json.loads(html.unescape(found.group(1)))
 
-    def test_a_group_s_button_aims_each_park_at_its_slice_and_one_half_answered_keeps_it(self) -> None:
-        sent = self.parks(group_card(self.group(), controls=True))
-        self.assertEqual(sorted((one["fairway"], one["slice"], one["aim"], one["key"]) for one in sent),
-                         [("BIL", "", "BIL-01", f"park:{PARKED}"), ("ORD", "", "ORD-01", f"park:{PARKED}")])
-        for number, park in enumerate(sorted(sent, key=lambda one: one["fairway"], reverse=True)):
-            code, said = self.post("/tell", {"fairway": park["fairway"], "slice": park["aim"], "of": park["key"],
-                                             "message": "sorted, carry on"})
+    def test_a_groups_go_ahead_aims_each_park_at_its_slice_and_says_go_to_each(self) -> None:
+        groups: list[dict] = board(self.root, config(self.root))["groups"]  # type: ignore[assignment]
+        aimed = [park for group in groups for park in self.aimed(group_card(group, controls=True))]
+        self.assertEqual(sorted((one["fairway"], one["slice"]) for one in aimed),
+                         [("BIL", "BIL-01"), ("ORD", "ORD-01")])
+        for park in aimed:
+            code, said = self.post("/go-ahead", {"fairway": park["fairway"], "slice": park["slice"]})
             self.assertEqual(code, 200, said)
-            card = group_card(self.group(), controls=True)
-            if number == 0:
-                self.assertIn("data-tell-each", card, "one park of two answered: the group still has its button")
-                self.assertNotIn("You said:", card)
-        self.assertIn("<b>You said:</b> sorted, carry on", card)
-        self.assertNotIn("data-tell-each", card)
-        self.assertNotIn("You said:", group_card(self.group(), controls=False), "a read-only copy offers neither")
+        for fairway in ("ORD", "BIL"):
+            told = [e for e in self.read(fairway) if e.kind == "told"]
+            self.assertEqual([(e.fields["by"], e.fields["slice"]) for e in told], [("person", f"{fairway}-01")])
+        self.assertNotIn("data-go-ahead", group_card(groups[0], controls=False), "a read-only copy offers none")
 
 
 class RowTest(BoardTest):

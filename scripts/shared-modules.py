@@ -63,6 +63,9 @@ SHARED = {
     # Which features a person closed and which slices that finishes: the captain's decision ceiling and the
     # board's count of it read one rule, or the board says "not blocking" over a captain that parks.
     "src/slipwai/features_closed.py": "assets/toolkit/scripts/agents/features_closed.py",
+    # A person's go-ahead to a park: the board's Go ahead button and `fleet.py go` plan the same lines, or the
+    # button and the command answer one park two ways.
+    "src/slipwai/go_ahead.py": "assets/toolkit/scripts/agents/go_ahead.py",
 }
 BANNER = """# Written by scripts/shared-modules.py from {source}. Do not edit: edit the keel's module,
 # run `make shared`, and commit both. A generated project has no slipwai to import, and both runtimes need

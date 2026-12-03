@@ -193,7 +193,7 @@ PARK_PLAIN = {
 #: The park a slice gets when it has been run as often as it may be between a person's words: `gate` by
 #: cause, but not the same thing as running out of attempts at a gate, so it says what lets it run again.
 SPENT_PLAIN = ("This slice has been run as many times as it may be without a person saying anything to it. "
-               "Send it a word, and it runs again.")
+               "Press Go ahead, or send it a word, and it runs again.")
 #: A park that holds a whole stream because its work did not travel with it from another machine.
 STRANDED_PLAIN = ("This stream was taken over from another machine, and the work in progress there did not "
                   "come with it. A person needs to bring that work across, or say to start the slice again.")
@@ -603,6 +603,26 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
     state, why = clearance.position(charted, folded_logs, left[0], done)
     return [], (f"{left[0]} may run, and not beside {', '.join(beside)}, which the slice graph's "
                 f"parallel_ok_with leaves out" if state in abreast.READY else f"{left[0]} waits on {why}")
+
+
+def parked_first(found: list[logs.Entry], fairway: str, why: str) -> str:
+    """`why`, led by every slice of this stream parked for a person, where any is: that is what holds it.
+    Said as the slice waiting, never as a park of the stream, which goes on with its other slices.
+
+    manda's intake had S141 parked on a fix to the toolkit only a person could land, and its captain exited
+    twice saying "S2 waits on shipped before the mark log": the first slice not claimed, from a feature long
+    finished, and not what anybody had to act on. A slice's own open park is named first, in its plain words."""
+    try:
+        parks = [park for park in logs.open_parks(found, harbour_entries(), fairway) if park.fields.get("slice")]
+    except (logs.Unreadable, OSError, ValueError):
+        return why
+    named = {str(park.fields["slice"]): park for park in parks}
+    if not named:
+        return why
+    said = "; ".join(f"{one} waits for a person: "
+                     f"{str(park.fields.get('plain') or park.fields.get('why') or 'see its park')[:200]}"
+                     for one, park in named.items())
+    return f"{said} (otherwise {why})"
 
 
 def unpublished(feature: str, offered: list[str]) -> list[str]:
@@ -3235,6 +3255,7 @@ def turn(fairway: str) -> str:
                         f"for the harness, and {why}")
             holding = held_said(fairway, [*offered, *resuming(found)])
             why = why or ("every slice that may start is held" if offered else "nothing is cleared to start")
+            why = parked_first(found, fairway, why)
             return f"captain: nothing to start in {fairway} — {why}" + (f"; {holding}" if holding else "")
         said = sail_out(feature, fairway, choose(feature, fairway, first, 1, [],
                                                  lambda: (next_slices(fairway, [])[0], 1)), fresh=True)

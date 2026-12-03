@@ -883,10 +883,26 @@ def request_within(wait: float, method: str, address: str, body: object = None, 
         time.sleep(1)
 
 
+def encoded(body: object, headers: dict) -> bytes | None:
+    """The bytes a step sends: a string body under a content type that is not JSON goes as written, and
+    everything else as JSON.
+
+    manda's S141 uploads a broker's CSV sales cube with `Content-Type: application/octet-stream`, as the browser
+    does. Every body went through `json.dumps`, so the app was sent one quoted line with each newline spelt
+    `\\n`, read no grid in it, and recorded the cube unusable: the story could never seed green, and a slice may
+    not edit this file. A string under JSON, or under no content type at all, is still a JSON string, as before."""
+    if body is None:
+        return None
+    kind = next((str(value) for key, value in headers.items() if key.lower() == "content-type"), "")
+    if isinstance(body, str) and kind and "json" not in kind.lower():
+        return body.encode("utf-8")
+    return json.dumps(body).encode()
+
+
 def request(method: str, address: str, body: object = None, token: str = "", headers: dict | None = None):
-    data = json.dumps(body).encode() if body is not None else None
     sent = {"Content-Type": "application/json", **({"Authorization": f"Bearer {token}"} if token else {}),
             **(headers or {})}
+    data = encoded(body, headers or {})
     asked = urllib.request.Request(address, data=data, method=method, headers=sent)
     with urllib.request.urlopen(asked, timeout=20) as reply:
         raw = reply.read()

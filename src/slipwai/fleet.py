@@ -85,6 +85,7 @@ from .logs import (
     unmerged,
 )
 from .need_check import trunk_commit
+from .need_owner import cruising
 from .need_who import who_acts
 from .shell_environment import login_environment, project_python
 from .talk_placed import placed
@@ -471,6 +472,7 @@ def inbox(found: list[Fairway], bound: float = STALL_MINUTES, now: datetime | No
     Unread decisions are listed for reading, and say whether they hold anything up: `blocking` is `yes` only
     past the decision ceiling, where the captain parks. Below it they are a thing to read, not a wait, and
     the Slices step reads them that way."""
+    calm = root is not None and cruising(root)  # under `/cruise` the ceiling parks nothing and holds no answer
     waiting: list[dict[str, Any]] = []
     for one in found:
         for e in one.unanswered:
@@ -500,7 +502,7 @@ def inbox(found: list[Fairway], bound: float = STALL_MINUTES, now: datetime | No
         if one.unreviewed:
             # One row per stream, not one per decision: twenty decisions are one thing a person sits down
             # to read, and twenty rows would bury the park that is waiting behind them.
-            over = bool(over_ceiling(len(one.unreviewed), ceiling))
+            over = bool(over_ceiling(len(one.unreviewed), ceiling)) and not calm
             waiting.append({"fairway": one.name, "kind": "decisions", "t": one.unreviewed[0].t,
                             "what": f"{len(one.unreviewed)} decision(s) nobody has read yet"
                                     + (f", over the ceiling of {ceiling}" if over else ""),
@@ -510,7 +512,7 @@ def inbox(found: list[Fairway], bound: float = STALL_MINUTES, now: datetime | No
         lifting = paused(one.parks)
         crossed = crossing(root)
         for park in one.parks:
-            row = park_row(one, park, park in lifting, bound, now, ceiling, on_trunk(root, commit, park))
+            row = park_row(one, park, park in lifting, bound, now, ceiling, on_trunk(root, commit, park), calm)
             if row["needs"] and all(need["met"] == "yes" for need in row["needs"]):
                 continue  # trunk has every need: the harbourmaster clears it on its next pass
             waiting.append({**row, "obsolete": crossed or "an earlier slipwai"} if park.fields.get("crossed") else row)
@@ -518,11 +520,12 @@ def inbox(found: list[Fairway], bound: float = STALL_MINUTES, now: datetime | No
 
 
 def park_row(one: Fairway, park: Entry, resting: bool, bound: float = STALL_MINUTES, now: datetime | None = None,
-             ceiling: int | None = None, landed: set[int] | None = None) -> dict[str, Any]:
+             ceiling: int | None = None, landed: set[int] | None = None, calm: bool = False) -> dict[str, Any]:
     """One park as the board lists it, with whether a person's answer to it is held and the newest such answer.
 
     *Held* is `logs.answer_held`, the rule the harbourmaster clears a park by, asked of this stream's unread
-    count against the ceiling the harbour runs to, so the board says HELD exactly where the answer would wait.
+    count against the ceiling the harbour runs to, so the board says HELD exactly where the answer would wait —
+    never under `/cruise` (`calm`), where the ceiling parks nothing and the harbourmaster holds no answer.
     """
     waited = minutes_since(park.t, now)
     named = str(park.fields.get("slice") or "")
@@ -543,7 +546,8 @@ def park_row(one: Fairway, park: Entry, resting: bool, bound: float = STALL_MINU
             "then": str(park.fields.get("then") or ""), "waiting": str(park.fields.get("waiting") or ""),
             "plain": str(park.fields.get("plain") or ""),
             "needs": need_rows(park, one.needs_met(park) | (landed or set())), "paused": "yes" if resting else "no",
-            "held": answer_held(park, over_ceiling(unread, ceiling)), "unread": unread, "ceiling": ceiling,
+            "held": answer_held(park, False if calm else over_ceiling(unread, ceiling)),
+            "unread": unread, "ceiling": ceiling,
             "answered": {"text": str(answered[-1].fields.get("message", "")), "t": answered[-1].t} if answered else {}}
 
 

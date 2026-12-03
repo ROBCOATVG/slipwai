@@ -21,6 +21,13 @@ own list of which those were; a database made again under that list left links t
 exist. It now remembers which Compose volumes its data is in and when they were made, and loads every story
 again when they are not the ones it remembers.
 
+**A capability with a screen is not the hand's to accept without its film.** The film of a capability's
+walk is what a person watches before they use the thing, and its chapters are the stories the card lists; a
+walk whose recording failed used to be accepted all the same. `deck_line.py accepted` and `demo-due` now
+refuse a capability one of whose stories opens a screen until its film is there, saying how to make it. A
+person's Accept on the board is not held by it, and a capability accepted already stays accepted. The card
+says *no film* on a walked capability that has none.
+
 **Catch-up:** `slipwai migrate`, then *Update to newest* on the card (`make try-update`). A Try it started
 before this has no record of its volumes, so where its links already open nothing, *Start over with fresh
 data* (`make try-fresh`) once.

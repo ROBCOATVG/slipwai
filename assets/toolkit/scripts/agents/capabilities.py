@@ -171,6 +171,34 @@ def empty_story(path: Path) -> bool:
     return not isinstance(story, dict) or not any(story.get(key) for key in ("open", "steps", "given"))
 
 
+def unfilmed(feature: str, capabilities: list[str], charted: dict | None = None) -> set[str]:
+    """The capabilities that have a screen and no film of their walk.
+
+    A screen is one a slice's story opens. The film is what a person watches before they have time to use
+    the thing, and it is where the stories Try it lists get their words; manda had twenty-four capabilities
+    walked and four filmed, and nothing said which. The hand's films sit under the capability's name or the
+    name as a folder spells it, so either is the film.
+    """
+    grouped = slices_by_capability(charted or {})
+    walks = logs.run_dir(ROOT) / "walks"
+    found = set()
+    for capability in capabilities:
+        home = feature_of(charted, feature, capability)
+        spelled = re.sub(r"[^a-z0-9]+", "-", capability.lower()).strip("-")
+        if any((walks / home / name / "film.webm").is_file() for name in (capability, spelled)):
+            continue
+        for member in grouped.get(capability, []):
+            story = SPECS / clearance.feature_of_slice(member, charted, feature) / "slices" / member / "try-it.json"
+            try:
+                told = json.loads(story.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(told, dict) and told.get("open"):
+                found.add(capability)
+                break
+    return found
+
+
 def blockers(feature: str, capabilities: list[str], charted: dict | None = None) -> dict[str, list[str]]:
     """Each capability's release blockers: its record's stand-ins and unreached screens no person accepted,
     and each of its slices whose story is empty. A capability with none is not in the answer."""
@@ -266,7 +294,8 @@ def recorded_by_hand(feature: str, grouped: dict[str, list[str]], charted: dict 
 
 def state(charted: dict, written: list[dict], gated: set[str] | frozenset[str] = frozenset(),
           demos: str = "", recorded: set[str] | frozenset[str] = frozenset(),
-          blocked: dict[str, list[str]] | None = None) -> list[dict]:
+          blocked: dict[str, list[str]] | None = None,
+          unfilmed: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """One row per capability: its slices, how many have merged, and whether it is whole, gated or accepted.
 
     `accepted` and `hoisted` are kept apart on purpose. A capability the business is deliberately holding
@@ -302,6 +331,8 @@ def state(charted: dict, written: list[dict], gated: set[str] | frozenset[str] =
             "hoisted": capability in hoisted,
             "waiting": [slice_id for slice_id in members if slice_id not in merged],
             "blockers": list((blocked or {}).get(capability, [])),
+            # A screen and no film of its walk: what the hand may not accept, and a person still may.
+            "unfilmed": capability in unfilmed,
         })
     return rows
 
@@ -342,7 +373,8 @@ def rows_of(feature: str, charted: dict) -> list[dict]:
     grouped = slices_by_capability(charted)
     return state(charted, lines(feature), cleared(feature, list(grouped), charted),
                  recorded=recorded_by_hand(feature, grouped, charted),
-                 blocked=blockers(feature, list(grouped), charted))
+                 blocked=blockers(feature, list(grouped), charted),
+                 unfilmed=unfilmed(feature, list(grouped), charted))
 
 
 def main(argv: list[str]) -> int:

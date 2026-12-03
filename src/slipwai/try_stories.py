@@ -183,7 +183,9 @@ def capability_html(number: int, row: dict, people: dict[str, dict], link: Calla
             f'<span class="pill starting diff"></span>'
             f'<span class="empty">{counted(len(stories), "story", "stories") if stories else "nothing to try yet"}'
             f'</span>' + (f'<span class="warn">{failed} did not load</span>' if failed else "")
-            + (f'<a href="{esc(film)}" target="_blank" rel="noopener">Film</a>' if film else "")
+            + (f'<a href="{esc(film)}" target="_blank" rel="noopener">Film</a>' if film else
+               '<span class="warn">no film</span>' if (row.get("gated") or row.get("accepted"))
+               and any(one.get("path") for one in stories) else "")
             + say({"capability": str(row.get("capability", "")), "feature": str(row.get("feature", ""))}))
     listed = "".join(story_html(one, people, link) for one in stories)
     return (f'<details class="cap" id="try-cap-{number}" data-feature="{esc(row.get("feature", ""))}" '

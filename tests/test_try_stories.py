@@ -88,6 +88,7 @@ class StoriesCardTest(Project):
         self.assertIn('id="try-stories"', shown)
         self.assertIn("<b>Place an order</b>", shown)
         self.assertIn("walked and accepted", shown)
+        self.assertIn('<span class="warn">no film</span>', shown, "walked, with a screen, and nothing to watch")
         self.assertIn("1 of 2 slices merged", shown)
         self.assertIn('href="http://localhost:6173/baskets/b1?slice=L2&amp;as=amara&amp;trunk=abc1234"', shown)
         self.assertIn("2 capabilities · 4 stories to try", shown)

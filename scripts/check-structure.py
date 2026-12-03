@@ -240,7 +240,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # One captain's own window: its deck and harbour lines as one timeline, and its output.
               "captain_page",
               # And Try it, the app at trunk's newest merge for a person to use, started from that window.
-              "try_card",
+              # And its stories drawn under the capabilities they belong to, which the card places.
+              "try_stories", "try_card",
               # And what a person said after using it: the record under docs/feedback, and its card there.
               "feedback", "feedback_card",
               # And a further feature handed over there: the document a person attaches, checked; the

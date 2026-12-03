@@ -22,11 +22,16 @@ from urllib.parse import quote, unquote
 
 from . import process_alive
 from .feedback_card import opener
+from .film import films_of
 from .logs import run_dir
 from .page_shell import esc
+from .try_stories import SCRIPT as STORIES_SCRIPT
+from .try_stories import STYLE as STORIES_STYLE
+from .try_stories import named, stories_html
 
-# budget: 440 — one card in four states and the routes' half of it: what Try it is doing, the app and who to
+# budget: 460 — one card in four states and the routes' half of it: what Try it is doing, the app and who to
 # sign in as, its example records grouped by that person, what to try, its switches and its recorded walks.
+# Its stories under their capabilities are `try_stories.py`'s; choosing between those and the links is here.
 
 #: Where the demo hand's recordings are served from: `/walks/<feature>/<slice>/<example>.webm`.
 WALK_ROUTE = "/walks/"
@@ -87,6 +92,7 @@ SCRIPT = """
       const open = [...now.querySelectorAll('details[open]')].map(one => one.id);
       now.outerHTML = found.html;
       open.forEach(id => { const one = document.getElementById(id); if (one) one.open = true; });
+      document.dispatchEvent(new Event('try-painted'));
     }
     setTimeout(poll, found.state === 'starting' ? 2000 : 8000);
   };
@@ -102,6 +108,10 @@ SCRIPT = """
   });
 })();
 """
+
+
+STYLE += STORIES_STYLE
+SCRIPT += STORIES_SCRIPT
 
 
 def script_of(root: Path) -> Path | None:
@@ -367,10 +377,26 @@ def card(root: Path, seat: str = "") -> str:
     """The card, or nothing where the project has no Try it script yet."""
     if script_of(root) is None:
         return ""
-    return card_html(status(root), walks_of(root, seat))
+    return card_html(status(root), walks_of(root, seat), filmed(root, seat))
 
 
-def card_html(state: dict, walks: list[dict] | None = None) -> str:
+def filmed(root: Path, seat: str = "") -> dict[tuple[str, str], str]:
+    """Each filmed capability's address, as `try_stories` looks one up: by feature and `named` capability."""
+    return {(one["feature"], named(one["capability"])): one["href"] for one in films_of(root, seat)}
+
+
+def by_capability(state: dict, films: dict[tuple[str, str], str] | None) -> str:
+    """The stories under their capabilities, where the project's script wrote them; by slice where it has not."""
+    if not state.get("capabilities"):
+        return links_html(state) + people_html(state) + new_html(state)
+    url, commit = str(state.get("url", "")), str(state.get("commit", ""))
+    return (stories_html(state, lambda path, slice_id, who: into_app(url, path, slice_id, who, commit),
+                         lambda context: opener("Say something", {"from": "try-it", "trunk": commit[:7], **context}),
+                         films) + people_html({**state, "links": []}))
+
+
+def card_html(state: dict, walks: list[dict] | None = None,
+              films: dict[tuple[str, str], str] | None = None) -> str:
     kind = state["state"]
     chip = CHIPS[kind] + (f" · {state.get('step')}" if kind == "starting" and state.get("step") else "")
     commit = str(state.get("commit", ""))[:7]
@@ -401,8 +427,7 @@ def card_html(state: dict, walks: list[dict] | None = None) -> str:
                   + (f", {len(failed)} dark{first_reason}" if failed else "")))
         body = ('<div class="grid">'
                 + "".join(f'<div class="fact"><b>{esc(a)}</b><span>{esc(b)}</span></div>' for a, b in facts)
-                + "</div>" + links_html(state) + people_html(state) + new_html(state)
-                + flags_html(state))
+                + "</div>" + by_capability(state, films) + flags_html(state))
         buttons = (f'<a class="quiet" href="{esc(url)}" target="{APP_TAB}">Open the app ↗</a>'
                    + opener("What did using it show?", {"from": "try-it", "trunk": commit,
                                                        "slice": str((state.get("new") or [{}])[0].get("slice", ""))
@@ -419,6 +444,7 @@ def said_of(state: dict, walks: list[dict]) -> str:
     """What the card shows, in one line: a poll that finds the same line leaves the card alone."""
     return json.dumps([state["state"], state.get("step"), str(state.get("commit", ""))[:7], state.get("behind"),
                        state.get("flags"), len(state.get("seeded") or []), len(state.get("steps") or []),
+                       len(state.get("capabilities") or []),
                        [one["href"] for one in walks]])
 
 
@@ -426,4 +452,5 @@ def payload(root: Path, seat: str = "") -> str:
     if script_of(root) is None:
         return json.dumps({"state": "stopped", "said": "", "html": ""})
     state, walks = status(root), walks_of(root, seat)
-    return json.dumps({"state": state["state"], "said": said_of(state, walks), "html": card_html(state, walks)})
+    return json.dumps({"state": state["state"], "said": said_of(state, walks),
+                       "html": card_html(state, walks, filmed(root, seat))})

@@ -50,6 +50,8 @@ ALLOWED = {
     "capabilities.py:demos_setting": PROJECT,
     "capabilities.py:empty_story": "a slice's try-it.json, read for whether it seeds anything (#154)",
     "capabilities.py:lines": LOGS,
+    "capabilities.py:unfilmed": "a slice's try-it.json, a tracked file of the project, read for whether it opens a "
+                                "screen; the film beside it is only asked whether it is there",
     "capabilities.py:recorded_by_hand": "a feature's demo register, a tracked file of the project",
     "captain_events.py:Helm.decided": "`Helm.open`, which puts an event: not a file read",
     "claims.py:take": PROJECT,

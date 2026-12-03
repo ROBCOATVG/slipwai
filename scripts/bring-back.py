@@ -141,7 +141,7 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        # One captain's own window. Version 1 showed a captain only as a row and a terminal.
        "captain_page",
        # And Try it on it: version 1 had no board to put a running app on.
-       "try_card",
+       "try_card", "try_stories",
        # And feedback from using it: version 1 had no built product on a board to say anything about.
        "feedback", "feedback_card",
        # And a further feature handed over on it: version 1's only way in was `/sail` in a terminal.

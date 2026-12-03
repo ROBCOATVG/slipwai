@@ -102,8 +102,8 @@ def spoken(capability: str) -> str:
 
 
 def titled(story: dict) -> str:
-    """A story's title without what a developer needed to know to see it: `(needs VITE_FLAG_X=on)` is a
-    note about a build, the card turns every flag on, and it was half of some titles."""
+    """A story's title without what a developer needed to know to see it: `(needs <a build flag>=on)` is
+    a note about a build, the card turns every flag on, and it was half of some titles."""
     title = re.sub(r"\s*\((?:needs|requires)\b[^)]*\)?", "", str(story.get("title", ""))).strip(" ;,:…")
     return title or str(story.get("path", "")) or "its story"
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import unittest
 from datetime import date
 
+import checkout_packages  # noqa: F401
 from test_try_it import Project
 
 from slipwai.try_card import card_html
@@ -121,7 +122,7 @@ class StoriesCardTest(Project):
         state = self.state()
         state["capabilities"] = [{"capability": "catch-me-up", "feature": "001-shop", "features": ["001-shop"],
                                   "merged": 2, "of": 2, "whole": True, "stories": [
-            {"title": "Ask for a recap (needs VITE_FLAG_CATCH_ME_U…", "slice": "001-shop/L1", "path": "/a",
+            {"title": "Ask for a recap (needs SOME_FLAG_CATCH_ME_U…", "slice": "001-shop/L1", "path": "/a",
              "given": True},
             {"title": "Ask for a recap", "slice": "001-shop/L2", "path": "/a", "given": True},
             {"title": "Chapter one", "slice": "001-shop/L3", "walked": True, "failed": "500"},
@@ -130,7 +131,7 @@ class StoriesCardTest(Project):
         self.assertIn("<b>Catch me up</b>", shown)
         self.assertIn('<span class="sid">L1</span><span class="sid">L2</span>'
                       '<span class="what"><a href="/a" target="try-it-app">Ask for a recap</a>', shown)
-        self.assertNotIn("VITE_FLAG", shown)
+        self.assertNotIn("SOME_FLAG", shown)
         self.assertIn("1 capability · 3 stories to try", shown)
         self.assertEqual(shown.count("1 did not load"), 2, "once on the card and once on the capability")
         self.assertIn(">set up</span>", shown)

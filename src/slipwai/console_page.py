@@ -9,6 +9,12 @@ It does not use the board's `send`, which reloads the page after every control: 
 reloaded on every question would lose the scroll and the half-typed next one. It talks to its own three
 routes and draws its own turns, with `textContent` throughout — what the agent said is data, and was read
 out of a project's files on the way.
+
+**A talk about one waiting thing.** *Talk about this* on a row of the inbox (`waiting_inbox.talk_button`) opens
+the dock on that row: it says which question the talk is about, puts the question to the session, and shows a
+box for the answer under the conversation. The session still cannot act, so the answer is the person's: typed,
+or drafted from the talk at a press and then theirs to change, and sent by the board's own `/tell` to the slice
+that asked. What the talk is about is kept in the browser, so the reload a build causes does not lose it.
 """
 from __future__ import annotations
 
@@ -47,6 +53,23 @@ STYLE = """
 #console .head button{font:inherit;font-size:.8rem;background:none;border:0;color:var(--ink-3);cursor:pointer;
   white-space:nowrap}
 #console .note{color:var(--ink-3);font-size:.78rem;margin:2px 0 10px}
+#console .panel{max-height:calc(100vh - 80px);overflow:auto}
+#console .about{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0 0 10px;padding:8px 10px;
+  border-radius:8px;background:var(--brass-soft);font-size:.84rem}
+#console .about[hidden],#console .answer[hidden]{display:none}
+#console .about span{color:var(--ink-3);font-size:.78rem}
+#console .about b{grid-column:1/-1;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical}
+#console .about small{grid-column:1/-1;color:var(--ink-3);font-size:.78rem}
+#console .about button{font:inherit;font-size:.8rem;background:none;border:0;color:var(--ink-3);cursor:pointer;
+  white-space:nowrap;padding:0}
+#console.talking .starters{display:none}
+#console.talking .log{max-height:min(16rem,32vh)}
+#console .answer{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
+#console .answer label{font-size:.8rem;color:var(--ink-3)}
+#console .answer textarea{font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--rule);
+  border-radius:8px;background:var(--paper);color:var(--ink);resize:vertical;min-height:3.2rem}
+#console .answer .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 """
 
 SCRIPT = DRAW + """
@@ -78,16 +101,38 @@ SCRIPT = DRAW + """
     const paint = said => { input.disabled = busy; go.disabled = busy;
       go.textContent = busy ? (said && said.thinking ? 'Thinking…' : 'Answering…') : 'Ask'; stop.hidden = !busy;
       if (said && said.agent) on.textContent = 'on ' + said.agent + (said.model ? ' · ' + said.model : ''); };
+    // A talk about one waiting thing: what it is about, kept in the browser, and the answer sent from here.
+    const TOPIC = 'slipwai-console-topic';
+    const about = card.querySelector('.about'), answerBox = card.querySelector('.answer');
+    const mine = answerBox.querySelector('textarea'), draft = answerBox.querySelector('[data-draft]');
+    const sendIt = answerBox.querySelector('[data-send]');
+    let topic = null, drafting = false, last = '';
+    const ASK = input.placeholder;
+    const topicIs = found => {
+      topic = found;
+      try { found ? localStorage.setItem(TOPIC, JSON.stringify(found)) : localStorage.removeItem(TOPIC); }
+      catch (fault) { /* a private window: the talk lasts as long as the page */ }
+      about.hidden = answerBox.hidden = !found; card.classList.toggle('talking', !!found);
+      input.placeholder = found ? 'Ask a follow-up…' : ASK;
+      about.querySelector('b').textContent = found ? found.title : '';
+      about.querySelector('small').textContent = found ? [found.fairway, found.slice].filter(Boolean).join(' · ') : '';
+      clear();
+    };
+    try { topicIs(JSON.parse(localStorage.getItem(TOPIC) || 'null')); } catch (fault) { topicIs(null); }
     const poll = async () => {
       let said;
       try { said = await (await fetch('/console.json?since=' + at)).json(); }
       catch (fault) { return; }   // the board went away: stop asking
       const stuck = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
       said.turns.forEach(draw);
+      said.turns.filter(turn => turn.role === 'harbourmaster' && (turn.kind || 'text') === 'text')
+        .forEach(turn => { last = turn.text; });
       at = said.at; busy = said.busy;
+      if (drafting && !busy) { drafting = false; if (last) { mine.value = last; mine.focus(); } }
       drawWaiting(log, busy, said.thinking);
       if (said.turns.length || busy) { empty.hidden = true; if (stuck) log.scrollTop = log.scrollHeight; }
       paint(said);
+      draft.disabled = busy; draft.textContent = drafting ? 'Drafting…' : 'Draft it for me';
       clear();
       clearTimeout(timer);
       timer = setTimeout(poll, busy ? 700 : 4000);  // and while idle, for a turn another window started
@@ -98,7 +143,34 @@ SCRIPT = DRAW + """
       if (answer.status === 409) { busy = true; paint(); poll(); return; }  // another window's turn
       if (!answer.ok) { draw({role: 'harbourmaster', kind: 'error', text: await answer.text()}); return; }
       input.value = ''; busy = true; drawWaiting(log, true, false); paint(); poll();
+      return true;
     };
+    document.addEventListener('click', event => {
+      const press = event.target.closest('[data-w-talk]');
+      if (!press) return;
+      const found = JSON.parse(press.dataset.wTalk);
+      topicIs(found); show(true);
+      const where = [found.fairway, found.slice, found.question].filter(Boolean).join(' · ');
+      ask('Talk this through with me before I answer it (' + where + '): "' + (found.asked || found.title) +
+          '" What is it asking me to decide, what does each answer lead to, and which would you pick?');
+    });
+    about.querySelector('button').addEventListener('click', () => topicIs(null));
+    draft.addEventListener('click', async () => {
+      if (busy) return;
+      last = '';
+      drafting = !!(await ask('Write the answer I have reached in this talk, as I would send it to the slice that ' +
+        'asked: the answer itself in plain sentences, and nothing before or after it.'));
+    });
+    sendIt.addEventListener('click', async () => {
+      if (!topic || !mine.value.trim()) { mine.focus(); return; }
+      sendIt.disabled = true;
+      // The board's own answer to a waiting thing, aimed as the row's box aimed it.
+      const told = await post('/tell', {fairway: topic.fairway, message: mine.value.trim(), slice: topic.slice || '',
+        of: topic.of || '', replaces: '', ...(topic.question ? {question: topic.question} : {})});
+      if (!told.ok) { sendIt.disabled = false;
+        draw({role: 'harbourmaster', kind: 'error', text: await told.text()}); return; }
+      topicIs(null); location.reload();
+    });
     card.querySelector('form').addEventListener('submit', event => { event.preventDefault(); ask(input.value); });
     stop.addEventListener('click', () => post('/console/cancel', {}));
     card.querySelectorAll('[data-ask]').forEach(one => one.addEventListener('click', () => ask(one.dataset.ask)));
@@ -122,10 +194,16 @@ def console_card() -> str:
             f'<button type="button" data-clear>New conversation</button></div>'
             f'<p class="note">It reads this project\'s logs and answers from them. It cannot change anything — '
             f'what needs doing, you do from the board.</p>'
+            f'<p class="about" hidden><span>Talking about</span><button type="button">End this talk</button>'
+            f'<b></b><small></small></p>'
             f'<div class="log turns" role="log" aria-live="polite"></div>'
             f'<p class="empty">Nothing asked yet.</p>'
             f'<div class="starters">{starters}</div>'
             f'<form class="ask"><input placeholder="Why is ORD-02 waiting on me?" autocomplete="off" '
             f'aria-label="Ask about this project"><button class="go" type="submit">Ask</button>'
-            f'<button class="stop" type="button" hidden>Stop</button></form></div>'
+            f'<button class="stop" type="button" hidden>Stop</button></form>'
+            f'<div class="answer" hidden><label for="console-answer">Your answer, when you have one. It goes to the '
+            f'slice that asked.</label><textarea id="console-answer" rows="2"></textarea><div class="row">'
+            f'<button type="button" class="quiet-button" data-draft>Draft it for me</button>'
+            f'<button type="button" class="go" data-send>Send answer</button></div></div></div>'
             f'<button type="button" class="launch" aria-expanded="false">Ask about this project</button></div>')

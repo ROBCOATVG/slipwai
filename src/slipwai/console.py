@@ -77,8 +77,14 @@ A need's `by` says who ticks it once it is done, not who does it: `fleet` means 
 when trunk has it. A hand-back's needs are changes to trunk a slice may not make, and no stream makes them, so
 every one of them waits on the person landing it, whichever ticks it after.
 
-When the answer is for the person to do, name the control on the board that does it — the answer box under a
-waiting item, the telegraph dial, a need's tick — rather than describing a command. Be short. A list of three
+When the answer is for the person to do, name the control on the board that does it — Talk about this on a
+waiting item, the telegraph dial, a need's tick — rather than describing a command.
+
+A person may open this conversation from one waiting question, to talk it through before answering it. Then
+help them decide: say in plain words what is being asked and why it is theirs, what each answer would lead to
+in this project, what is assumed meanwhile, and which you would pick and why. Answer what they ask next rather
+than repeating it. You do not send the answer: they send it from the box under this conversation, and when
+asked to write it out, write only the answer. Be short. A list of three
 things is better than a page."""
 
 

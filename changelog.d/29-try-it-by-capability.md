@@ -43,6 +43,12 @@ setter waits on it now has clearance, and is told its story has to give the even
 the model check refuses the split, and a captain that meets one already charted parks its stream for a
 person, saying which two slices and why.
 
+**A waiting judgement is talked through, not answered in one line.** A row under *Needs your judgement* has
+**Talk about this** where its answer box was. It opens *Ask about this project* on that question: the session
+says what is being asked and what each answer leads to, the person asks what they like, and the answer is sent
+from a box under the conversation — typed, or drafted from the talk at a press and theirs to change — to the
+slice that asked, as the box sent it. The one-line box is still under the row's *Details*.
+
 **Catch-up:** `slipwai migrate`, then *Update to newest* on the card (`make try-update`). A Try it started
 before this has no record of its volumes, so where its links already open nothing, *Start over with fresh
 data* (`make try-fresh`) once.

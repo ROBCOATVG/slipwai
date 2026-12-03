@@ -152,6 +152,13 @@ class ProtocolTest(BoardTest):
         self.assertIn('<button class="stop" type="button" hidden>Stop</button>', page)
         self.assertIn("function drawTurn(", page)
 
+    def test_the_dock_holds_a_talk_about_one_waiting_thing_and_sends_its_answer(self) -> None:
+        page = self.get("/voyage")[1]
+        self.assertIn('<p class="about" hidden>', page, "which question the talk is about")
+        self.assertIn('<textarea id="console-answer"', page, "the answer is typed under the conversation")
+        self.assertIn("data-draft>Draft it for me<", page)
+        self.assertIn("post('/tell', {fairway: topic.fairway", page, "sent by the board's own answer route")
+
 
 class AgentCommandTest(unittest.TestCase):
     """What the real session is started with, off a stub `claude` on the path."""

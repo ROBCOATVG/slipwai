@@ -28,3 +28,8 @@ not yet claimed, which on manda was a slice of a long-finished feature.
 **A story step's file is sent as its bytes.** `try_it.py` sent every body through JSON, so a step uploading a
 CSV as `application/octet-stream` reached the app as one quoted line and was recorded as no grid at all. A
 string body under a content type that is not JSON is now sent as written; everything else is JSON as before.
+
+**Catch-up:** `slipwai migrate`, which carries `fleet.py go`, the shared `go_ahead.py`, the harbourmaster's
+reading of the ceiling under `/cruise` and `try_it.py`'s file bodies; then restart the harbourmaster
+(`/cruise-stop`, then cast off again), since a running one keeps the rule it started with. Nothing in a
+project's own code changes, and no setting moves.

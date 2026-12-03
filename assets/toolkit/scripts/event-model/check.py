@@ -721,6 +721,8 @@ def depends_on_findings(slices: list) -> list[str]:
                     "those producers"
                 )
 
+    findings += knot_findings(by_id, producers)
+
     # Cycle detection on the depends_on DAG.
     graph = {sid: [] for sid in by_id}
     for sid, item in by_id.items():
@@ -749,6 +751,38 @@ def depends_on_findings(slices: list) -> list[str]:
     for sid in graph:
         walk(sid, [])
 
+    return findings
+
+
+#: The patterns that fold whatever exists, so start on a seeded story where what they read is not there yet.
+FOLDS_WHAT_EXISTS = ("state-view", "automation")
+
+
+def knot_findings(by_id: dict[str, dict], producers: dict[str, str]) -> list[str]:
+    """A slice that reads whole what only a slice waiting on it produces can never start, and neither can
+    that slice. A view or an automation is exempt: it starts on a story that gives the event."""
+    def waits_on(slice_id: str) -> set[str]:
+        found: set[str] = set()
+        reach = [slice_id]
+        while reach:
+            for dep in by_id.get(reach.pop(), {}).get("depends_on") or []:
+                if isinstance(dep, str) and dep in by_id and dep not in found:
+                    found.add(dep)
+                    reach.append(dep)
+        return found
+
+    findings: list[str] = []
+    for slice_id, item in by_id.items():
+        if item.get("pattern") in FOLDS_WHAT_EXISTS:
+            continue
+        for name in item.get("reads") or []:
+            producer = producers.get(name) if isinstance(name, str) else None
+            if producer and producer != slice_id and slice_id in waits_on(producer):
+                findings.append(
+                    f"{slice_id}: reads {name}, which only {producer} produces, and {producer} depends on "
+                    f"{slice_id} — each waits on the other, so neither can ever start. Drop the depends_on, "
+                    f"or move what {producer} needs from {slice_id} into a slice that reads nothing of it"
+                )
     return findings
 
 

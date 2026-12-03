@@ -444,6 +444,8 @@ def already_set(charted: dict) -> set[str]:
 #: and sat at row 17 of 34 behind every one of them; PR1's two `reads` meant *either* and were read as
 #: *both*. A `state-change` and a `translation` are unchanged: what they read, they read whole.
 ANY_OF = ("state-view", "automation")
+#: What a wait says where two slices wait on each other, which a captain reads to raise it with a person.
+KNOT = "each waits on the other, so neither can ever start"
 #: Where each berth's worktrees are listed from, once per query: a story is written in the berth at the
 #: preparation band and is not on trunk until the slice merges, so it is read from wherever it is.
 CHECKOUTS: list[Path] = []
@@ -496,10 +498,15 @@ def fold_note(charted: dict, settled: set[str], slice_id: str) -> str:
     is_set = [mark for mark in marks if mark in settled]
     given = [mark for mark in marks if mark not in settled and mark in given_by(charted, slice_id)]
     unset = [mark for mark in marks if mark not in settled and mark not in given]
+    owed = set_behind(charted, slice_id, unset)
+    unset = [mark for mark in unset if mark not in owed]
     said = [f"{article(pattern)} {pattern} folding {len(marks)} marks: {len(is_set)} set"
             + (f" ({said_list(is_set)})" if is_set else "")]
     if given:
         said.append(f"{len(given)} given by its story ({said_list(given)})")
+    if owed:
+        said.append(f"{len(owed)} set only by a slice that waits on this one ({said_list(owed)}), so its "
+                    f"story has to give {'it' if len(owed) == 1 else 'them'}")
     if unset:
         said.append(f"{len(unset)} unset and folded once they exist ({said_list(unset)})")
     return "; ".join(said)
@@ -522,6 +529,30 @@ def setter_of(charted: dict, mark: str) -> str | None:
         if isinstance(entry, dict) and mark in [str(name) for name in entry.get("sets") or []]:
             return str(slice_id)
     return None
+
+
+def behind(charted: dict, slice_id: str) -> set[str]:
+    """Every slice that waits on this one in the slice graph, at any remove."""
+    depends, _ = slice_graph(charted)
+    found: set[str] = set()
+    reach = [slice_id]
+    while reach:
+        at = reach.pop()
+        for other, needs in depends.items():
+            if at in needs and other not in found and other != slice_id:
+                found.add(other)
+                reach.append(other)
+    return found
+
+
+def set_behind(charted: dict, slice_id: str, marks: list[str]) -> list[str]:
+    """The marks of these whose setter waits on this slice in the slice graph, so cannot set them first.
+
+    manda's S146 was the view that created a screen and S135 the state-change that extended it, so the split
+    made S135 depend on S146; S146 steered by the one mark S135 sets. Each waited on the other, both captains
+    said *nothing to start*, and nothing said why. A mark set behind a slice is never set before it."""
+    waiting = behind(charted, slice_id)
+    return [mark for mark in marks if setter_of(charted, mark) in waiting] if waiting else []
 
 
 def migration_hold(charted: dict, slice_id: str) -> str | None:
@@ -840,8 +871,10 @@ def cleared(charted: dict, settled: set[str], slice_id: str) -> bool | str:
     pattern = pattern_of(charted, slice_id)
     if pattern in ANY_OF:
         # One set, or every waiting one given: a view folds what exists and its story seeds the rest.
+        # A mark set behind this slice is never set before it, so it is the story's to give, not a wait.
         given = given_by(charted, slice_id)
-        if len(waiting) < len(marks) or all(mark in given for mark in waiting):
+        seeded = given | set(set_behind(charted, slice_id, waiting))
+        if len(waiting) < len(marks) or all(mark in seeded for mark in waiting):
             return True
         owed = [f"{mark} (set by {setter_of(charted, mark)})" if setter_of(charted, mark)
                 else f"{mark} (no slice sets it — the chart is wrong)" for mark in waiting]
@@ -850,6 +883,11 @@ def cleared(charted: dict, settled: set[str], slice_id: str) -> bool | str:
                 f"or once its try-it.json gives the rest")
     owed = [f"{mark} (set by {setter_of(charted, mark)})" if setter_of(charted, mark)
             else f"{mark} (no slice sets it — the chart is wrong)" for mark in waiting]
+    knot = set_behind(charted, slice_id, waiting)
+    if knot:
+        who = said_list(sorted({str(setter_of(charted, mark)) for mark in knot}))
+        return (f"{slice_id} steers by {', '.join(owed)}, and {who} waits on {slice_id} in the slice graph: "
+                f"{KNOT}. The split has to change — drop the `depends_on`, or move what {slice_id} needs")
     return f"{slice_id} steers by {', '.join(owed)}, and none of those is set yet"
 
 

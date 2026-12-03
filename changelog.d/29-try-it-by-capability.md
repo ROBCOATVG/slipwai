@@ -36,6 +36,13 @@ as an ordinary fault, and a pass that happened to be relighting the fleet when i
 *the fleet could not be relit ()*, and carried on — then lit again the captains that had stopped. It now
 leaves whatever it was doing.
 
+**Two slices that wait on each other no longer stop a stream in silence.** A view that creates a screen
+steered by the one event a later slice sets, and that slice depended on the view because it extends the
+screen: clearance held both and each captain said *nothing to start*. A view or an automation whose only
+setter waits on it now has clearance, and is told its story has to give the event. For any other pattern
+the model check refuses the split, and a captain that meets one already charted parks its stream for a
+person, saying which two slices and why.
+
 **Catch-up:** `slipwai migrate`, then *Update to newest* on the card (`make try-update`). A Try it started
 before this has no record of its volumes, so where its links already open nothing, *Start over with fresh
 data* (`make try-fresh`) once.

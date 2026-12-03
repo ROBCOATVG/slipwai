@@ -116,6 +116,24 @@ class StoriesCardTest(Project):
         self.assertNotIn("<b>Track an order</b>", shown)
         self.assertEqual(feature_title("004-real-io-template-model"), "Real io template model")
 
+    def test_a_title_drops_its_build_note_and_two_slices_of_one_screen_are_one_row(self) -> None:
+        state = self.state()
+        state["capabilities"] = [{"capability": "catch-me-up", "feature": "001-shop", "features": ["001-shop"],
+                                  "merged": 2, "of": 2, "whole": True, "stories": [
+            {"title": "Ask for a recap (needs VITE_FLAG_CATCH_ME_U…", "slice": "001-shop/L1", "path": "/a",
+             "given": True},
+            {"title": "Ask for a recap", "slice": "001-shop/L2", "path": "/a", "given": True},
+            {"title": "Chapter one", "slice": "001-shop/L3", "walked": True, "failed": "500"},
+            {"title": "Chapter two", "slice": "001-shop/L3", "walked": True, "failed": "500"}]}]
+        shown = stories_html(state, lambda path, slice_id, who: path, lambda context: "")
+        self.assertIn("<b>Catch me up</b>", shown)
+        self.assertIn('<span class="sid">L1</span><span class="sid">L2</span>'
+                      '<span class="what"><a href="/a" target="try-it-app">Ask for a recap</a>', shown)
+        self.assertNotIn("VITE_FLAG", shown)
+        self.assertIn("1 capability · 3 stories to try", shown)
+        self.assertEqual(shown.count("1 did not load"), 2, "once on the card and once on the capability")
+        self.assertIn(">set up</span>", shown)
+
     def test_a_state_without_capabilities_draws_the_links_as_before(self) -> None:
         state = {key: value for key, value in self.state().items() if key != "capabilities"}
         shown = card_html({**state, "behind": 0})

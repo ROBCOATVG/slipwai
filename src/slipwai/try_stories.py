@@ -84,6 +84,39 @@ def feature_title(feature: str) -> str:
     return words[:1].upper() + words[1:] if words else feature
 
 
+def spoken(capability: str) -> str:
+    """A capability's name as it is read: a chart that keys them `catch-me-up` still means *Catch me up*."""
+    if " " in capability or "-" not in capability:
+        return capability
+    words = capability.replace("-", " ")
+    return words[:1].upper() + words[1:]
+
+
+def titled(story: dict) -> str:
+    """A story's title without what a developer needed to know to see it: `(needs VITE_FLAG_X=on)` is a
+    note about a build, the card turns every flag on, and it was half of some titles."""
+    title = re.sub(r"\s*\((?:needs|requires)\b[^)]*\)?", "", str(story.get("title", ""))).strip(" ;,:…")
+    return title or str(story.get("path", "")) or "its story"
+
+
+def told_once(stories: list[dict]) -> list[dict]:
+    """The stories with those that read the same and open the same place as one row, naming every slice:
+    two slices that built one screen are one thing to try."""
+    found: dict[tuple[str, str, str, str], dict] = {}
+    for story in stories:
+        key = (titled(story), str(story.get("path", "")), str(story.get("as", "")), str(story.get("failed", "")))
+        if key in found:
+            found[key]["slices"].append(str(story.get("slice", "")))
+        else:
+            found[key] = {**story, "slices": [str(story.get("slice", ""))]}
+    return list(found.values())
+
+
+def refused(stories: list[dict]) -> int:
+    """How many slices' stories did not load: a filmed slice has a row per chapter and failed once."""
+    return len({str(one.get("slice", "")) for one in stories if one.get("failed")})
+
+
 def counted(number: int, one: str, many: str = "") -> str:
     return f"{number} {one if number == 1 else many or one + 's'}"
 
@@ -123,28 +156,30 @@ def views_html(rows: list[dict]) -> str:
 
 def story_html(story: dict, people: dict[str, dict], link: Callable[[str, str, str], str]) -> str:
     who, path, slice_id = str(story.get("as", "")), str(story.get("path", "")), str(story.get("slice", ""))
-    title = esc(story.get("title") or path or "its story")
+    title = esc(titled(story))
     failed = str(story.get("failed", ""))
     what = (f'<a href="{link(path, slice_id, who)}" target="try-it-app">{title}</a>' if path and not failed
             else title)
     person = people.get(who)
     notes = ([f'as {esc(person.get("name") or who)}'] if person else []) + (
-        ["set up for you: the step before it is not built"] if story.get("given") else [])
+        ['<span title="The step that leads here is not built yet, so this was put in place for you">set up'
+         "</span>"] if story.get("given") else [])
     detail = (f'<details><summary class="empty">the whole example</summary>{esc(story["detail"])}</details>'
               if story.get("detail") else "")
     refused = f'<span class="warn">did not load: {esc(failed[:SAID])}</span>' if failed else ""
-    return (f'<li data-feature="{esc(feature_of(story))}"><span class="sid">{esc(slice_id.rpartition("/")[2])}'
-            f'</span><span class="what">{what}</span>'
+    sids = "".join(f'<span class="sid">{esc(one.rpartition("/")[2])}</span>'
+                   for one in story.get("slices") or [slice_id])
+    return (f'<li data-feature="{esc(feature_of(story))}">{sids}<span class="what">{what}</span>'
             + "".join(f'<span class="empty">{note}</span>' for note in notes) + refused + detail + "</li>")
 
 
 def capability_html(number: int, row: dict, people: dict[str, dict], link: Callable[[str, str, str], str],
                     say: Callable[[dict], str], films: dict[tuple[str, str], str]) -> str:
-    stories = row.get("stories") or []
+    stories = told_once(row.get("stories") or [])
     said, kind = standing(row)
-    failed = sum(1 for one in stories if one.get("failed"))
+    failed = refused(stories)
     film = films.get((str(row.get("feature", "")), named(str(row.get("capability", "")))))
-    head = (f'<b>{esc(row.get("capability", ""))}</b><span class="pill {kind}">{esc(said)}</span>'
+    head = (f'<b>{esc(spoken(str(row.get("capability", ""))))}</b><span class="pill {kind}">{esc(said)}</span>'
             f'<span class="pill starting diff"></span>'
             f'<span class="empty">{counted(len(stories), "story", "stories") if stories else "nothing to try yet"}'
             f'</span>' + (f'<span class="warn">{failed} did not load</span>' if failed else "")
@@ -167,8 +202,8 @@ def stories_html(state: dict, link: Callable[[str, str, str], str], say: Callabl
     rows = sorted((row for row in state.get("capabilities") or [] if isinstance(row, dict)),
                   key=lambda row: str(row.get("feature", "")))
     people = {str(one.get("username", "")): one for one in state.get("people") or []}
-    stories = [story for row in rows for story in row.get("stories") or []]
-    failed = sum(1 for one in stories if one.get("failed"))
+    stories = [story for row in rows for story in told_once(row.get("stories") or [])]
+    failed = refused(stories)
     body = views_html(rows)
     body += (f'<p class="empty">{counted(sum(1 for row in rows if row.get("stories")), "capability", "capabilities")}'
              f' · '
@@ -185,7 +220,7 @@ def stories_html(state: dict, link: Callable[[str, str, str], str], say: Callabl
         body += capability_html(number, row, people, link, say, films or {})
     bare = [row for row in rows if not row.get("stories")]
     if bare:
-        listed = "".join(f'<li><span class="what">{esc(row.get("capability", ""))}</span>'
+        listed = "".join(f'<li><span class="what">{esc(spoken(str(row.get("capability", ""))))}</span>'
                          f'<span class="empty">{esc(standing(row)[0])}</span></li>' for row in bare)
         body += (f'<details class="cap" id="try-cap-bare"><summary><b>Built, with no story to try</b>'
                  f'<span class="empty">{counted(len(bare), "capability", "capabilities")}</span></summary>'

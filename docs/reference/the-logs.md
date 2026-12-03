@@ -21,7 +21,10 @@ through their own refs. So a captain on another machine reads the same lines wit
 Three things besides the captain program append to a deck log, each through the project's own scripts:
 `/cruise-tell` (`fleet.py tell`) writes a person's `told`, a slice's session writes a `told` to hand something
 back, and the board writes a `read` when a person presses **Done** on a note or marks a decision read, and a
-`need-done` when a person ticks a need. What a person says to a slice or a captain on the board is not a
+`need-done` when a person ticks a need. A person's **Go ahead** on a parked card, or `fleet.py go` from a
+terminal, writes what one press means for that park: a `need-done` for each need a person owes, a `read` for
+each decision the ceiling counts where the person chose to mark them read, and a person's `told` only where
+nothing else answers the park — never past a need the fleet checks itself. What a person says to a slice or a captain on the board is not a
 deck line: it goes to that conversation's inbox under `.slipwai/run/talk/`, and the captain program writes a
 `told` from it where it answers a park.
 

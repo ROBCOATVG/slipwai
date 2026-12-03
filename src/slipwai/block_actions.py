@@ -254,7 +254,7 @@ def steps_for(kind: str, row: dict[str, Any]) -> tuple[str, list[str]]:
                 f"grow on a slice branch{what}.",
                 ["Land that change on trunk as a commit of its own, from a checkout of main, with `make verify` "
                  "green before you push. Nothing on the board lands it for you yet.",
-                 f"Then press I have landed it, carry on: {whose} merges trunk and carries on from where it "
+                 f"Then press Done: carry on: {whose} merges trunk and carries on from where it "
                  f"parked."])
     if kind in ("grant", "person", "handback"):
         said = plain_of(row) or said
@@ -263,7 +263,7 @@ def steps_for(kind: str, row: dict[str, Any]) -> tuple[str, list[str]]:
             steps.append("A person with admin cloud credentials applies the grant from a checkout of main: "
                          "the change in `infra/bootstrap/main.tf`, then `make bootstrap`.")
         if row.get("cause") == "host" and kind != "handback":
-            steps.append("Once it is on trunk, press I have landed it, carry on.")
+            steps.append("Once it is on trunk, press Done: carry on.")
         if kind == "handback":
             if any(need.get("met") != "yes" and need.get("who") == "spent" for need in row.get("needs") or []):
                 # The edit by hand is the fallback, not the instruction: the mender lands these (`deck.mend_again`),
@@ -284,6 +284,33 @@ def steps_for(kind: str, row: dict[str, Any]) -> tuple[str, list[str]]:
                                     answer_step(row)]
 
 
+#: The Go ahead button's words, by the kind of block: what pressing it means for this park.
+GO_LABEL = {"person": "Done: carry on", "grant": "Done: carry on", "trunk": "Done: carry on",
+            "demo": "Go ahead: it is right as it is", "machine": "Go ahead: run it again",
+            "other": "Go ahead: run it again"}
+
+
+def go_of(row: dict[str, Any], kind: str) -> dict[str, Any] | None:
+    """The Go ahead button for a park a person can let go on with one press, or None where there is none.
+
+    None for what lifts by itself (paused, a red trunk), what only reading lifts (a park at the decision
+    ceiling), a question (which wants its answer, not *go*), a mock-up (Approve and Reject), and a park whose
+    only open needs are the fleet's own checks: they tick themselves. A park whose answer the ceiling would
+    hold gets the button that marks the decisions read with it, saying so, rather than none (`go_ahead`)."""
+    if row.get("kind") != "parked" or kind not in GO_LABEL or row.get("held") in ("review", "uncounted"):
+        return None
+    if str(row.get("cause") or "") == "budget":
+        kind = "budget"
+    owed = [need for need in row.get("needs") or [] if need.get("met") != "yes"]
+    if owed and not any(need.get("by") == "person" for need in owed):
+        return None
+    label = "Go ahead: give it more time" if kind == "budget" else GO_LABEL[kind]
+    if row.get("held") == "ceiling":
+        return {"label": f"Mark {int(row.get('unread') or 0)} decisions read, and {label[0].lower()}{label[1:]}",
+                "read": True}
+    return {"label": label, "read": False}
+
+
 def action(row: dict[str, Any]) -> dict[str, Any]:
     """The action line of one waiting row: its kind, why, numbered steps, any held answer, and — for a mock-up
     verdict — the feature whose drawing Approve and Reject give it on."""
@@ -292,7 +319,7 @@ def action(row: dict[str, Any]) -> dict[str, Any]:
     release = release_step(row) if kind not in ("ceiling", "decisions") else ""
     if release:
         steps = [f"First: {release} Until then no answer here clears the park.", *steps]
-    found = {"kind": kind, "why": why, "do": steps, "held": held_line(row)}
+    found = {"kind": kind, "why": why, "do": steps, "held": held_line(row), "go": go_of(row, kind)}
     if kind == "mockup":
         found["verdict"] = feature_of(row)
     return found

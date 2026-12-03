@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 
 from .block_card import SCRIPT as ACTION_SCRIPT
 from .block_card import STYLE as ACTION_STYLE
-from .block_card import action_html
+from .block_card import action_html, go_html
 from .fleet import instant
 from .fleet_record import NOTHING, clock_of
 from .inbox_rows import holds_up
@@ -363,7 +363,8 @@ def group_card(group: dict, controls: bool, now: datetime | None = None) -> str:
         buttons = (f'<button type="button" class="go" data-dismiss="{esc(newest_park.get("fairway", ""))}" '
                    f'data-told="{esc(newest_park.get("t", ""))}">Dismiss</button>')
     elif controls and group.get("source") != "told" and sent and (group.get("action") or {}).get("held"):
-        buttons = ""  # the held line says the answer, its time and why it waits: said once
+        # The held line says the answer and why it waits; Go ahead marks the decisions read and lets it through.
+        buttons = go_html((group.get("action") or {}).get("go"), group.get("parks") or [])
     elif controls and group.get("source") != "told" and sent:
         # Said already: what was sent and where it stands, until the captain carries it and the park clears.
         buttons = (f'<p class="placed"><span><b>You said:</b> {esc(sent[-1].get("text", ""))}</span>'
@@ -376,11 +377,10 @@ def group_card(group: dict, controls: bool, now: datetime | None = None) -> str:
         buttons = (f'<button type="button" class="go" data-mend-again=\'{esc(parks)}\'>Have the mender try again'
                    f'</button>')
     elif controls and group.get("source") != "told":
-        # A hand-back's needs are met by trunk or ticked one by one; nothing a person says carries it on.
-        landed = cause == "host" or (group.get("action") or {}).get("kind") == "trunk"
-        label = "I have landed it, carry on" if landed else "Sorted, carry on"
-        buttons = (f'<button type="button" class="go" data-tell-each=\'{esc(parks)}\' '
-                   f'data-message="{esc(label.lower())}: {esc(title)}">{esc(label)}</button>')
+        # Go ahead, for every park on this cause: a person's needs ticked, the fleet's checks left to it, and a
+        # word only where nothing else answers the park (`go_ahead`). "Sorted, carry on" sent a word whatever
+        # the needs, which runs a slice again before what it waits on has landed.
+        buttons = go_html((group.get("action") or {}).get("go"), group.get("parks") or [])
     items = []
     for need in needs:
         index = str(need.get("index", ""))
@@ -416,7 +416,8 @@ def group_card(group: dict, controls: bool, now: datetime | None = None) -> str:
     # Every park's held answer, the newest's steps: several parks on one cause are one thing to do.
     held = "".join(f'<p class="held">{esc(park["held"])}</p>' for park in group.get("parks") or []
                    if park.get("held") and park is not newest)
-    act = held + action_html(group.get("action"), controls, str(newest.get("fairway", "")),
+    acted = group.get("action")  # its Go ahead is drawn once, above, for every park on the cause
+    act = held + action_html({**acted, "go": None} if acted else None, controls, str(newest.get("fairway", "")),
                              str(newest.get("aim") or newest.get("slice") or ""), str(newest.get("key") or ""))
     return (f'<div class="group"><div class="head"><div><h3><span class="chip" data-state="waiting on you">'
             f'{esc(chip)}</span> {esc(title)}</h3><div class="meta">'

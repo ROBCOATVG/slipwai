@@ -7,6 +7,7 @@ otherwise the card says where they will appear.
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from .page_shell import esc
@@ -21,6 +22,8 @@ STYLE = """
 .act ol li{overflow-wrap:anywhere}
 .act .verdict{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .act .verdict input{flex:1;min-width:180px;font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--rule)}
+button.go.go-ahead{font-size:1.05rem;font-weight:600;padding:12px 22px;border-radius:10px;min-height:48px;
+  width:100%;max-width:440px}
 """
 
 #: Approve writes at once; Reject asks for its one line first, in the box beside it.
@@ -39,6 +42,18 @@ document.addEventListener('click', async event => {
     body: JSON.stringify({fairway: data.fairway, slice: data.slice, of: data.of, feature: data.feature,
                           verdict: data.parkVerdict, reason})});
   if (answer.ok) location.reload(); else { pressed.disabled = false; alert(await answer.text()); }
+});
+// Go ahead: one press per park it answers, planned as `fleet.py go` plans it, then one reload.
+document.addEventListener('click', async event => {
+  const pressed = event.target.closest('[data-go-ahead]');
+  if (!pressed) return;
+  pressed.disabled = true;
+  for (const park of JSON.parse(pressed.dataset.goAhead)) {
+    const answer = await fetch('/go-ahead', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({fairway: park.fairway, slice: park.slice || '', read_decisions: park.read === true})});
+    if (!answer.ok) { pressed.disabled = false; alert(await answer.text()); return; }
+  }
+  location.reload();
 });
 """
 
@@ -62,6 +77,16 @@ def verdict_html(action: dict[str, Any], fairway: str, slice_id: str, of: str) -
             f"</div>")
 
 
+def go_html(go: dict[str, Any] | None, parks: list[dict[str, Any]]) -> str:
+    """The big Go ahead button, for every park it answers — `[{fairway, slice}]` — or nothing."""
+    aimed = [{"fairway": str(park.get("fairway") or ""), "slice": str(park.get("aim") or park.get("slice") or ""),
+              "read": bool(go and go.get("read"))} for park in parks if park.get("fairway")]
+    if not go or not aimed:
+        return ""
+    return (f'<button type="button" class="go go-ahead" data-go-ahead=\'{esc(json.dumps(aimed))}\'>'
+            f'{esc(go.get("label", "Go ahead"))}</button>')
+
+
 def action_html(action: dict[str, Any] | None, controls: bool, fairway: str = "", slice_id: str = "",
                 of: str = "") -> str:
     """The action line, drawn: nothing where the row has none."""
@@ -70,5 +95,6 @@ def action_html(action: dict[str, Any] | None, controls: bool, fairway: str = ""
     held = f'<p class="held">{esc(action["held"])}</p>' if action.get("held") else ""
     steps = "".join(f"<li>{esc(step)}</li>" for step in action.get("do") or [])
     verdict = verdict_html(action, fairway, slice_id, of) if controls and "verdict" in action else ""
-    return (f'<div class="act"><p><span class="lbl">Why:</span> {esc(action.get("why", ""))}</p>{held}'
+    go = go_html(action.get("go"), [{"fairway": fairway, "slice": slice_id}]) if controls else ""
+    return (f'<div class="act"><p><span class="lbl">Why:</span> {esc(action.get("why", ""))}</p>{held}{go}'
             f'<p class="lbl">Do:</p><ol>{steps}</ol>{verdict}</div>')

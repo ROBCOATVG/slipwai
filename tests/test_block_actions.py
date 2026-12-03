@@ -94,7 +94,7 @@ class KindTest(unittest.TestCase):
         self.assertEqual(found["kind"], "person")
         self.assertEqual(found["do"][0], "rotate the API key — then press Done beside it on this card.")
         self.assertNotIn("already done", " ".join(found["do"]))
-        self.assertIn("I have landed it, carry on", found["do"][-1])
+        self.assertIn("Done: carry on", found["do"][-1])
 
     def test_a_park_on_the_events_module_rule_names_the_rule_and_what_carry_on_does(self) -> None:
         """manda's S115 parked here with a card that said *a person or the host lands it on main*, which names
@@ -107,14 +107,14 @@ class KindTest(unittest.TestCase):
         self.assertIn("the events module may only grow", found["why"])
         self.assertIn("the gate saw a member removed (`, 'digest'`)", found["why"])
         self.assertNotIn("the host", " ".join([found["why"], *found["do"]]))
-        self.assertIn("I have landed it, carry on: S115 merges trunk and carries on", found["do"][-1])
+        self.assertIn("Done: carry on: S115 merges trunk and carries on", found["do"][-1])
 
     def test_its_card_s_button_says_it_was_landed_whatever_the_park_s_cause(self) -> None:
         said = "S115: events.ts: the events module may only grow on a slice branch, and this change reads as x."
         row = park(slice="S115", what=said)
         card = group_card({**row, "parks": [row], "slices": ["S115"], "action": action(row)}, controls=True)
-        self.assertIn(">I have landed it, carry on</button>", card)
-        self.assertNotIn("Sorted, carry on", card)
+        self.assertIn(">Done: carry on</button>", card)
+        self.assertNotIn("Go ahead: run it again", card)
 
     def test_a_park_in_the_gate_s_words_before_issue_168_is_read_the_same(self) -> None:
         said = "S115: events.ts: the events module is the contract and grows additively — a line was removed."

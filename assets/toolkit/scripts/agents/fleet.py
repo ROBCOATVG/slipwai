@@ -557,6 +557,33 @@ def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, 
     return 0
 
 
+def go(stream: str, slice_id: str = "", note: str = "", read_decisions: bool = False) -> int:
+    """A person's go-ahead to a parked slice or stream (`go_ahead.py`): every need a person owes ticked, the
+    fleet's own checks left to it, and a word where nothing else answers the park. The harbourmaster's next
+    pass clears the park and lights the stream; this starts nothing."""
+    import go_ahead  # noqa: PLC0415 — beside this, and asked only here
+    import inbox  # noqa: PLC0415 — the count the ceiling is held to, as the harbourmaster reads it
+    where = deck_of(stream)
+    if where is None:
+        raise SystemExit(f"`{stream}` has no deck log here. There are: {', '.join(sorted(logs.streams(ROOT)))}")
+    if os.environ.get("SLIPWAI_FAIRWAY"):
+        raise SystemExit("a go-ahead is a person's: a session a captain dispatched may not give one")
+    try:
+        owed = inbox.owed(stream)
+        over = False if owed.get("cruising") else bool(owed.get("over_ceiling"))
+        unreviewed = [str(line.get("t", "")) for line in owed.get("unreviewed") or []]
+    except (SystemExit, OSError, ValueError):
+        over, unreviewed = None, []
+    deck = logs.fold(where.read_text(encoding="utf-8").splitlines())
+    done = go_ahead.plan(logs, deck, logs.harbour_fold(ROOT), stream, slice_id, note, over, unreviewed, read_decisions)
+    if not done.held:
+        with where.open("a", encoding="utf-8") as handle:
+            for line in done.lines:
+                handle.write(line.line())
+    print(go_ahead.said(done, stream, slice_id), file=sys.stderr if done.held else sys.stdout)
+    return 1 if done.held else 0
+
+
 def telling(named: str | None, everyone: bool) -> list[str]:
     """Which streams a `tell` goes to, or a refusal naming the ones there are.
 
@@ -615,12 +642,12 @@ def main(argv: list[str]) -> int:
         prog="fleet", description="Start the harbourmaster and a captain per fairway, and exit",
         epilog="This is not a runner. The state of the run is in the logs, the captains read them, and this "
                "starts processes and gets out of the way — so nothing here can be the thing that died.")
-    parser.add_argument("verb", nargs="?", choices=("start", "relight", "stop", "list", "watch", "tell", "tidy"),
+    parser.add_argument("verb", nargs="?", choices=("start", "relight", "stop", "list", "watch", "tell", "go", "tidy"),
                         default="start",
                         help="`relight` lights whatever should be lit now and starts no harbourmaster — "
                              "what the harbourmaster itself calls once a pass, so a fairway moved up while "
                              "a run is going gets the berth the captain below it gave up")
-    parser.add_argument("words", nargs="*", help="for `tell`: the stream, then the message")
+    parser.add_argument("words", nargs="*", help="for `tell` and `go`: the stream, then the message")
     parser.add_argument("--boilers", type=int, default=None,
                         help="how many captains may run at once (default: the telegraph's)")
     parser.add_argument("--minutes", type=float, default=1.5,
@@ -636,7 +663,9 @@ def main(argv: list[str]) -> int:
                         help="for `tell --need`: what is wrong and why it matters, in a sentence or two of plain "
                              "English with no paths, ids or line numbers — the line the board leads with; one "
                              "per --need, in order, and required")
-    parser.add_argument("--slice", default="", help="for `tell`: the slice the message is about")
+    parser.add_argument("--slice", default="", help="for `tell` and `go`: the slice the message is about")
+    parser.add_argument("--read-decisions", action="store_true",
+                        help="for `go`: mark the decisions the ceiling counts read, so the go-ahead is not held")
     parser.add_argument("--feature", default="", help="for `tell`: the feature (its specs/ directory) it is about")
     parser.add_argument("--dark", action="store_true",
                         help="for `tell --slice --need`: these needs are why the slice's story cannot seed yet")
@@ -644,7 +673,7 @@ def main(argv: list[str]) -> int:
     # and with the plain parse that form was refused as unrecognized arguments.
     parsed = parser.parse_intermixed_args(argv)
     # Stopping, listing and watching change nothing an older app could misplace; the rest write the run.
-    if parsed.verb in ("start", "relight", "tell") and (refused := app_too_old()):
+    if parsed.verb in ("start", "relight", "tell", "go") and (refused := app_too_old()):
         print(refused, file=sys.stderr)
         return 2
     if parsed.verb == "stop":
@@ -659,6 +688,11 @@ def main(argv: list[str]) -> int:
         return 0
     if parsed.verb == "watch":
         return watch(parsed.minutes)
+    if parsed.verb == "go":
+        words = list(parsed.words)
+        if not words:
+            raise SystemExit(f"go takes the stream first. There are: {', '.join(sorted(logs.streams(ROOT)))}")
+        return go(words[0], parsed.slice, " ".join(words[1:]), parsed.read_decisions)
     if parsed.verb == "tell":
         words = list(parsed.words)
         named = words.pop(0) if words and not parsed.everyone else None

@@ -122,6 +122,7 @@
 # why: 2026-12-03 233411de21acdaf5 Try it by capability (changelog.d/29): try_it.py writes capabilities and their stories, reads a date in the past and notices kept data that is gone; capabilities.py and deck_line.py hold the hand's acceptance to the film; the hand's brief says so
 # why: 2026-12-03 720797940f31840b Try it by capability (changelog.d/29), and the harbourmaster's stop is a BaseException so a guarded part of its pass cannot catch it
 # why: 2026-12-04 2d15469bc4f7413b Two slices that wait on each other: clearance clears a view or automation whose only setter waits on it, check-model refuses the knot for any other pattern, and a captain that meets one parks its stream for a person (manda S135/S146)
+# why: 2026-12-04 9f6e8a5fd1a4113c A person's answer on the board meets the question it answers: the harbourmaster writes question-met for an answer waiting in a slice's inbox, so a slice whose question held it from starting can start (manda S135)
 
 02b525de4079ea8e26c476bee0a2ca9052b650080e1cccbdeef3e3c4cebf04e4  event-modelling-memory-none  scripts/agents/ids.py
 02b525de4079ea8e26c476bee0a2ca9052b650080e1cccbdeef3e3c4cebf04e4  event-modelling-postgres-toy-serve  scripts/agents/ids.py
@@ -244,10 +245,6 @@
 4f5d445a1d7a09656290051558b703f3addf80f412429b6e0492186f2fc0fc43  event-modelling-postgres-toy-serve  scripts/agents/benchmark.py
 4f5d445a1d7a09656290051558b703f3addf80f412429b6e0492186f2fc0fc43  standard-memory-none  scripts/agents/benchmark.py
 4f5d445a1d7a09656290051558b703f3addf80f412429b6e0492186f2fc0fc43  standard-postgres-toy-serve  scripts/agents/benchmark.py
-4ff672d5e45744035aa9c46e0d912671c913f72a8234df6ab218d03511ded331  event-modelling-memory-none  scripts/agents/harbourmaster.py
-4ff672d5e45744035aa9c46e0d912671c913f72a8234df6ab218d03511ded331  event-modelling-postgres-toy-serve  scripts/agents/harbourmaster.py
-4ff672d5e45744035aa9c46e0d912671c913f72a8234df6ab218d03511ded331  standard-memory-none  scripts/agents/harbourmaster.py
-4ff672d5e45744035aa9c46e0d912671c913f72a8234df6ab218d03511ded331  standard-postgres-toy-serve  scripts/agents/harbourmaster.py
 50830bc54683b9e6dc297e78648cd1a427acc322a829ca32ed3e1569cb2ff577  event-modelling-memory-none  scripts/agents/run-state.py
 50830bc54683b9e6dc297e78648cd1a427acc322a829ca32ed3e1569cb2ff577  event-modelling-postgres-toy-serve  scripts/agents/run-state.py
 50830bc54683b9e6dc297e78648cd1a427acc322a829ca32ed3e1569cb2ff577  standard-memory-none  scripts/agents/run-state.py
@@ -274,6 +271,10 @@
 58942d41fb145b2f344c804eac8d5105ec5feb6a09c03e94c8354ea8ca85b705  event-modelling-postgres-toy-serve  scripts/agents/command_text.py
 58942d41fb145b2f344c804eac8d5105ec5feb6a09c03e94c8354ea8ca85b705  standard-memory-none  scripts/agents/command_text.py
 58942d41fb145b2f344c804eac8d5105ec5feb6a09c03e94c8354ea8ca85b705  standard-postgres-toy-serve  scripts/agents/command_text.py
+5b2aea977245fc85151b7441893393e67b00c2286a41ef2b2499b402be9188fd  event-modelling-memory-none  scripts/agents/harbourmaster.py
+5b2aea977245fc85151b7441893393e67b00c2286a41ef2b2499b402be9188fd  event-modelling-postgres-toy-serve  scripts/agents/harbourmaster.py
+5b2aea977245fc85151b7441893393e67b00c2286a41ef2b2499b402be9188fd  standard-memory-none  scripts/agents/harbourmaster.py
+5b2aea977245fc85151b7441893393e67b00c2286a41ef2b2499b402be9188fd  standard-postgres-toy-serve  scripts/agents/harbourmaster.py
 5cb3ad0016b9f42ae49758cd2223422fe0b9279f6a31fffb90ed738bacf27ecd  event-modelling-memory-none  scripts/agents/mender.py
 5cb3ad0016b9f42ae49758cd2223422fe0b9279f6a31fffb90ed738bacf27ecd  event-modelling-postgres-toy-serve  scripts/agents/mender.py
 5cb3ad0016b9f42ae49758cd2223422fe0b9279f6a31fffb90ed738bacf27ecd  standard-memory-none  scripts/agents/mender.py

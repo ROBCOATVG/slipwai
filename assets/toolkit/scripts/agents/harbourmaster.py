@@ -1697,7 +1697,7 @@ def once() -> int:
     written += needs_met(written)
     written += questions_met(written)
     written += mends_again(written)
-    written += landings(trunk_state)
+    written += landings()
     if mending():
         # Last, so a need this pass ticked is not offered, and after the trunk lines so a red this pass found
         # is mended in it. Each pass finishes an attempt that is over or starts the next one; none waits.
@@ -1714,16 +1714,22 @@ def once() -> int:
 LANDABLE = re.compile(r"^(?:triage|assess|draft|launch|stage)/[A-Za-z0-9][\w.,-]*$")
 
 
-def landings(trunk_state: str) -> list[logs.Entry]:
+def landings() -> list[logs.Entry]:
     """Land every branch `landing.py` queued: a stage's work committed beside trunk rather than on it.
 
     The same rebase, gate and advance as a slice's (`merge_branch`), so a board action's commit reaches the
     forge's trunk through the one gate everything takes, with nobody present. One line each, `landed` or
     `land-refused`, and the queue file goes either way, so a refusal is said once rather than every pass.
-    Nothing lands on a red trunk, exactly as no slice does; the queue waits for green.
+
+    **A red trunk does not hold the queue**, as it holds a slice's merge. What is queued here is a person's
+    board action, or a fix they agreed with a session — and that is how a red trunk the mender may not fix
+    gets fixed: moustache-rating-app's CI refused `pip install PyYAML`, the mender may not add a workflow step,
+    the person chose that step on the board, and the queue waited for the green only that commit could bring.
+    The mender's own fix lands on a red trunk through this same gate (`mend_land`); so does this, and a fix
+    whose gate fails is refused with why, never left waiting.
     """
     place = logs.run_dir(ROOT) / "landing"
-    if trunk_state == "red" or not place.is_dir():
+    if not place.is_dir():
         return []
     found: list[logs.Entry] = []
     for path in sorted(place.glob("*.json")):

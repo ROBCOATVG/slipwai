@@ -12,10 +12,11 @@ from __future__ import annotations
 import unittest
 
 import checkout_packages  # noqa: F401
-from harbourmaster_fixture import Fixture
+from harbourmaster_fixture import AGENTS, Fixture
 
-from slipwai import logs
+from slipwai import logs, talk
 from slipwai.fleet import fairways
+from slipwai.talk_said import answer
 
 MODEL = ("docs/event-model/model.yaml, per D523: reconcile to events.ts; cite D523 in a comment on each block "
          "changed")
@@ -54,6 +55,66 @@ class StaleTest(Fixture):
     def test_an_unmerged_slice_s_question_still_stands(self) -> None:
         self.handed_back()
         self.run_once()
+        self.assertEqual(self.receipts("question-met"), [])
+        self.assertEqual(self.receipts("need-met"), [])
+
+
+class AnsweredOnTheBoardTest(Fixture):
+    """A person's answer closes the question it answers, though the slice that asked it has not run (manda, S135).
+
+    S146's example map handed S135 three questions as a `told` with a decision need. The person answered on the
+    board, and the answer went into S135's inbox, where only S135's own driver reads it. S135 could not start
+    while the question stood open, so nothing ever read it: the captain said *nothing to start* and exited, and
+    the feature said *building* for good with every other slice merged.
+    """
+
+    TOLD = "2026-12-03T16:44:20Z"
+
+    def setUp(self) -> None:
+        super().setUp()
+        place = self.root / "scripts/agents"
+        (place / "talk.py").write_text((AGENTS / "talk.py").read_text(encoding="utf-8"), encoding="utf-8")
+        self.deck("modelling", "MOD",
+                  logs.entry("told", fairway="MOD", slice="S135", by="session", t=self.TOLD,
+                             message="three reader questions owed before S135 merges",
+                             needs=[{"what": "how a spread is written", "by": "person", "decide": True,
+                                     "question": "S135-decide-1"}]),
+                  logs.entry("question", fairway="MOD", slice="S135", id="S135-decide-1",
+                             what="How is a spread written?", t=self.TOLD))
+
+    def receipts(self, kind: str) -> list[dict]:
+        return [entry.fields for entry in self.harbour() if entry.kind == kind]
+
+    def passes(self) -> None:
+        for _ in range(2):
+            done = self.run_once()
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_a_person_s_answer_waiting_for_a_slice_that_has_not_run_meets_the_question_and_its_need(self) -> None:
+        answer(self.root, "MOD", "S135-decide-1", "As the spread against MW.")
+        self.passes()
+        self.assertEqual(self.receipts("question-met"), [{
+            "fairway": "MOD", "id": "S135-decide-1",
+            "how": "a person answered it on the board: As the spread against MW."}])
+        self.assertEqual([(m["parked"], m["need"]) for m in self.receipts("need-met")], [(self.TOLD, 0)])
+        self.assertEqual([m["told"] for m in self.receipts("told-met")], [self.TOLD])
+        [stream] = fairways(self.root)[0]
+        self.assertEqual(stream.asked, [], "the board no longer asks it")
+        [waiting] = talk.queued(talk.place(logs.run_dir(self.root), "MOD", "S135"))
+        self.assertEqual(waiting["text"], "As the spread against MW.", "and the slice still hears the words")
+
+    def test_a_changed_answer_is_the_one_recorded(self) -> None:
+        answer(self.root, "MOD", "S135-decide-1", "In points.")
+        [sent] = talk.inbox(talk.place(logs.run_dir(self.root), "MOD", "S135"))
+        answer(self.root, "MOD", "S135-decide-1", "As the spread against MW.", replaces=str(sent["id"]))
+        self.passes()
+        [met] = self.receipts("question-met")
+        self.assertEqual(met["how"], "a person answered it on the board: As the spread against MW.")
+
+    def test_a_session_s_word_is_not_a_person_s_answer(self) -> None:
+        talk.send(talk.place(logs.run_dir(self.root), "MOD", "S135"), "say", "decided it myself", by="session",
+                  of="question:S135-decide-1")
+        self.passes()
         self.assertEqual(self.receipts("question-met"), [])
         self.assertEqual(self.receipts("need-met"), [])
 

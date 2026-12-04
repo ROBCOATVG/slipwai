@@ -121,7 +121,9 @@ def asked_by(root: Path, fairway: str, question: str) -> str:
 def answer(root: Path, fairway: str, question: str, message: str, replaces: str = "") -> str:
     """A person's answer to a question: to the slice that asked it, where the captain carries it to the park
     and records the decision when it carries the slice on; to the captain where no slice asked it. It carries
-    `question:<id>`, which is how the question's row shows it was answered."""
+    `question:<id>`, which is how the question's row shows it was answered and how the harbourmaster sees a
+    question nobody owes an answer any more (`answered_on_board`): for a slice that has not run, the only thing
+    that does, since its driver, the one reader of its inbox, is never up while the question holds it."""
     if not fairway or not message.strip():
         raise ValueError("an answer needs a stream to go to and something to say")
     if not SLICE.fullmatch(question):

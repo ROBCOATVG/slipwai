@@ -103,6 +103,10 @@ try:  # the careen's one writer reads and writes its page through it; a toolkit 
     import careen  # noqa: E402
 except ImportError:  # pragma: no cover - a toolkit older than the harbourmaster writing the careen
     careen = None  # type: ignore[assignment]
+try:  # a person's answer waiting in a slice's inbox is read through it; without it only a decision closes one
+    import talk  # noqa: E402
+except ImportError:  # pragma: no cover - a toolkit older than the board's inboxes
+    talk = None  # type: ignore[assignment]
 import claims  # noqa: E402
 import conflicts  # noqa: E402 — a conflict is settled where the rebase stopped, where it can be
 import evidence  # noqa: E402 — the captain's rule for when a seed is still evidence, read here too
@@ -2130,6 +2134,37 @@ def answered_since(said: str, slice_id: str, landed: set[str], deck: list[logs.E
     return f"{slice_id} has merged and {', '.join(cited)} answers it" if cited else ""
 
 
+def answered_on_board(fairway: str, asked: logs.Entry) -> str:
+    """How a person answered this question on the board, or "": the newest message they sent in reply to it —
+    signed, theirs, and not taken back — in the conversation it went to, the asking slice's or the stream
+    captain's where the question names no slice.
+
+    The board sends an answer to the slice that asked, where only that slice's driver reads it. A slice whose
+    question stands open is never started, so its driver is never up: manda's S135 waited on S135-decide-1 with
+    the person's answer in its inbox, its captain said *nothing to start* and exited, and its feature said
+    *building* for good. The words stay in the inbox, delivered when the slice runs; this only says nobody owes
+    the answer any more, which is what lets it run."""
+    if talk is None:
+        return ""
+    named = str(asked.fields.get("id", ""))
+    slice_id = str(asked.fields.get("slice") or "")
+    run = logs.run_dir(ROOT)
+    try:
+        homes = [talk.place(run, fairway, slice_id)] if talk.NAME.fullmatch(slice_id) else []
+        homes.append(talk.place(run, fairway, talk.CAPTAIN))
+    except ValueError:
+        return ""
+    for home in homes:
+        try:
+            replies = [one for one in talk.queued(home) if one.get("from") == talk.PERSON
+                       and str(one.get("of", "")) == f"question:{named}"]
+        except OSError:
+            continue
+        if replies:
+            return f"a person answered it on the board: {str(replies[-1].get('text', '')).strip()}"
+    return ""
+
+
 def owned() -> mender.Owners:
     """What the slices in flight hold, for the mender: each path an open slice's branch changes against trunk,
     and the slices that have merged, whose own folders are nobody's now (`need_owner.path_refusal`)."""
@@ -2150,8 +2185,9 @@ def owned() -> mender.Owners:
 def questions_met(already: list[logs.Entry]) -> list[logs.Entry]:
     """A `question-met` receipt for every open question nobody owes an answer to any more: the need it was
     asked for is met — trunk has it, or a person ticked it — or its slice has merged and a recorded decision
-    it cites answers it. Only a `decision` with the question's own id closed one before, and a need asked as
-    a question and then met another way left its question on the board for good (manda's S110-decide-2)."""
+    it cites answers it, or a person answered it on the board (`answered_on_board`). Only a `decision` with the
+    question's own id closed one before, and a need asked as a question and then met another way left its
+    question on the board for good (manda's S110-decide-2)."""
     harbour = [*harbour_entries(), *already]
     closed = {(str(e.fields.get("fairway", "")), str(e.fields.get("id", ""))) for e in harbour if e.kind == "question-met"}
     met = {(str(e.fields.get("fairway", "")), str(e.fields.get("parked", "")), int(e.fields.get("need", -1))): e
@@ -2172,7 +2208,8 @@ def questions_met(already: list[logs.Entry]) -> list[logs.Entry]:
                 continue
             ticked = met.get((fairway, *asked_for[named])) if named in asked_for else None
             how = (f"the need it was asked for is met: {ticked.fields.get('how', '')}" if ticked is not None else
-                   answered_since(f"{e.fields.get('what', '')}", str(e.fields.get("slice", "")), landed, deck))
+                   answered_since(f"{e.fields.get('what', '')}", str(e.fields.get("slice", "")), landed, deck)
+                   or answered_on_board(fairway, e))
             if how:
                 closed.add((fairway, named))
                 found.append(logs.entry("question-met", harbour=True, fairway=fairway, id=named, how=how[:300]))
@@ -2209,6 +2246,11 @@ def needs_met(already: list[logs.Entry]) -> list[logs.Entry]:
                   for e in deck if e.kind == "need-done" and str(e.fields.get("fairway", "")) == fairway}
         # A need that is a decision is asked as a `question` (`fleet.py tell`), and is met by its answer.
         decided = {str(e.fields.get("id", "")): str(e.fields.get("what", "")) for e in deck if e.kind == "decision"}
+        # Or by a `question-met`: a person's answer on the board meets the question before any decision is
+        # written (`answered_on_board`), and the hand-back that asked it leaves *Waiting on you* with it.
+        decided |= {str(e.fields.get("id", "")): str(e.fields.get("how", "")) for e in [*harbour, *already]
+                    if e.kind == "question-met" and str(e.fields.get("fairway", "")) == fairway
+                    and str(e.fields.get("id", "")) not in decided}
         landed = landed_slices(deck, harbour, fairway)
         for park in [*logs.open_parks(deck, harbour, fairway), *open_tolds(deck, harbour, fairway)]:
             needs = park.fields.get("needs")

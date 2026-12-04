@@ -55,6 +55,12 @@ OpenSSL's own file and never the keychain, so a self-hosted forge behind an orga
 no forge was recorded, and the project's first merge was refused. The System keychain's certificates are
 now added to what every request verifies against; a login keychain is not read.
 
+**A remote typed for a cloud target is no longer asked for again while `./init` is adding it.** A target that
+deploys is handed its repository by `./init`, which adds `origin` near its end; until then the board read the
+project as having no remote and showed *Add the remote* for the URL just typed. The URL is now kept until
+`origin` exists, the question is not shown meanwhile, and where `./init` stopped before adding it, Cast off
+adds it and publishes.
+
 **Catch-up:** `slipwai migrate`, then *Update to newest* on the card (`make try-update`). A Try it started
 before this has no record of its volumes, so where its links already open nothing, *Start over with fresh
 data* (`make try-fresh`) once.

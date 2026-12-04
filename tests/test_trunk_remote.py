@@ -89,6 +89,35 @@ esac
         self.assertIn("could not be created (HTTP 403: no)", said)
         self.assertIn("git push -u origin main", said)
 
+    def harbour(self) -> None:
+        """A project the fleet can sail: what `unasked` reads before it asks anything."""
+        (self.root / trunk_remote.CONFIG).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / trunk_remote.CONFIG).write_text("{}\n", encoding="utf-8")
+
+    def test_a_remote_typed_for_a_target_that_deploys_is_not_asked_for_while_init_has_it(self) -> None:
+        """moustache-rating-app: a Gitea URL typed on the board, and "Add the remote" shown while `./init`,
+        which adds `origin` near its end, was still installing Spec Kit."""
+        self.harbour()
+        self.assertTrue(trunk_remote.unasked(self.root), "no remote and none typed is asked for")
+        trunk_remote.given(self.root, "", deployed=URL)
+        self.assertFalse(trunk_remote.has_remote(self.root), "`./init` adds it, not this")
+        self.assertFalse(trunk_remote.unasked(self.root))
+        self.assertEqual(trunk_remote.card(self.root), "")
+
+    def test_once_init_has_added_it_nothing_is_kept(self) -> None:
+        self.harbour()
+        trunk_remote.given(self.root, "", deployed=URL)
+        self.git("remote", "add", "origin", URL)
+        self.assertEqual(trunk_remote.pending(self.root), "")
+
+    def test_where_init_stopped_before_adding_it_cast_off_adds_it_and_publishes(self) -> None:
+        self.harbour()
+        trunk_remote.given(self.root, "", deployed=URL)
+        trunk_remote.ready_to_sail(self.root)  # refused would raise
+        self.assertEqual(trunk_remote.remote_url(self.root), URL)
+        self.assertEqual(self.git("rev-parse", "main", where=self.forge).stdout, self.git("rev-parse", "main").stdout)
+        self.assertEqual(trunk_remote.pending(self.root), "")
+
     def test_no_origin_is_nothing_to_publish(self) -> None:
         self.assertEqual(trunk_remote.publishing(self.root), ())
 

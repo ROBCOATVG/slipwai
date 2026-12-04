@@ -83,6 +83,15 @@ class InboxTest(Project):
         self.write([claim, park])
         self.assertEqual(len(self.inbox.owed("ORD", NOW)["parks"]), 1, "a claim before the park answers nothing")
 
+    def test_a_slice_park_is_answered_by_a_later_withdrawal_of_that_slice(self) -> None:
+        """manda's S118, S120 and S127: withdrawn when no chart named them, and still read as waiting here."""
+        park = {"kind": "parked", "fairway": "ORD", "slice": "L13", "t": at(120), "why": "nothing to build"}
+        gone = {"kind": "withdrawn", "fairway": "ORD", "slice": "L13", "t": at(60), "why": "no chart names it"}
+        self.write([park, gone])
+        self.assertEqual(self.inbox.owed("ORD", NOW)["parks"], [])
+        self.write([gone, park])
+        self.assertEqual(len(self.inbox.owed("ORD", NOW)["parks"]), 1, "a withdrawal before the park answers nothing")
+
     def test_a_park_is_waiting_on_you(self) -> None:
         self.write([{"kind": "parked", "fairway": "ORD", "t": at(5), "why": "decide"}])
         self.assertEqual(self.inbox.owed("ORD", NOW)["parks"][0]["waiting_on"], "you")

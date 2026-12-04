@@ -204,11 +204,13 @@ def open_parks(written: list[dict], fairway: str) -> list[dict]:
 
     A park of one slice is also answered by a later `claimed` of that slice by this fairway: the captain
     took it up again, so it is not waiting on anyone. Later by place, so a claim in the same second counts.
+    And by a later `withdrawn`, as `logs.open_parks` has it: a slice no chart names any more waits on nobody.
+    manda's S118, S120 and S127 were withdrawn and still read here as waiting on a person two days later.
     """
     receipts = {(str(line.get("fairway")), str(line.get("parked")))
                 for line in written if line.get("kind") == "cleared"}
     last_claim = {str(line["slice"]): index for index, line in enumerate(written)
-                  if line.get("kind") == "claimed" and line.get("slice")
+                  if line.get("kind") in ("claimed", "withdrawn") and line.get("slice")
                   and str(line.get("fairway", fairway)) == fairway}
     # A park an earlier slipwai wrote and a person dismissed as obsolete, as `logs.open_parks` reads it.
     dismissed = {str(line.get("told")) for line in written if line.get("kind") == "read" and not line.get("inbox")}

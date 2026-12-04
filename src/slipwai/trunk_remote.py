@@ -6,6 +6,13 @@ and a repository with no remote has no forge to ask, so every merge is refused u
 the repository its person typed on the board had gone nowhere, because only a target that deploys was ever
 handed it. So the board gives every project the remote it was told, and where it was told none it asks at
 Cast off and Continue the build, once, rather than at the first merge after a day of work.
+
+**A remote typed for a target that deploys is kept until `./init` adds it** (`PENDING`). Such a target is handed
+its repository by `./init`, whose bootstrap adds `origin` and pushes near its end, minutes after the project
+is made. Until then the project has no `origin`, and the board read that as never asked: moustache-rating-app
+was given a Gitea URL and shown "Add the remote" while `./init` was still installing Spec Kit. So the URL is
+kept in the run folder, the question is not asked while it is, and where `./init` stopped before adding it,
+Cast off adds it then (`ready_to_sail`) rather than asking for what the person already typed.
 """
 from __future__ import annotations
 
@@ -20,6 +27,7 @@ from .errors import GenerationError
 from .forge_offer import offer
 from .init_run import Step
 from .loaded_forges import choose, ensure, installed, settle
+from .logs import run_dir
 from .page_shell import esc
 from .project.harbour import CONFIG
 from .shell_environment import login_environment
@@ -32,6 +40,31 @@ GITHUB = re.compile(r"github\.com[:/](?P<repository>[^/\s]+/[^/\s]+?)(?:\.git)?/
 
 ASK = ("This repository has no remote, so the harbourmaster can read no CI before a merge and would refuse "
        "every one the fleet asks for. Add the remote trunk's CI runs on, or say this project has no CI.")
+
+
+#: The remote typed for a target that deploys, kept in the run folder until `./init` has added it as `origin`.
+PENDING = "remote-given"
+
+
+def pending(root: Path) -> str:
+    """The URL typed for this project that `./init` has not added yet, or `""`: none was, or `origin` is there."""
+    if has_remote(root):
+        return ""
+    try:
+        return (run_dir(root) / PENDING).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def keep_pending(root: Path, url: str) -> None:
+    """Keep `url` for `ready_to_sail`, where it is added if `./init` never did. Nothing where it cannot be
+    written: the question is then asked, as it was before."""
+    try:
+        folder = run_dir(root)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / PENDING).write_text(url.strip() + "\n", encoding="utf-8")
+    except OSError:
+        return
 
 
 def has_remote(root: Path) -> bool:
@@ -51,7 +84,7 @@ def unasked(root: Path) -> bool:
     `"ci": "off"`. Not a harbour at all — no git, no `harbour.json` — is nothing this can settle."""
     if not (root / ".git").exists() or not (root / CONFIG).is_file():
         return False
-    return not has_remote(root) and not ci_off(root)
+    return not has_remote(root) and not ci_off(root) and not pending(root)
 
 
 def add_remote(root: Path, url: str, now: bool = True) -> str:
@@ -145,6 +178,9 @@ def ready_to_sail(root: Path) -> None:
     onto a missing one waits for ever."""
     if unasked(root):
         raise ValueError(ASK)
+    if url := pending(root):
+        # Typed when the project was made and never added, because `./init` stopped before its bootstrap did.
+        add_remote(root, url)
     if not unpublished(root):
         return
     lines: list[str] = []
@@ -188,6 +224,7 @@ def given(root: Path, url: str, deployed: str | None = None) -> str:
     so the project says which it is on. Every other target was handed nothing, and its fleet refused every
     merge for want of the remote the person had typed."""
     if deployed and deployed.strip():
+        keep_pending(root, deployed)
         return settle(root, deployed, commit=False)
     if not url.strip():
         return ""

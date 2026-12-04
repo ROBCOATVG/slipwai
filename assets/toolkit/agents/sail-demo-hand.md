@@ -86,8 +86,10 @@ same recording rather than starting another. After the last example, `agent-brow
 `python3 scripts/agents/try_it.py film stop <feature> <capability>`. Walking one slice where the project reads each slice, the film
 is the slice's, named by its id where the capability's name would go. One film per capability; a later walk
 replaces it. It is what a person watches on the board before they have time to use the thing themselves,
-and it is not evidence: the screenshots are still what the log cites, and a walk that could not be filmed is
-said, not retried.
+and the screenshots are still what the log cites. **A capability with a screen is not accepted without its
+film**: `deck_line.py accepted` and `demo-due` refuse one until `film stop` has written it, so a walk whose
+recording failed is walked again with the film running. Where no browser can be driven here at all, say that
+and stop; a person accepts it on the board.
 
 Your writes are the demo log — `specs/<feature>/capabilities/<capability>/demo-log.md` walking a capability,
 `{{demo-log}}` walking one slice — one section per demo, in the shape that file shows, and the screenshots and

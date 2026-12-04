@@ -101,6 +101,7 @@ slice-hardening  2c800d800f031e4e  1  src/slipwai/project/mutation.py
 walk-bound  35b302f6bd8a4a7a  2  assets/toolkit/agents/sail-demo-hand.md
 walk-bound  35b302f6bd8a4a7a  2  assets/toolkit/commands/sail.md
 walk-bound  35b302f6bd8a4a7a  5  assets/toolkit/scripts/agents/benchmark.py
+walk-bound  35b302f6bd8a4a7a  1  assets/toolkit/scripts/agents/capabilities.py
 walk-bound  35b302f6bd8a4a7a  1  assets/toolkit/scripts/agents/deck_line.py
 walk-bound  35b302f6bd8a4a7a  3  assets/toolkit/scripts/agents/try_it.py
 walk-bound  35b302f6bd8a4a7a  1  src/slipwai/project/harbour.py
@@ -110,3 +111,4 @@ walk-bound  35b302f6bd8a4a7a  1  src/slipwai/project/harbour.py
 # reread: 2026-11-23 walk-bound: issue 154: the walk bound is unchanged; what is left after the last walk is stowed in the capability's stowed.md, which the harbourmaster carries into the careen
 # reread: 2026-11-23 gates-when: slipwai#154: the last-slice gates rule moved from harbourmaster.ungated into capabilities.ungated, the one predicate the captain and the harbourmaster both ask; checked the moved text states the rule as its owner does
 # reread: 2026-11-23 release-modes: slipwai#154: the last-slice gates rule moved from harbourmaster.ungated into capabilities.ungated, the one predicate the captain and the harbourmaster both ask; checked the moved text states the rule as its owner does
+# reread: 2026-12-03 walk-bound: capabilities.unfilmed names the run folder walks/ where the films are kept; it says nothing of how many times a capability is walked, so it is not a copy of the bound

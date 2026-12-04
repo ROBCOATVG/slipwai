@@ -6,7 +6,11 @@ hand-backs probably landed already, a park an earlier slipwai wrote, and decisio
 so the person read the whole list as work to do by hand and could not find the three.
 
 So each row is a title, one line of why, where it came from, and the button that finishes it; the card it was
-is kept under *Details*, for the steps and the box to answer in. The sections are what a person does with them:
+is kept under *Details*, for the steps and the box to answer in. A row that needs a judgement has **Talk about
+this** where its answer box was: one line is rarely where a judgement gets made, so the press opens the
+console on that question, the person talks it through, and the answer is sent from under the conversation
+(`console_page`), to the same slice and carrying the same marks the box carried. The sections are what a
+person does with them:
 **Needs your judgement** (what only they can decide), **The mender tried these** (the trunk mender would
 land them and has spent its attempts: *Have the mender try again*), **Needs your hands** (a thing on this
 machine, or a need only a person can tick, with why it is theirs), and **Tidy up** (probably done, obsolete,
@@ -52,9 +56,6 @@ STYLE = """
 .w-text{display:grid;gap:2px;min-width:0}.w-text b{font-size:.95rem;overflow-wrap:anywhere}
 .w-text span{color:var(--ink-2);font-size:.86rem}.w-text small{color:var(--ink-3);font-size:.78rem}
 .w-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
-.w-say{display:flex;gap:6px;flex:1 1 320px;min-width:min(100%,320px)}
-.w-say input{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;
-  background:var(--paper);color:var(--ink)}
 .w-row details{grid-column:1/-1}.w-row details>summary{cursor:pointer;color:var(--ink-3);font-size:.8rem}
 @media (max-width:640px){.w-row{grid-template-columns:1fr}.w-act{justify-content:flex-start}}
 """
@@ -89,15 +90,19 @@ def button(face: str, calls: list[tuple[str, dict]], primary: bool = True) -> st
             f"data-w-post='{esc(json.dumps(calls))}'>{esc(face)}</button>")
 
 
-def answer_box(fairway: str, slice_id: str, of: str, question: str = "", primary: bool = True) -> str:
-    """The box a question or a park is answered in, in the row itself: the bridge's own `data-tell` handler
-    sends it (`/tell`), to the slice that asked, carrying what it answers. *Answer* used to open the row's
-    Details, whose question was folded again inside, so a person pressed it and saw nothing happen."""
-    box = "w-say-" + "".join(ch if ch.isalnum() else "-" for ch in f"{fairway}-{slice_id}-{of or question}")
-    asks = f' data-question="{esc(question)}"' if question else ""
-    return (f'<span class="w-say"><input id="{esc(box)}" placeholder="Type an answer…" aria-label="Type an answer">'
-            f'<button type="button" class="{"go" if primary else "install"}" data-tell="{esc(fairway)}" '
-            f'data-box="{esc(box)}"{asks} data-slice="{esc(slice_id)}" data-of="{esc(of)}">Send</button></span>')
+#: How much of what was asked goes with the press. The console reads the logs for the rest.
+ASKED = 1500
+
+
+def talk_button(title: str, asked: str, fairway: str, slice_id: str, of: str, question: str = "",
+                primary: bool = True) -> str:
+    """*Talk about this*, where a question or a park had a one-line box: it opens the console on this row
+    (`console_page`), and what it carries is what the box carried — the slice that asked, what the answer is
+    an answer to — so the answer sent at the end of the talk lands where a typed one did."""
+    about = {"title": title, "asked": asked[:ASKED], "fairway": fairway, "slice": slice_id, "of": of,
+             "question": question}
+    return (f'<button type="button" class="{"go" if primary else "install"}" '
+            f"data-w-talk='{esc(json.dumps(about))}'>Talk about this</button>")
 
 
 def opener(face: str, primary: bool = True) -> str:
@@ -158,8 +163,10 @@ def group_row(group: dict, controls: bool, answers: str = "") -> tuple[str, dict
         row["buttons"] = opener("Read them")
         return "tidy", row
     newest = max(parks or [{}], key=lambda park: str(park.get("t", "")))
-    row["buttons"] = answer_box(str(newest.get("fairway") or ""), str(newest.get("aim") or newest.get("slice") or ""),
-                                str(newest.get("key") or ""))
+    asked = " ".join(bit for bit in (str(group.get("plain") or group.get("what") or ""),
+                                     *(str(need.get("what") or "") for need in unmet)) if bit)
+    row["buttons"] = talk_button(title, asked, str(newest.get("fairway") or ""),
+                                 str(newest.get("aim") or newest.get("slice") or ""), str(newest.get("key") or ""))
     return "judgement", row
 
 
@@ -182,11 +189,12 @@ def inbox_row(row: dict, controls: bool, streams: dict | None) -> tuple[str, dic
             found["detail"] = "Nothing waits on this: the chart went ahead on the recommendation it names."
             found["buttons"] = (button("Keep the recommendation", [("/keep", {"fairway": row["fairway"],
                                                                              "id": str(row.get("id") or "")})])
-                                + answer_box(str(row["fairway"]), "chart", str(row.get("key") or ""),
-                                             str(row.get("id") or ""), primary=False))
+                                + talk_button(found["title"], text, str(row["fairway"]), "chart",
+                                              str(row.get("key") or ""), str(row.get("id") or ""), primary=False))
             return "judgement", found
-        found["buttons"] = answer_box(str(row["fairway"]), str(row.get("aim") or row.get("slice") or ""),
-                                      str(row.get("key") or ""), str(row.get("id") or ""))
+        found["buttons"] = talk_button(found["title"], text, str(row["fairway"]),
+                                       str(row.get("aim") or row.get("slice") or ""), str(row.get("key") or ""),
+                                       str(row.get("id") or ""))
         return "judgement", found
     if kind == "unreadable":
         found["buttons"] = opener("Repair it")

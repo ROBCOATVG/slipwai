@@ -197,6 +197,9 @@ SPENT_PLAIN = ("This slice has been run as many times as it may be without a per
 #: A park that holds a whole stream because its work did not travel with it from another machine.
 STRANDED_PLAIN = ("This stream was taken over from another machine, and the work in progress there did not "
                   "come with it. A person needs to bring that work across, or say to start the slice again.")
+#: A park that holds a stream because two of its slices wait on each other.
+KNOT_PLAIN = ("Two slices in this stream each wait on the other, so neither can start. A person needs to "
+              "change the split so that one of them can go first.")
 #: What a need the captain carries says first, where the words it was given are not plain enough to lead with.
 NEED_PLAIN = "A person needs to do what the details ask before this slice can go on."
 #: A need's own words lead only where they are this short: one or two sentences, not a paragraph.
@@ -601,6 +604,11 @@ def next_slices(fairway: str, beside: list[str]) -> tuple[list[str], str]:
             return [last], ""
         return [], f"every slice of {fairway} is claimed or merged"
     state, why = clearance.position(charted, folded_logs, left[0], done)
+    # Two slices waiting on each other are what holds the stream, whichever slice comes first in the list.
+    for one in left[1:]:
+        tied = clearance.position(charted, folded_logs, one, done)
+        if clearance.KNOT in tied[1]:
+            return [], f"{one} waits on {tied[1]}"
     return [], (f"{left[0]} may run, and not beside {', '.join(beside)}, which the slice graph's "
                 f"parallel_ok_with leaves out" if state in abreast.READY else f"{left[0]} waits on {why}")
 
@@ -3255,6 +3263,10 @@ def turn(fairway: str) -> str:
                         f"for the harness, and {why}")
             holding = held_said(fairway, [*offered, *resuming(found)])
             why = why or ("every slice that may start is held" if offered else "nothing is cleared to start")
+            if clearance.KNOT in why and not held:
+                # Nothing a turn can change: the split has to, and only a person may say how.
+                write(feature, fairway, logs.entry("parked", fairway=fairway, why=why, plain=KNOT_PLAIN))
+                return f"captain: {fairway} parked — {why}"
             why = parked_first(found, fairway, why)
             return f"captain: nothing to start in {fairway} — {why}" + (f"; {holding}" if holding else "")
         said = sail_out(feature, fairway, choose(feature, fairway, first, 1, [],

@@ -163,6 +163,12 @@ def capability_line(kind: str, capability: str, feature: str = "", by: str = "")
     refused = capabilities.acceptable(row)
     if refused:
         raise Refused(refused)
+    if row.get("unfilmed"):
+        raise Refused(f"{capability} has a screen and no film of its walk, and the film is what a person watches: "
+                      f"walk it again in a browser with the film running — `python3 scripts/agents/try_it.py film "
+                      f"start {name} '{capability}'`, a `film chapter` at each example, `film stop` — then write "
+                      f"this line. Where no browser can be driven here, say so and stop: a person accepts it on "
+                      f"the board")
     fairway = row["fairways"][-1]
     if kind == "demo-due":
         return name, logs.entry("demo-due", fairway=fairway, capability=capability)

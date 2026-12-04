@@ -165,7 +165,7 @@ class HarbourTest(Harbour):
         self.slice_branch("L02")
         harbourmaster = self.load("harbourmaster")
         harbourmaster.gate = lambda: [sys.executable, "-c", "print('verify: all gates passed')"]
-        landed = harbourmaster.landings("green")
+        landed = harbourmaster.landings()
         self.assertEqual([entry.kind for entry in landed], ["landed"], [entry.fields for entry in landed])
         for slice_id in ("L01", "L02"):
             commit, fault, _, note = harbourmaster.merge_branch(f"slice/{slice_id}")
@@ -178,6 +178,38 @@ class HarbourTest(Harbour):
         self.assertIn("implement L02", subjects)
         self.assertEqual((self.root / RECORD).read_text(encoding="utf-8"), PROPOSED)
         self.assertEqual(level(self.root, "main")["stranded"], [])
+
+
+class RedTrunkTest(Harbour):
+    """A fix a person agreed on the board lands on a red trunk, through the gate (moustache-rating-app, D25).
+
+    Trunk was red because CI's Python refused `pip install PyYAML`. The trunk mender may not add a workflow step,
+    so it gave up; the person chose the step on the board, and the session committed it beside trunk and queued
+    it. `landings` waited for green — which only that commit could bring — so it never landed, and the person was
+    told to push to `main` by hand. The mender's own fix lands on a red trunk through this same gate; so does this.
+    """
+
+    def queue_fix(self) -> None:
+        landing = self.load("landing")
+        (self.root / "ci.txt").write_text("python3-yaml\n", encoding="utf-8")
+        self.assertEqual(landing.main(["launch/ci-pyyaml", "Install python3-yaml in CI", "ci.txt"]), 0)
+
+    def test_a_queued_fix_lands_while_trunk_is_red(self) -> None:
+        self.queue_fix()
+        harbourmaster = self.load("harbourmaster")
+        harbourmaster.gate = lambda: [sys.executable, "-c", "print('verify: all gates passed')"]
+        landed = harbourmaster.landings()
+        self.assertEqual([entry.kind for entry in landed], ["landed"], [entry.fields for entry in landed])
+        run(self.root, "fetch", "-q", "origin")
+        self.assertEqual(run(self.root, "log", "-1", "--format=%s", "origin/main"), "Install python3-yaml in CI")
+
+    def test_a_fix_whose_gate_fails_is_refused_with_why_rather_than_left_waiting(self) -> None:
+        self.queue_fix()
+        harbourmaster = self.load("harbourmaster")
+        harbourmaster.gate = lambda: [sys.executable, "-c", "import sys; print('verify: red'); sys.exit(1)"]
+        landed = harbourmaster.landings()
+        self.assertEqual([entry.kind for entry in landed], ["land-refused"], [entry.fields for entry in landed])
+        self.assertEqual(list((self.root / ".slipwai/run/landing").glob("*.json")), [], "said once, not every pass")
 
 
 class BoardTest(Harbour):

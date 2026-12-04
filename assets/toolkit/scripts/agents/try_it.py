@@ -545,6 +545,117 @@ def whats_new(commit: str, previous: str, state: dict | None = None) -> list[dic
     return found
 
 
+# ---- capabilities and their stories ---------------------------------------------------------------------------
+#: How long a story's title may be on the card. The whole label stays, under it.
+TITLE = 90
+
+
+def named(text: str) -> str:
+    """A capability's name as a folder may spell it: the hand's films sit under either the name or this."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def short(label: str) -> str:
+    """A link's label as a title: what comes before its first colon, where that is a clause of its own, with
+    the clause after it where what comes before is only a name, and never the whole acceptance script. manda's labels averaged 174 characters and the longest was 832."""
+    label = re.sub(r",?\s*given, not made\b", "", label)
+    head, colon, rest = label.partition(": ")
+    if not colon or len(head) < 12:
+        head = label
+    elif len(head.split()) < 4:  # a name alone says whose record and not what is on it
+        head = f"{head}: {re.split(r'[,.;(]', rest, maxsplit=1)[0].strip()}"
+    head = head.strip(" ,:")
+    return head if len(head) <= TITLE else head[:TITLE - 1].rstrip() + "…"
+
+
+def filmed() -> dict[tuple[str, str], list[dict]]:
+    """Each capability the hand filmed, by feature and `named` capability: the chapters of its walk."""
+    found: dict[tuple[str, str], list[dict]] = {}
+    for path in sorted(walks().glob("*/*/film.json")) if walks().is_dir() else []:
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        chapters = held.get("chapters") if isinstance(held, dict) else None
+        found[(path.parent.parent.name, named(path.parent.name))] = [
+            one for one in chapters or [] if isinstance(one, dict)]
+    return found
+
+
+def stories_of(rows: list[dict], home: dict[str, str], links: list[dict], failed: list[dict],
+               films: dict[tuple[str, str], list[dict]]) -> list[dict]:
+    """Each capability with the stories a person can try in it, in the chart's order.
+
+    A capability is what a person judges, and a story is one thing its actor does in it. Where the hand
+    filmed the capability's walk, each chapter is a story — it was walked from a real start, so it can be
+    walked again — opening where that slice's example data is. A slice no chapter names gives one story per
+    record its own story made. A slice whose story was refused gives one story that says what refused it,
+    rather than no row. A capability with nothing merged and nothing to try is left out.
+
+    `rows` is `capabilities.state`'s; `home` is each slice's feature; `links` and `failed` are the seed's.
+    """
+    by_slice: dict[str, list[dict]] = {}
+    for one in links:
+        by_slice.setdefault(str(one.get("slice", "")), []).append(one)
+    refused = {str(one.get("slice", "")): one for one in failed}
+    found = []
+    for row in rows:
+        members = [f"{home.get(slice_id, '')}/{slice_id}" for slice_id in row.get("slices") or []]
+        feature = members[0].rsplit("/", 1)[0] if members else ""
+        chapters = films.get((feature, named(str(row.get("capability", "")))), [])
+        stories: list[dict] = []
+        told: set[str] = set()
+        for chapter in chapters:
+            name = next((one for one in members if one.rsplit("/", 1)[-1] == str(chapter.get("slice", ""))), "")
+            first = (by_slice.get(name) or [{}])[0]
+            stories.append({"title": str(chapter.get("says", "")), "slice": name, "walked": True,
+                            "path": str(first.get("path", "")), "as": str(first.get("as", "")),
+                            **({"given": True} if first.get("given") else {}),
+                            **({"failed": str(refused[name].get("said", ""))[:200]} if name in refused else {})})
+            told.add(name)
+        for name in members:
+            if name in told:
+                continue
+            if name in refused:
+                stories.append({"title": str(refused[name].get("step") or "its story")[:TITLE], "slice": name,
+                                "failed": str(refused[name].get("said", ""))[:200]})
+            for link in by_slice.get(name, []):
+                label = str(link.get("label", ""))
+                stories.append({"title": short(label) or str(link.get("path", "")), "slice": name,
+                                "path": str(link.get("path", "")), "as": str(link.get("as", "")),
+                                **({"detail": label} if short(label) != label else {}),
+                                **({"given": True} if link.get("given") else {})})
+        if not stories and not row.get("merged"):
+            continue
+        found.append({"capability": str(row.get("capability", "")), "feature": feature,
+                      "features": sorted({one.rsplit("/", 1)[0] for one in members} - {""}),
+                      "merged": int(row.get("merged") or 0), "of": len(members),
+                      "whole": bool(row.get("whole")), "gated": bool(row.get("gated")),
+                      "accepted": bool(row.get("accepted")), "blocked": bool(row.get("blockers")),
+                      # What holds it back from done, as its record says it: a stand-in, a screen the walk
+                      # could not reach, a slice whose story is empty. The card says which, and lists them.
+                      "blockers": [str(one) for one in row.get("blockers") or []],
+                      "stories": stories})
+    return found
+
+
+def capability_rows(state: dict) -> list[dict]:
+    """`stories_of`, read off this project: its chart, its deck logs, the seed's own lists and the films.
+    Nothing where the project has no chart or its records cannot be read: the card then lists by slice."""
+    try:
+        import capabilities
+        import clearance
+        charted, feature = capabilities.chart()
+        if not charted:
+            return []
+        rows = capabilities.rows_of(feature, charted)
+        home = {str(slice_id): clearance.feature_of_slice(str(slice_id), charted, feature)
+                for slice_id in charted.get("slices") or {}}
+    except (ImportError, SystemExit, OSError, ValueError, KeyError, AttributeError, TypeError):
+        return []
+    return stories_of(rows, home, state.get("links") or [], state.get("seed_failed") or [], filmed())
+
+
 # ---- the steps ------------------------------------------------------------------------------------------------
 
 def run(argv: list[str], where: Path, env: dict[str, str], log: Path) -> None:
@@ -947,6 +1058,9 @@ def story_faults(name: str, story: object, known: set[str], mounted_routes: list
         return [f"{name}: try-it.json is not one JSON object"]
     said += [f"{name}: says `{key}`, which a story has no use for (it has {', '.join(STORY_KEYS)})"
              for key in story if key not in STORY_KEYS]
+    said += [f"{name}: `{token}` is not a date this reads, so it would be recorded as written. It reads "
+             f"{{today}}, {{today+3}}, {{today-8}}, {{next-thu}} and {{next-thu+7}}"
+             for token in undated([story.get("given"), story.get("steps"), story.get("open")])]
     who = story.get("as", "")
     if who and str(who) not in known:
         said.append(f"{name}: `as` names {who}, whom no realm or people file declares")
@@ -1039,7 +1153,11 @@ def token_for(username: str, env: dict[str, str], where: Path) -> str:
 
 #: A date a story names relative to the day it is run: `{today}`, `{today+3}`, `{next-thu}`, `{next-thu+7}`.
 #: The weekday is the first one strictly after today; the number is days on from there.
-DATE = re.compile(r"\{(today|next-(mon|tue|wed|thu|fri|sat|sun))(?:\+(\d{1,3}))?\}")
+DATE = re.compile(r"\{(today|next-(mon|tue|wed|thu|fri|sat|sun))(?:([+-])(\d{1,3}))?\}")
+#: Anything that set out to be a relative date. One of these `DATE` does not read is written into the record
+#: as it stands: manda's S148 gave a workspace created at `{today-8}T08:00:00.000Z` when only `+` was read,
+#: and the list of every deal answered 500 from then on, for everyone.
+DATELIKE = re.compile(r"\{(?:today|next-)[^{}]*\}")
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
@@ -1050,6 +1168,7 @@ def dated(value: object, today: date | None = None) -> object:
     November*, the service takes only one of a club's next four nights, and from the 20th the story that
     had seeded green was refused with nothing changed. A date in a story is nearly always *soon*, so it can
     say that: `{next-thu}` is the next Thursday whenever the story is run, and `{next-thu+7}` the one after.
+    A story about something that already happened says `{today-8}`.
     """
     if isinstance(value, str):
         def written(found: re.Match[str]) -> str:
@@ -1057,13 +1176,25 @@ def dated(value: object, today: date | None = None) -> object:
             if found.group(2):
                 ahead = (WEEKDAYS.index(found.group(2)) - day.weekday()) % 7 or 7
                 day += timedelta(days=ahead)
-            return (day + timedelta(days=int(found.group(3) or 0))).isoformat()
+            days = int(found.group(4) or 0) * (-1 if found.group(3) == "-" else 1)
+            return (day + timedelta(days=days)).isoformat()
         return DATE.sub(written, value)
     if isinstance(value, list):
         return [dated(one, today) for one in value]
     if isinstance(value, dict):
         return {key: dated(one, today) for key, one in value.items()}
     return value
+
+
+def undated(value: object) -> list[str]:
+    """Every relative date in a story's value that `dated` would leave as it is written, in order, once each."""
+    if isinstance(value, str):
+        return [found for found in dict.fromkeys(DATELIKE.findall(value)) if not DATE.fullmatch(found)]
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list):
+        return list(dict.fromkeys(token for one in value for token in undated(one)))
+    return []
 
 
 def filled(value: object, kept: dict[str, object]) -> object:
@@ -1144,6 +1275,13 @@ def seed(where: Path, env: dict[str, str], state: dict, only_new: bool, api: str
             stories.append((name, json.loads(path.read_text(encoding="utf-8"))))
         except ValueError as fault:
             failed.append({"slice": name, "step": "", "said": f"try-it.json is not JSON: {fault}"})
+    unread = {name: undated([story.get("given"), story.get("steps")])
+              for name, story in stories if isinstance(story, dict)}
+    for name, left in unread.items():
+        if left:
+            failed.append({"slice": name, "step": "its dates",
+                           "said": f"{', '.join(left)} is not a date this reads, so nothing of it was loaded"})
+    stories = [(name, story) for name, story in stories if not unread.get(name)]
     giving = [(name, story) for name, story in stories if isinstance(story, dict) and story.get("given")]
     refused_given = ""
     if giving:
@@ -1260,6 +1398,33 @@ def begin(verb: str) -> tuple[dict, Path]:
     return state, log
 
 
+def data_mark(where: Path, env: dict[str, str]) -> str:
+    """Which data this is: every Compose volume's name and when it was made, or `""` where Docker will not say.
+
+    Try it keeps its data between runs and loads only the stories it has not loaded. That is a claim about a
+    database, written in a file beside it, and nothing held the two together: manda's volume was made again
+    under a state that still listed eighty stories as loaded, and twenty-four of its links opened *There is
+    no such workspace*.
+    """
+    try:
+        told = subprocess.run(["docker", "compose", "config", "--format", "json"], cwd=where, env=env,
+                              capture_output=True, text=True, check=True, timeout=60)
+        names = sorted(str(one.get("name", "")) for one in (json.loads(told.stdout).get("volumes") or {}).values()
+                       if isinstance(one, dict) and one.get("name"))
+        if not names:
+            return ""
+        made = subprocess.run(["docker", "volume", "inspect", "--format", "{{.Name}}={{.CreatedAt}}", *names],
+                              capture_output=True, text=True, check=True, timeout=60)
+        return " ".join(sorted(made.stdout.split("\n"))).strip()
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return ""
+
+
+def data_gone(state: dict, mark: str) -> bool:
+    """Whether the data the state describes is not the data that is there: both marks known, and different."""
+    return bool(mark and state.get("data") and state["data"] != mark)
+
+
 def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
     where = workspace()
     commit = git("rev-parse", trunk())
@@ -1283,6 +1448,12 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
                 run(["docker", "compose", "down", "--volumes"], where, env, log)
             step(state, "starting the database and sign-in")
             run(["docker", "compose", "up", "-d", "--wait"], where, env, log)
+            mark = data_mark(where, env)
+            if keep_data and data_gone(state, mark):
+                step(state, "its kept data was gone, so every story is loaded again")
+                state.update(seeded=[], seed_failed=[], links=[], records={}, given={})
+                keep_data = False
+            state["data"] = mark or state.get("data", "")
             sign_in_server(where, env)
         if "migrate" in targets:
             step(state, "applying migrations")
@@ -1296,7 +1467,7 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
         service = next((app for app in deployables() if app["kind"] == "service"), None)
         shown = web or service
         state.update(state="ready", step="ready", people=people(where), flags=flag_states(where),
-                     new=whats_new(commit, state.get("previous", ""), state),
+                     new=whats_new(commit, state.get("previous", ""), state), capabilities=capability_rows(state),
                      url=f"http://localhost:{shown['port'] + offset()}" if shown else "")
         write_state(state)
     except (RuntimeError, OSError, subprocess.CalledProcessError, KeyError, ValueError) as fault:

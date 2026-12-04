@@ -72,15 +72,29 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(posts(self.drawn, "Done"),
                          [["/dismiss", {"fairway": "intake", "told": "2026-11-24T09:04:00Z"}]])
 
-    def test_a_question_is_answered_from_a_box_in_its_own_row(self) -> None:
-        """manda: Answer opened the row's Details, whose question was folded again, and nothing showed."""
+    def test_a_question_is_talked_about_from_its_own_row_and_carries_where_its_answer_goes(self) -> None:
+        """manda: a judgement about three screens had one line to be answered in. The row opens a talk."""
         rows = [row(kind="question", slice="S102", aim="S102", id="S102-decide-1", key="question:S102-decide-1",
                     what="Add idempotencyKey to three events? The story seeds one holder meanwhile.")]
         drawn = inbox({"inbox": rows, "groups": [], "streams": {}})
         top = drawn.split("<details>")[0]
-        self.assertIn('data-tell="intake"', top, "the box is in the row, not behind Details")
-        self.assertIn('data-question="S102-decide-1" data-slice="S102" data-of="question:S102-decide-1"', top)
+        found = re.search(r"data-w-talk='([^']*)'>Talk about this<", top)
+        assert found, "the button is in the row, not behind Details"
+        about = json.loads(html.unescape(found.group(1)))
+        self.assertEqual({key: about[key] for key in ("fairway", "slice", "of", "question")},
+                         {"fairway": "intake", "slice": "S102", "of": "question:S102-decide-1",
+                          "question": "S102-decide-1"})
+        self.assertIn("The story seeds one holder meanwhile.", about["asked"], "the whole question goes with it")
+        self.assertNotIn("Type an answer", top)
         self.assertNotIn("data-w-open", top)
+
+    def test_a_chart_question_can_be_talked_about_as_well_as_kept(self) -> None:
+        top = self.drawn.split('id="w-judgement"')[1].split("<details>")[0]
+        self.assertIn("Keep the recommendation", top)
+        found = re.search(r"data-w-talk='([^']*)'", top)
+        assert found, "Talk about this is beside Keep the recommendation"
+        about = json.loads(html.unescape(found.group(1)))
+        self.assertEqual((about["slice"], about["question"]), ("chart", "D495"))
 
     def test_every_row_keeps_its_card_under_details(self) -> None:
         self.assertEqual(self.drawn.count('class="w-row"'), self.drawn.count("<summary>Details</summary>"))

@@ -125,6 +125,7 @@
 # why: 2026-12-04 9f6e8a5fd1a4113c A person's answer on the board meets the question it answers: the harbourmaster writes question-met for an answer waiting in a slice's inbox, so a slice whose question held it from starting can start (manda S135)
 # why: 2026-12-04 b76b1bdcb7ff7ee0 The landing queue lands on a red trunk through the full gate, as the mender's own fix does: a fix a person agreed on the board is how a red trunk the mender may not fix gets fixed (moustache-rating-app D25)
 # why: 2026-12-04 06e83cb49ccffeb5 /streams: every stream side by side for a person sailing by hand (streams.py), and inbox.py counts a withdrawn slice as answering its park, as logs.open_parks does
+# why: 2026-12-04 32fb23177343f5ff /streams lists every feature a stream has slices in, finished ones too, and says how many features rather than the chart's first
 
 02b525de4079ea8e26c476bee0a2ca9052b650080e1cccbdeef3e3c4cebf04e4  event-modelling-memory-none  scripts/agents/ids.py
 02b525de4079ea8e26c476bee0a2ca9052b650080e1cccbdeef3e3c4cebf04e4  event-modelling-postgres-toy-serve  scripts/agents/ids.py
@@ -189,10 +190,6 @@
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  standard-memory-none  scripts/extensions/guard_harness.py
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  standard-postgres-toy-serve  scripts/extensions/guard_harness.py
 280b5705fed75cc40bc03299bba57f4751faeebca026cd738af623ff3d009597  event-modelling-memory-none  .github/PULL_REQUEST_TEMPLATE.md
-29cc0bffe85c869d0b0bc9d434f35029d9220410538a4edceec1c44d0ca0e522  event-modelling-memory-none  scripts/agents/streams.py
-29cc0bffe85c869d0b0bc9d434f35029d9220410538a4edceec1c44d0ca0e522  event-modelling-postgres-toy-serve  scripts/agents/streams.py
-29cc0bffe85c869d0b0bc9d434f35029d9220410538a4edceec1c44d0ca0e522  standard-memory-none  scripts/agents/streams.py
-29cc0bffe85c869d0b0bc9d434f35029d9220410538a4edceec1c44d0ca0e522  standard-postgres-toy-serve  scripts/agents/streams.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-memory-none  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-postgres-toy-serve  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  standard-memory-none  scripts/agents/draft.py
@@ -398,6 +395,10 @@
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  event-modelling-postgres-toy-serve  scripts/check-crossing.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  standard-memory-none  scripts/check-crossing.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  standard-postgres-toy-serve  scripts/check-crossing.py
+9a486f11bf89e72293fab4da1034b1fe8fe8b8281b82fca75f18e445fca3658a  event-modelling-memory-none  scripts/agents/streams.py
+9a486f11bf89e72293fab4da1034b1fe8fe8b8281b82fca75f18e445fca3658a  event-modelling-postgres-toy-serve  scripts/agents/streams.py
+9a486f11bf89e72293fab4da1034b1fe8fe8b8281b82fca75f18e445fca3658a  standard-memory-none  scripts/agents/streams.py
+9a486f11bf89e72293fab4da1034b1fe8fe8b8281b82fca75f18e445fca3658a  standard-postgres-toy-serve  scripts/agents/streams.py
 9b1b06d938a25e8ff6218840129ea97778ba581e6b568105e5b5234577728c94  event-modelling-postgres-toy-serve  init
 9b1b06d938a25e8ff6218840129ea97778ba581e6b568105e5b5234577728c94  standard-postgres-toy-serve  init
 9ce73c202122e2488f85415b31f74d2975b84109bab87cced74e45300e1e78fa  event-modelling-postgres-toy-serve  .github/PULL_REQUEST_TEMPLATE.md

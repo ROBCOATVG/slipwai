@@ -72,7 +72,9 @@ class StreamsTest(unittest.TestCase):
         self.assertIn("modelling — waiting on you · 1/4 merged · held by laptop since t · last line 2m ago "
                       "(dispatched S135)", text)
         self.assertLess(text.index("waiting on you 40m · S118"), text.index("  running"))
-        self.assertIn("004-io: 0/3", text)
+        self.assertIn("  001-pir  1/1\n", text, "a finished feature is shown as well")
+        self.assertIn("  004-io   0/3  · 3 to go", text)
+        self.assertTrue(lines[0].startswith("2 stream(s) across 2 feature(s)"), "not one feature's name")
         self.assertIn("3 decision(s) nobody has read", text)
 
     def test_a_stream_with_nothing_running_and_nothing_to_start_is_blocked(self) -> None:

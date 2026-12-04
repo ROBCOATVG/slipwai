@@ -12,8 +12,9 @@ overview. This reads the same three things — the chart's positions (`clearance
 `claims.py` itself makes, so a fairway another machine took is shown as that machine's.
 
 **Done slices are counted, not listed.** A stream with forty merged slices and two to go is about the two:
-the merged ones are a number per feature, and every slice not done is named with the reason the chart
-gives for where it is.
+the merged ones are a number for each feature the stream has slices in — every feature, finished or not,
+since a project's further features are rows on its first feature's chart and naming that one alone read as
+if it were the only one — and every slice not done is named with the reason the chart gives.
 
     python3 scripts/agents/streams.py            # every stream the chart has
     python3 scripts/agents/streams.py modelling  # one stream
@@ -138,7 +139,8 @@ def said(found: dict, now: datetime | None = None) -> list[str]:
     if found.get("error"):
         return [f"streams: {found['error']}"]
     numbers = found.get("numbers") or {}
-    lines = [f"streams on {found.get('chart') or 'the chart'}: {len(found['streams'])} · "
+    features = sorted({one["feature"] for stream in found["streams"] for one in stream["features"]})
+    lines = [f"{len(found['streams'])} stream(s) across {len(features)} feature(s) · "
              f"{numbers.get('running', 0)} running · {found.get('slots', 0)} slot(s) free of "
              f"{numbers.get('boilers', '?')}" + (f" · held: {found['held']}" if found.get("held") else "")]
     for stream in found["streams"]:
@@ -155,8 +157,12 @@ def said(found: dict, now: datetime | None = None) -> list[str]:
             if last.get("t") else ""
         lines += ["", f"{stream['fairway']} — {state} · {done}/{total} merged · "
                       f"held by {stream['held_by'] or 'nobody'}{heard}"]
-        lines += [f"  {one['feature']}: {one['done']}/{one['total']}" for one in stream["features"]
-                  if len(stream["features"]) > 1 and one["done"] < one["total"]]
+        # Every feature the stream has slices in, finished ones as well: a stream is the sum of its features,
+        # and a person reading it wants to see which of them is the one still open.
+        width = max((len(one["feature"]) for one in stream["features"]), default=0)
+        lines += [f"  {one['feature']:<{width}}  {one['done']}/{one['total']}"
+                  + ("" if one["done"] == one["total"] else f"  · {one['total'] - one['done']} to go")
+                  for one in stream["features"]]
         for park in owes.get("parks") or []:
             lines.append(f"  waiting on you {park['minutes']}m{' · ' + park['slice'] if park['slice'] else ''}: "
                          f"{park['why'][:160]}")

@@ -46,6 +46,10 @@ class CertificatesTest(unittest.TestCase):
         self.bundle.write_text(ROOT, encoding="ascii")
         # `install` changes what the whole process trusts; whatever a test does, the next one starts as it was.
         self.addCleanup(setattr, ssl, "_create_default_https_context", ssl._create_default_https_context)
+        # Whatever this machine's keychain holds is not what these tests are about; the ones that are say so.
+        held = mock.patch.object(certificates, "keychain", return_value="")
+        held.start()
+        self.addCleanup(held.stop)
 
     def carrying(self, where: Path) -> mock._patch_dict:
         """The keel as the executable is: with a `certifi` whose bundle is at `where`."""
@@ -94,6 +98,42 @@ class CertificatesTest(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"certifi": None}):
             self.assertFalse(certificates.install())
         self.assertIs(ssl._create_default_https_context, before)
+
+    def test_a_mac_s_system_keychain_counts_with_nothing_carried(self) -> None:
+        """A Gitea behind an organisation's proxy answered `curl` and refused the keel: the proxy's root is in
+        the keychain, which OpenSSL never reads, so the forge probe failed and no forge was recorded."""
+        with mock.patch.dict(sys.modules, {"certifi": None}), \
+                mock.patch.object(certificates, "keychain", return_value=ROOT):
+            self.assertTrue(certificates.install())
+        made = ssl._create_default_https_context()
+        self.assertIn("slipwai test root", names(made))
+        self.assertEqual(made.verify_mode, ssl.CERT_REQUIRED)
+
+    def test_a_keychain_that_answers_nonsense_leaves_the_roots_there_were(self) -> None:
+        made = certificates.context(None, "not a certificate")
+        self.assertEqual(made.verify_mode, ssl.CERT_REQUIRED)
+        self.assertNotIn("slipwai test root", names(made))
+
+
+class KeychainTest(unittest.TestCase):
+    def test_nothing_is_asked_off_a_mac(self) -> None:
+        with mock.patch.object(sys, "platform", "linux"), mock.patch.object(certificates.subprocess, "run") as ran:
+            self.assertEqual(certificates.keychain(), "")
+        ran.assert_not_called()
+
+    def test_a_security_that_fails_or_hangs_is_no_roots_and_no_fault(self) -> None:
+        with mock.patch.object(sys, "platform", "darwin"), \
+                mock.patch.object(certificates.Path, "is_file", return_value=True):
+            with mock.patch.object(certificates.subprocess, "run",
+                                   side_effect=certificates.subprocess.TimeoutExpired("security", 5)):
+                self.assertEqual(certificates.keychain(), "")
+            failed = certificates.subprocess.CompletedProcess([], 1, stdout=ROOT, stderr="")
+            with mock.patch.object(certificates.subprocess, "run", return_value=failed):
+                self.assertEqual(certificates.keychain(), "")
+            answered = certificates.subprocess.CompletedProcess([], 0, stdout=ROOT, stderr="")
+            with mock.patch.object(certificates.subprocess, "run", return_value=answered) as ran:
+                self.assertEqual(certificates.keychain(), ROOT)
+            self.assertEqual(ran.call_args.args[0][-1], certificates.KEYCHAIN, "the machine's, not a login keychain")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,12 @@ says what is being asked and what each answer leads to, the person asks what the
 from a box under the conversation — typed, or drafted from the talk at a press and theirs to change — to the
 slice that asked, as the box sent it. The one-line box is still under the row's *Details*.
 
+**On a Mac, a root an administrator put in the System keychain now counts.** The keel verified HTTPS against
+OpenSSL's own file and never the keychain, so a self-hosted forge behind an organisation's proxy answered
+`curl` and refused the keel: the probe that asks a remote's host which forge it is failed on the certificate,
+no forge was recorded, and the project's first merge was refused. The System keychain's certificates are
+now added to what every request verifies against; a login keychain is not read.
+
 **Catch-up:** `slipwai migrate`, then *Update to newest* on the card (`make try-update`). A Try it started
 before this has no record of its volumes, so where its links already open nothing, *Start over with fresh
 data* (`make try-fresh`) once.

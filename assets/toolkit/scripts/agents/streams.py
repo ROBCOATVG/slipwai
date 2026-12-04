@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every stream at once: who holds it, what it is on, what may start, what waits and on what, and what it owes.
+"""Every stream at once, by feature: what each feature has left in each stream, and what each stream owes.
 
 A person sailing by hand asked for the streams side by side and had to put three answers together for it:
 `/claim` for who holds each fairway, `/clearance` for a column of a hundred and twenty-nine slices in chart
@@ -17,7 +17,8 @@ since a project's further features are rows on its first feature's chart and nam
 if it were the only one — and every slice not done is named with the reason the chart gives.
 
     python3 scripts/agents/streams.py            # every stream the chart has
-    python3 scripts/agents/streams.py modelling  # one stream
+    python3 scripts/agents/streams.py modelling  # one stream, every slice it has not done
+    python3 scripts/agents/streams.py 004        # one feature, named whole or by its number
     python3 scripts/agents/streams.py --json     # the same, for a reader that is a program
 
 Standalone, like the scripts beside it: this ships inside a generated project, which has no slipwai to import.
@@ -98,9 +99,17 @@ def overview(only: str = "") -> dict:
     states: dict[str, dict] = read.get("states") or {}
     fairways = [str(one) for one in read.get("fairways") or []]
     fairways += sorted({str(row.get("fairway") or "") for row in states.values()} - set(fairways) - {""})
-    if only:
-        if only not in fairways:
-            return {"error": f"no stream called {only}: the chart has {', '.join(fairways) or 'none'}"}
+    if only and only not in fairways:
+        # A feature, named whole or by its number (`004`): its slices, in every stream that has some.
+        named = sorted({str(row.get("feature") or "") for row in states.values()} - {""})
+        matched = [name for name in named if name == only or name.split("-", 1)[0] == only]
+        if len(matched) != 1:
+            return {"error": f"no stream or feature called {only}: the chart has streams "
+                             f"{', '.join(fairways) or 'none'} and features {', '.join(named) or 'none'}"}
+        states = {slice_id: row for slice_id, row in states.items() if row.get("feature") == matched[0]}
+        fairways = [fairway for fairway in fairways
+                    if any(str(row.get("fairway") or "") == fairway for row in states.values())]
+    elif only:
         fairways = [only]
     held = holders(fairways)
     streams = []
@@ -134,49 +143,66 @@ def ago(instant: str, now: datetime | None = None) -> str:
     return f"{minutes // 60}h ago" if minutes < 48 * 60 else f"{minutes // 1440}d ago"
 
 
+def state_of(rows: list[dict]) -> str:
+    """One word for a set of open slices, a stream's or a feature's: what the reader does about it."""
+    states = {row["state"] for row in rows}
+    return ("working" if states & {"running", "awaiting-demo"} else "ready to start" if "start" in states
+            else "finished" if not rows else "blocked")
+
+
 def said(found: dict, now: datetime | None = None) -> list[str]:
-    """The overview as lines for a person: a block a stream, the stream's state in its first line."""
+    """The overview as lines for a person: a block a feature, each stream's share of it under it, and then the
+    streams themselves — who holds each, what it last did and what it waits on you for, which is a stream's
+    and not a feature's."""
     if found.get("error"):
         return [f"streams: {found['error']}"]
     numbers = found.get("numbers") or {}
-    features = sorted({one["feature"] for stream in found["streams"] for one in stream["features"]})
-    lines = [f"{len(found['streams'])} stream(s) across {len(features)} feature(s) · "
+    by_feature: dict[str, dict[str, dict]] = {}
+    for stream in found["streams"]:
+        for one in stream["features"]:
+            by_feature.setdefault(one["feature"], {})[stream["fairway"]] = {
+                **one, "open": [row for row in stream["open"] if row["feature"] == one["feature"]]}
+    lines = [f"{len(found['streams'])} stream(s) across {len(by_feature)} feature(s) · "
              f"{numbers.get('running', 0)} running · {found.get('slots', 0)} slot(s) free of "
              f"{numbers.get('boilers', '?')}" + (f" · held: {found['held']}" if found.get("held") else "")]
+    width = max((len(stream["fairway"]) for stream in found["streams"]), default=0)
+    for feature, shares in sorted(by_feature.items()):
+        done = sum(one["done"] for one in shares.values())
+        total = sum(one["total"] for one in shares.values())
+        open_ = [row for one in shares.values() for row in one["open"]]
+        lines.append("")
+        if not open_:
+            # A finished feature is one line: nothing in it is anybody's to do.
+            split = ", ".join(f"{fairway} {one['total']}" for fairway, one in shares.items())
+            lines.append(f"{feature} — finished · {done}/{total} merged ({split})")
+            continue
+        lines.append(f"{feature} — {state_of(open_)} · {done}/{total} merged · {total - done} to go")
+        for fairway, one in shares.items():
+            rows = sorted(one["open"], key=lambda row: ORDER.index(row["state"]) if row["state"] in ORDER
+                          else len(ORDER))
+            left = one["total"] - one["done"]
+            lines.append(f"  {fairway:<{width}}  {one['done']}/{one['total']}" + (f" · {left} to go" if left else ""))
+            for row in rows[:LISTED]:
+                lines.append(f"    {WORDS.get(row['state'], row['state']):<17} {row['slice']:<6} {row['why'][:140]}")
+            if len(rows) > LISTED:
+                counts = {WORDS.get(state, state): sum(1 for row in rows if row["state"] == state) for state in ORDER}
+                lines.append(f"    … {len(rows) - LISTED} more ({', '.join(f'{n} {w}' for w, n in counts.items() if n)});"
+                             f" `python3 scripts/agents/streams.py {fairway}` lists them")
+    lines += ["", "streams"]
     for stream in found["streams"]:
-        owes, open_ = stream["owes"], stream["open"]
-        done = sum(one["done"] for one in stream["features"])
-        total = sum(one["total"] for one in stream["features"])
-        counts = {state: sum(1 for row in open_ if row["state"] == state) for state in ORDER}
-        state = ("waiting on you" if owes.get("parks") else
-                 "working" if counts["running"] or counts["awaiting-demo"] else
-                 "ready to start" if counts["start"] else
-                 "finished" if not open_ else "blocked")
+        owes = stream["owes"]
+        state = "waiting on you" if owes.get("parks") else state_of(stream["open"])
         last = owes.get("last") or {}
-        heard = f" · last line {ago(last['t'], now)} ({last['kind']}{' ' + last['slice'] if last.get('slice') else ''})" \
-            if last.get("t") else ""
-        lines += ["", f"{stream['fairway']} — {state} · {done}/{total} merged · "
-                      f"held by {stream['held_by'] or 'nobody'}{heard}"]
-        # Every feature the stream has slices in, finished ones as well: a stream is the sum of its features,
-        # and a person reading it wants to see which of them is the one still open.
-        width = max((len(one["feature"]) for one in stream["features"]), default=0)
-        lines += [f"  {one['feature']:<{width}}  {one['done']}/{one['total']}"
-                  + ("" if one["done"] == one["total"] else f"  · {one['total'] - one['done']} to go")
-                  for one in stream["features"]]
+        bits = [f"held by {stream['held_by'] or 'nobody'}",
+                f"last line {ago(last['t'], now)} ({last['kind']}{' ' + last['slice'] if last.get('slice') else ''})"
+                if last.get("t") else "",
+                f"{owes['unread']} message(s) unread" if owes.get("unread") else "",
+                f"{owes['unreviewed']} decision(s) nobody has read" if owes.get("unreviewed") else "",
+                f"its log could not be read: {owes['error']}" if owes.get("error") else ""]
+        lines.append(f"  {stream['fairway']:<{width}} — {state} · " + " · ".join(bit for bit in bits if bit))
         for park in owes.get("parks") or []:
-            lines.append(f"  waiting on you {park['minutes']}m{' · ' + park['slice'] if park['slice'] else ''}: "
-                         f"{park['why'][:160]}")
-        for row in open_[:LISTED]:
-            lines.append(f"  {WORDS.get(row['state'], row['state']):<17} {row['slice']:<6} {row['why'][:150]}")
-        if len(open_) > LISTED:
-            rest = {WORDS.get(state, state): count for state, count in counts.items() if count}
-            lines.append(f"  … {len(open_) - LISTED} more not done ({', '.join(f'{n} {w}' for w, n in rest.items())}); "
-                         f"`python3 scripts/agents/streams.py {stream['fairway']}` lists them")
-        notes = [f"{owes['unread']} message(s) unread" if owes.get("unread") else "",
-                 f"{owes['unreviewed']} decision(s) nobody has read" if owes.get("unreviewed") else "",
-                 f"its log could not be read: {owes['error']}" if owes.get("error") else ""]
-        if any(notes):
-            lines.append("  " + " · ".join(note for note in notes if note))
+            lines.append(f"    waiting on you {park['minutes']}m{' · ' + park['slice'] if park['slice'] else ''}: "
+                         f"{park['why'][:150]}")
     return lines
 
 

@@ -9,11 +9,13 @@ The overview a person sailing by hand asks for: every stream at once, without pu
 and the deck logs together by hand. It works with or without a fleet running, and it takes nothing and
 writes nothing.
 
-- **No argument:** run `python3 scripts/agents/streams.py`. A block a stream: its state, merged of total,
-  who holds it, the last line it wrote; then what it is waiting on you for, and its slices not yet done —
-  running, may start, queued, waiting — each with the reason the chart gives.
+- **No argument:** run `python3 scripts/agents/streams.py`. A block a feature: a finished one is one line with
+  each stream's count; one with work left has each stream's share under it and that stream's slices not yet
+  done — running, may start, queued, waiting — each with the reason the chart gives. Then the streams: each
+  one's state, who holds it, the last line it wrote, and what it is waiting on you for.
 - **A stream:** run `python3 scripts/agents/streams.py $ARGUMENTS`, which lists every slice of that stream
   that is not done, rather than the first few.
+- **A feature**, whole or by its number (`004`): the same command, with only that feature's slices.
 
 Put every line it printed in your reply, unchanged, in a fenced block, before anything else: the harness folds
 a command's output, so what it said reaches a person only through your reply.

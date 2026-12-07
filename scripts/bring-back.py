@@ -145,6 +145,8 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        # And the app opened already signed in, and what a machine's owner lets a board on it offer:
        # version 1 had no board for anybody to host.
        "try_as", "machine_policy",
+       # And a folder asked for on one: uploaded, cloned or picked by name, where version 1 had a terminal.
+       "hosted_folders",
        # And feedback from using it: version 1 had no built product on a board to say anything about.
        "feedback", "feedback_card",
        # And a further feature handed over on it: version 1's only way in was `/sail` in a terminal.

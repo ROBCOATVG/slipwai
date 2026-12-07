@@ -75,6 +75,7 @@ from .folder_choice import chosen
 from .ground_card import card as ground_card
 from .ground_card import record as record_ground
 from .harbour import config
+from .hosted_folders import route_post as hosted_post
 from .init_run import Fitting, kept_line, outside_session
 from .init_run import adopted as adopted_init
 from .init_run import cast_off as start_fleet
@@ -150,7 +151,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 960 — Try it's Open as route;
+# budget: 961 — a hosted board's uploads; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
@@ -723,7 +724,7 @@ class Bridge(BaseHTTPRequestHandler):
             where = self.path.partition("?")[0].rstrip("/")
             if brief_post(self, where, held):
                 return
-            if settings_post(self, where, held):
+            if settings_post(self, where, held) or hosted_post(self, where, held):
                 return
             if where == "/stage/say" and (refused := talking_to(self, str(held.get("command") or ""))):
                 raise ValueError(refused)  # a kept stage is carried on in `talking_to`; another running is a no

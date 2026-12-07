@@ -17,7 +17,8 @@ as cannot edit it:
       "installs": false,
       "sign_in": false,
       "origin": "https://board.example.org",
-      "preview": "https://try-{port}.example.org"
+      "preview": "https://try-{port}.example.org",
+      "projects": "~/projects"
     }
 
 **A missing key is no limit, and a missing file is no policy.** A machine without the file behaves exactly
@@ -32,7 +33,9 @@ page says instead.
 **`origin` and `preview` are where, not what.** A board behind a gateway is asked for by a name it does not
 bind, and the app Try it starts is on a port of a machine the browser is not on. `origin` is the one other
 address `post_guard.py` takes a POST from; `preview` is what a port on this machine is called from outside,
-with `{port}` where the number goes. The project's own `scripts/agents/machine.py` reads the same file,
+with `{port}` where the number goes. `projects` is the one folder a hosted board keeps its projects in:
+with it, nobody at the board is asked for a path on a machine they cannot see (`hosted_folders.py`). The
+project's own `scripts/agents/machine.py` reads the same file,
 because those scripts cannot import the keel.
 """
 from __future__ import annotations
@@ -134,6 +137,15 @@ def preview(port: int) -> str:
     if "{port}" in template and urlsplit(template).scheme in ("http", "https"):
         return template.replace("{port}", str(port)).rstrip("/")
     return f"http://localhost:{port}"
+
+
+def projects() -> Path | None:
+    """The folder a hosted board keeps its projects in, or `None` where the policy names none — which is
+    every machine a person sits at, where a folder is chosen with that machine's own dialog. Absolute, or
+    under the home of whoever the board runs as (`~/projects`); anything else is no answer."""
+    named = str(read()[0].get("projects") or "")
+    path = Path(named).expanduser() if named else None
+    return path if path is not None and path.is_absolute() else None
 
 
 def hosted() -> bool:

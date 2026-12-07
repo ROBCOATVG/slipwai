@@ -22,7 +22,8 @@ directory so the account the board runs as cannot change it.
   "installs": false,
   "sign_in": false,
   "origin": "https://board.example.org",
-  "preview": "https://try-{port}.example.org"
+  "preview": "https://try-{port}.example.org",
+  "projects": "~/projects"
 }
 ```
 
@@ -36,6 +37,8 @@ directory so the account the board runs as cannot change it.
 | `origin` | The address a browser reaches the board at when a gateway stands in front of it. The board takes a POST from this origin and still refuses every other one |
 | `preview` | What a port on this machine is called from a browser elsewhere, with `{port}` where the number goes. Try it gives the app's address in this form and starts the browser app listening on every address |
 
+| `projects` | The one folder the board keeps its projects in. With it, nobody at the board is asked for a path on the machine: see [Folders](#folders) |
+
 A value outside a list is not shown at all. It is not greyed out and no reason is printed beside it.
 
 A file that cannot be read, or is not a JSON object, allows nothing. The Settings page says which file and
@@ -46,6 +49,33 @@ why.
 The policy is not a security boundary. It decides what slipwai offers. What an agent on the machine can
 reach is decided by the account it runs as and by the network, and a harness has its own managed settings
 for which provider it calls.
+
+## Folders
+
+A board on a person's own machine asks that machine for a folder, with the dialog every other program
+there opens. A hosted board has no such dialog, and a path on its machine means nothing to somebody at a
+browser. Where the policy names `projects`, each folder question becomes what it is for that person:
+
+| The question | On a hosted board |
+|---|---|
+| Where the project is made | Not asked. It is made in the projects folder |
+| The folder a brief is in | **Choose a folder from your computer**. The browser uploads it |
+| A requirements document on the adopt tab | **Choose a file from your computer**. The browser uploads it |
+| The repository to adopt | Its address, `https://<host>/<owner>/<name>` or `git@<host>:<owner>/<name>`. **Fetch it** clones it into the projects folder |
+| The project a window shows | A list of the projects in the projects folder, by name |
+
+Each still gives the form a path on the board's machine, so nothing behind the form changes: a brief is
+checked and copied into its project exactly as one chosen on a laptop is.
+
+An upload is held to what a brief already is: at most 200 files and 50 MB. A dotfile, or anything under a
+dot-directory, is not sent. Every file keeps its place in the folder. Uploads are put under `.uploads/` in
+the projects folder and removed a day after they were last touched.
+
+A repository already in the projects folder from the same address is used as it is. One of the same name
+from another address is refused. The clone uses whatever access to the forge the board's account has.
+
+Without `projects` none of this applies, whatever else the machine has: the board uses the machine's own
+dialog, or a typed path where there is none.
 
 ## Open as
 

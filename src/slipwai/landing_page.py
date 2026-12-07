@@ -16,6 +16,7 @@ from .assets import this_command
 from .folder_choice import asking
 from .folder_field import SCRIPT as CHOOSING
 from .folder_field import folder_field
+from .machine_policy import projects
 from .page_shell import document, esc
 
 #: What can be started from here: the page, the verb, and why.
@@ -45,7 +46,8 @@ document.addEventListener('click', event => {
 });
 // A folder picked in the machine's chooser moves this window there at once: picking it was the decision.
 document.addEventListener('change', event => {
-  if (event.target.id === 'attach' && event.target.readOnly && event.target.value.trim())
+  const picked = event.target.readOnly || event.target.hasAttribute('data-project');
+  if (event.target.id === 'attach' && picked && event.target.value.trim())
     send('/attach', {root: event.target.value.trim()});
 });
 """ + CHOOSING
@@ -82,7 +84,7 @@ def looking(root: str) -> str:
     choosing it is the move — there is nothing left to confirm. Only where there is no dialog to open is
     the path typed, and then Look here is what moves it.
     """
-    if asking(Path.home()):
+    if asking(Path.home()) or projects() is not None:
         return ('<div class="card" id="looking"><h2>Looking at</h2>'
                 f'<div class="ask">{folder_field("attach", root)}</div>'
                 '<p class="empty">The project folder this window shows. Choose another folder to switch. '

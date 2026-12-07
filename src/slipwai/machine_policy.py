@@ -13,7 +13,7 @@ as cannot edit it:
     {
       "harnesses": ["claude", "codex"],
       "models": {"claude": ["opus", "sonnet"]},
-      "targets": ["none", "azure"],
+      "targets": ["none", "existing"],
       "installs": false,
       "sign_in": false,
       "origin": "https://board.example.org",

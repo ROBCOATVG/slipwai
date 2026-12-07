@@ -9,8 +9,8 @@ And nobody trying a slice came to try the sign-in page.
 `try_it.py session <who>` signs in at the server the way it already does to load example data, and prints
 the tokens; this redirects the browser to the app with them in the address's fragment, which a browser
 keeps to itself: it is not sent to any server and is not in any log. The app's own sign-in module reads it,
-in a development build only (`docs/frontend-protocol.md`, *A sign-in handed to the app*). Nothing is skipped: the service checks those tokens exactly as
-it checks any other.
+in a development build only (`docs/frontend-protocol.md`, *A sign-in handed to the app*). Nothing is
+skipped: the service checks those tokens exactly as it checks any other.
 
 **Only into the app Try it is running.** The address to open comes back through the browser, so one that
 is not under the running app's own is refused: a link that carried a sign-in anywhere else would be a way

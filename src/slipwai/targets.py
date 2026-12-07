@@ -255,8 +255,9 @@ REFUSES = {
 def check_allowed(target: str) -> None:
     """Refuse a target this machine's policy does not allow (`machine_policy.py`), naming the ones it does."""
     if not allows("targets", target):
-        raise GenerationError(f"the {target} target is not one this machine's policy allows: it allows "
-                              f"{', '.join(sorted(allowed('targets') or ())) or 'none'}")
+        named = ", ".join(f"`{one}`" for one in sorted(allowed("targets") or ()))
+        raise GenerationError(f"the `{target}` target is not one this machine's policy allows: "
+                              + (f"it allows {named}" if named else "it allows no target at all"))
 
 
 def check_project_name(catalog: dict, target: str, name: str) -> None:

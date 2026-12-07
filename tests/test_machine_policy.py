@@ -86,7 +86,7 @@ class PolicyTest(unittest.TestCase):
         catalog = {"backends": {"go": {"targets": ["none", "aws"]}}}
         self.assertEqual(targets.offered_backends(catalog, "none"), ["go"])
         self.assertEqual(targets.offered_backends(catalog, "aws"), [])
-        with self.assertRaisesRegex(GenerationError, "aws target is not one this machine's policy allows.*none"):
+        with self.assertRaisesRegex(GenerationError, "`aws` target is not one .* policy allows: it allows `none`"):
             targets.check_allowed("aws")
         targets.check_allowed("none")
 

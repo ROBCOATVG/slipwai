@@ -1142,14 +1142,15 @@ def seal_faults(where: str, seal: object, data: dict, named: list[str]) -> list[
 
 #: How long a token lasts where the browser cannot ask for another, in seconds: a working day.
 HANDED_FOR = 12 * 60 * 60
-#: Where a browser app says it takes a sign-in handed to it (`session` below), as a path under an app.
-TAKES_SIGN_IN = "src/auth/handed.ts"
+#: Where a browser app says it takes a sign-in handed to it (`session` below): a file of this name, in
+#: whatever language the app is written in. The one path in an app the frontend protocol names, and optional.
+TAKES_SIGN_IN = "src/auth/handed.*"
 
 
 def hands_sign_in(where: Path) -> bool:
     """Whether the browser app takes a sign-in handed to it, so the board may offer *Open as*: its sign-in
     module carries the file that reads one. An app without it is signed in to by name and password."""
-    return any((where / app["path"] / TAKES_SIGN_IN).is_file() for app in deployables() if app["kind"] == "web")
+    return any(any((where / app["path"]).glob(TAKES_SIGN_IN)) for app in deployables() if app["kind"] == "web")
 
 
 def claims(token: str) -> dict:
@@ -1168,7 +1169,7 @@ def session_for(username: str, env: dict[str, str], where: Path) -> dict:
 
     The app Try it runs is signed in to at a server on this machine, which a browser on another machine
     cannot reach, and nobody trying a slice is there to try the sign-in page. So the board asks for this
-    and hands it to the app (`handed.ts`). Nothing is skipped by it: the service checks these tokens exactly
+    and hands it to the app (`docs/frontend-protocol.md`, *A sign-in handed to the app*). Nothing is skipped by it: the service checks these tokens exactly
     as it checks any. The refresh token is left out where the browser cannot reach the server to use it.
     """
     reply = signed_in(username, env, where)

@@ -51,7 +51,8 @@ The loader holds the frontend half of this: a `BrowserApp` whose root is anythin
 
 Every tree here except `locks/` is **laid out like the app** — paths relative to `apps/<name>/` — and is
 copied into the project whole. slipwai names the trees, never a file inside them, so a frontend in another
-framework is a different tree and the same code.
+framework is a different tree and the same code. The one exception is optional and is the frontend's to
+opt into: `src/auth/handed.*` ([A sign-in handed to the app](#a-sign-in-handed-to-the-app)).
 
 | Tree | Copied when | What it is |
 |---|---|---|
@@ -186,15 +187,68 @@ The maintainer skill `add-module` walks this with you; the steps are:
    `"answers": ["npm_workspace", "browser_apps"]`, which is what lets `slipwai list` and a refusal tell
    somebody without the package which one to install.
 
+## A sign-in handed to the app
+
+**Optional.** A frontend that ships a login may also take a sign-in the board hands it, so that the Try it
+card opens the app already signed in as one of the example people. A frontend that does not is still
+complete: the card shows each person's name and password, as it always has.
+
+It matters most on a board somebody hosts (`docs/reference/a-hosted-board.md`). The sign-in server Try it
+runs is on the board's machine, and a browser on another machine cannot reach it, so an app that can only
+sign in by redirect cannot be tried there at all.
+
+**How a frontend says it takes one.** Its login feature ships a file at `src/auth/handed.<ext>` in the app,
+in whatever language the app is written in. The project's `scripts/agents/try_it.py` looks for
+`src/auth/handed.*` under each web app and records `hands_sign_in` in its state, which is what the card
+reads. This is the one path inside an app that slipwai names.
+
+**What the app is handed.** The board redirects the browser to an address in the app with this fragment:
+
+```
+#handed-sign-in=<base64url, no padding, of UTF-8 JSON>
+```
+
+| Field | Always there | What it is |
+|---|---|---|
+| `issuer` | yes | The `iss` of the tokens: the realm they were issued by |
+| `client_id` | yes | The `azp` of the tokens: the public client they were issued to |
+| `access_token` | yes | What the app sends the service |
+| `id_token` | no | The ID token from the same sign-in |
+| `token_type` | no | `Bearer` |
+| `scope` | no | The scopes granted, space-separated |
+| `profile` | no | The ID token's claims, already decoded |
+| `expires_at` | no | When the access token expires, in seconds since the epoch |
+| `refresh_token` | no | Present only where the browser can reach the sign-in server to use it. Absent on a hosted board |
+
+**What the app owes in return.** Each of these is the app's to do, and nothing in the keel checks it:
+
+1. **Development builds only.** A production bundle must not contain the code that reads the fragment.
+   An address that signs its opener in as somebody is a session-fixation hole wherever real people sign in.
+2. **Keep it only if it is this app's.** `issuer` and `client_id` must be the ones the app is configured
+   with. Compare issuers without regard to a trailing slash.
+3. **Keep it where the login keeps its own.** The rest of the app must not be able to tell a handed
+   sign-in from one it fetched.
+4. **Remove the fragment from the address bar**, kept or not, before anything else renders.
+5. **Do not check the tokens yourself.** The service checks them, exactly as it checks any other.
+
+The app cannot renew a handed sign-in on a hosted board, and its own sign-out leads to a server the
+browser cannot reach. Try it issues tokens that last a working day there, and a person changes who they
+are from the card.
+
+`react-vite`'s is `features/users-keycloak/src/auth/handed.ts`, with its tests beside it.
+
 ## What a second frontend in another bundler still has to move
 
-`react-vite` is the only frontend there has been, and three couplings are still the keel's rather than the
+`react-vite` is the only frontend there has been, and four couplings are still the keel's rather than the
 frontend's. None of them stops a package shipping a second frontend; each is something it would get wrong:
 
 - **The bundler's environment prefix.** The keel writes `VITE_USERS_*` for the login into `.env.example` and
   `docker-compose.yml`, and `scripts/agents/try_it.py` passes a flag to the app as `VITE_FLAG_<KEY>`.
 - **`try_it.py` reads routes and flags by framework.** Its two patterns are keyed by `react-vite`; another
   frontend's app gets no route or flag discovery in Try it until its own are added there.
+- **Being reached from another machine.** On a hosted board `try_it.py` starts the app with `WEB_HOST=0.0.0.0`
+  and names the host it will be asked for in `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`. Another bundler's dev
+  server needs its own way to be told both.
 - **Node.** CI sets up Node for any browser app (`ci_workflows.NODE_SETUP`): a frontend is an npm package.
 
 These are plan 17.5's to move into the `frontends` entry.

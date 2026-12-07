@@ -72,6 +72,8 @@ assets/frontends/<frontend>/       frontend: app/, the variant trees, features/,
 A backend source outside `assets/` or a browser app outside `assets/frontends/<its name>` is refused at load.
 The frontend's trees are laid out like the app and copied whole, with tokens resolved in every file — the
 table of trees and the token list are in `docs/frontend-protocol.md`, and are the only names the keel reads.
+A frontend that ships a login may also take a sign-in the board hands it, so Try it opens the app signed in;
+that is optional, and the same page has what the app is handed and what it owes (*A sign-in handed to the app*).
 
 ## 4. Fill it in, smallest first
 

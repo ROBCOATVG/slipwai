@@ -60,7 +60,12 @@ def project_root(script: Path) -> Path:
 ROOT = project_root(Path(__file__).resolve())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import logs  # noqa: E402 — carried beside this script; it owns where the run's state lives
-import machine  # noqa: E402 — carried beside this script; what a port here is called from another machine
+try:
+    import machine  # noqa: E402 — carried beside this script; what a port here is called from another machine
+except ImportError:  # a tree that carries this script without it has no policy to read: every port is local
+    from types import SimpleNamespace
+    machine = SimpleNamespace(hosted=lambda: False, preview=lambda port: f"http://localhost:{port}",
+                              host_of=lambda address: "")
 HOME = logs.run_dir(ROOT) / "try-it"
 STATE = HOME / "state.json"
 #: Flags a person turned off on the panel. Kept apart from the state, which a fresh start rewrites.

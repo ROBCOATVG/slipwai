@@ -26,7 +26,12 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import machine  # noqa: E402 — carried beside this script; what this machine's owner allows
+try:
+    import machine  # noqa: E402 — carried beside this script; what this machine's owner allows
+except ImportError:  # a tree that carries this script without it has no policy to read: nothing is limited
+    from types import SimpleNamespace
+    machine = SimpleNamespace(allows_harness=lambda key: True, allows_model=lambda harness, model: True,
+                              where=lambda: "")
 
 def project_root(script: Path, depth: int) -> Path:
     """The repository root: the nearest directory above this script holding `project.json`.

@@ -60,6 +60,12 @@ def project_root(script: Path) -> Path:
 ROOT = project_root(Path(__file__).resolve())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import logs  # noqa: E402 — carried beside this script; it owns where the run's state lives
+try:
+    import machine  # noqa: E402 — carried beside this script; what a port here is called from another machine
+except ImportError:  # a tree that carries this script without it has no policy to read: every port is local
+    from types import SimpleNamespace
+    machine = SimpleNamespace(hosted=lambda: False, preview=lambda port: f"http://localhost:{port}",
+                              host_of=lambda address: "")
 HOME = logs.run_dir(ROOT) / "try-it"
 STATE = HOME / "state.json"
 #: Flags a person turned off on the panel. Kept apart from the state, which a fresh start rewrites.
@@ -412,6 +418,8 @@ def environment(where: Path) -> dict[str, str]:
         env[f"FLAG_{spelled}"] = value
         env[f"VITE_FLAG_{spelled}"] = value
     env.pop("WEB_HOST", None)
+    if machine.hosted():  # the browser is on another machine: the app answers on every address, by its name
+        env["WEB_HOST"] = "0.0.0.0"  # noqa: S104 — reached only through the gateway the policy names
     return env
 
 
@@ -780,6 +788,9 @@ def sign_in_server(where: Path, env: dict[str, str]) -> None:
                 if basic:
                     request("PUT", f"{base}/admin/realms/{name}/clients/{client['id']}/default-client-scopes/"
                                    f"{basic}", token=token)
+        if machine.hosted():  # a browser that cannot reach this server cannot renew: one token lasts the day
+            request("PUT", f"{base}/admin/realms/{name}", {"accessTokenLifespan": HANDED_FOR,
+                                                              "ssoSessionMaxLifespan": HANDED_FOR}, token=token)
     made = create_people(base, token, where)
     if made:
         print(f"created {made} declared {'person' if made == 1 else 'people'} in the sign-in server", flush=True)
@@ -835,6 +846,8 @@ def start_apps(where: Path, env: dict[str, str], state: dict) -> None:
             mine["PORT"] = str(ports[app["name"]])
         elif app["api"] in ports:
             mine["API_ORIGIN"] = f"http://localhost:{ports[app['api']]}"
+        if app["kind"] == "web" and machine.hosted():  # Vite refuses a `Host` it was not told about
+            mine["__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS"] = machine.host_of(machine.preview(ports[app["name"]]))
         log = HOME / f"{app['name']}.log"
         out = log.open("w", encoding="utf-8")
         child = subprocess.Popen(["make", app["target"]], cwd=where, env=mine, stdout=out, stderr=subprocess.STDOUT,
@@ -1132,9 +1145,55 @@ def seal_faults(where: str, seal: object, data: dict, named: list[str]) -> list[
                    if named and field in data and field not in named]
 
 
+#: How long a token lasts where the browser cannot ask for another, in seconds: a working day.
+HANDED_FOR = 12 * 60 * 60
+#: Where a browser app says it takes a sign-in handed to it (`session` below): a file of this name, in
+#: whatever language the app is written in. The one path in an app the frontend protocol names, and optional.
+TAKES_SIGN_IN = "src/auth/handed.*"
+
+
+def hands_sign_in(where: Path) -> bool:
+    """Whether the browser app takes a sign-in handed to it, so the board may offer *Open as*: its sign-in
+    module carries the file that reads one. An app without it is signed in to by name and password."""
+    return any(any((where / app["path"]).glob(TAKES_SIGN_IN)) for app in deployables() if app["kind"] == "web")
+
+
+def claims(token: str) -> dict:
+    """What a token says, read without checking it: the service checks it, and this only copies it."""
+    import base64  # noqa: PLC0415 — one verb's
+    try:
+        middle = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(middle + "=" * (-len(middle) % 4)))
+    except (IndexError, ValueError):
+        return {}
+
+
+def session_for(username: str, env: dict[str, str], where: Path) -> dict:
+    """One person's sign-in, ready for the browser app to take: the tokens that person would have had from
+    the sign-in server, and what the app's own client would have kept of them.
+
+    The app Try it runs is signed in to at a server on this machine, which a browser on another machine
+    cannot reach, and nobody trying a slice is there to try the sign-in page. So the board asks for this
+    and hands it to the app (`docs/frontend-protocol.md`, *A sign-in handed to the app*). Nothing is skipped by it: the service checks these tokens exactly
+    as it checks any. The refresh token is left out where the browser cannot reach the server to use it.
+    """
+    reply = signed_in(username, env, where)
+    told = claims(reply.get("id_token", ""))
+    return {"issuer": told.get("iss", ""), "client_id": told.get("azp", ""), "id_token": reply.get("id_token", ""),
+            "access_token": reply["access_token"], "token_type": reply.get("token_type", "Bearer"),
+            "scope": reply.get("scope", ""), "profile": told,
+            "expires_at": int(time.time()) + int(reply.get("expires_in") or 0),
+            **({} if machine.hosted() else {"refresh_token": reply.get("refresh_token", "")})}
+
+
 def token_for(username: str, env: dict[str, str], where: Path) -> str:
     """A token for one of the fixture users, from the realm the service trusts, through the browser app's
     own client — so the token is the one that person would have had."""
+    return signed_in(username, env, where)["access_token"]
+
+
+def signed_in(username: str, env: dict[str, str], where: Path) -> dict:
+    """What the sign-in server answers a fixture user's name and password with: the tokens and their terms."""
     person = next((one for one in people(where) if one["username"] == username), None)
     if person is None:
         raise RuntimeError(f"no person {username} in docker/keycloak/realms or specs/<feature>/people/")
@@ -1148,7 +1207,7 @@ def token_for(username: str, env: dict[str, str], where: Path) -> str:
                    and c.get("redirectUris")), "")
     return post_form(f"{issuer.rstrip('/')}/protocol/openid-connect/token",
                      {"grant_type": "password", "client_id": client, "username": person.get("sign_in") or username,
-                      "password": person["password"], "scope": "openid email profile"})["access_token"]
+                      "password": person["password"], "scope": "openid email profile"})
 
 
 #: A date a story names relative to the day it is run: `{today}`, `{today+3}`, `{next-thu}`, `{next-thu+7}`.
@@ -1468,7 +1527,8 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
         shown = web or service
         state.update(state="ready", step="ready", people=people(where), flags=flag_states(where),
                      new=whats_new(commit, state.get("previous", ""), state), capabilities=capability_rows(state),
-                     url=f"http://localhost:{shown['port'] + offset()}" if shown else "")
+                     url=machine.preview(shown["port"] + offset()) if shown else "",
+                     hands_sign_in=hands_sign_in(where))
         write_state(state)
     except (RuntimeError, OSError, subprocess.CalledProcessError, KeyError, ValueError) as fault:
         state.update(state="failed", error=str(fault), log=tail(log))
@@ -1489,7 +1549,7 @@ def down(state: dict, log: Path, forget: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("verb", choices=("start", "refresh", "fresh", "stop", "status", "seed", "flag", "walks",
-                                         "people", "film"))
+                                         "people", "film", "session"))
     parser.add_argument("rest", nargs="*")
     parser.add_argument("--slice", default="", help="seed: only this slice's story, from this checkout")
     parser.add_argument("--api", default="", help="seed --slice: the service to load it into, e.g. a berth's")
@@ -1540,6 +1600,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if asked.verb == "walks":
         print(walks())
+        return 0
+    if asked.verb == "session":  # one person's sign-in for the running app, as the board hands it over
+        print(json.dumps(session_for((asked.rest + [""])[0], environment(workspace()), workspace())))
         return 0
     state, log = begin(asked.verb)
     if asked.verb == "flag":

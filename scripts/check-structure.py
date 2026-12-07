@@ -64,6 +64,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
                     "certificates", "splash", "turn_child", "process_alive", "session_log", "brand", "ed25519",
                     # Whether this app is the release that last wrote the project it opens (2.1).
                     "app_version",
+                    # What this machine's owner lets a board on it offer, and where a browser reaches it.
+                    "machine_policy",
                     # What every catch-up page shares — its opening section and where a finished one is
                     # archived — here so the command page in `parts` and the writers in `assembly` both reach it.
                     "catch_up_page",
@@ -241,7 +243,7 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "captain_page",
               # And Try it, the app at trunk's newest merge for a person to use, started from that window.
               # And its stories drawn under the capabilities they belong to, which the card places.
-              "try_stories", "try_card",
+              "try_stories", "try_card", "try_as",
               # And what a person said after using it: the record under docs/feedback, and its card there.
               "feedback", "feedback_card",
               # And a further feature handed over there: the document a person attaches, checked; the

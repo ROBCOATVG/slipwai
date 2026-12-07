@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from . import machine_policy
 from .assets import SLIPWAI
 from .harness import acp_keys, acp_launch, from_spec_kit, name_of
 from .shell_environment import login_environment, with_tools
@@ -157,7 +158,28 @@ def model_options(options: list[dict]) -> list[dict]:
     return shown
 
 
+def within_policy(key: str, shown: list[dict]) -> list[dict]:
+    """An agent's model options without the values this machine's policy does not allow that agent."""
+    limit = machine_policy.models(key)
+    if limit is None:
+        return shown
+    return [{**one, "values": [v for v in one.get("values") or [] if str(v.get("value")) in limit]} for one in shown]
+
+
+def model_set(settings: Settings, key: str) -> str:
+    """The model a session on this agent is set to: the one saved, where the policy still allows it — and
+    where the agent's own choice is one the policy does not, the first it offered that the policy does."""
+    saved = settings.models.get(key, "")
+    if saved and machine_policy.allows_model(key, saved):
+        return saved
+    shown = (settings.offered.get(key) or [{}])[0]
+    values = [str(v.get("value")) for v in shown.get("values") or []]
+    if machine_policy.models(key) is None or shown.get("current") in values or not values:
+        return ""
+    return values[0]
+
+
 def offered(settings: Settings, key: str, options: list[dict], path: Path | None = None) -> None:
     """What an agent offered when a session began, kept so the page can show it next time."""
-    settings.offered[key] = model_options(options)
+    settings.offered[key] = within_policy(key, model_options(options))
     write(settings, path)

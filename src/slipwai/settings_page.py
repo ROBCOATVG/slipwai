@@ -17,8 +17,8 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import parse_qs
 
-from . import agent_install, agent_ready, machine_card
-from .board_settings import AUTO, Launch, Settings, chosen, launches, preferred, read, write
+from . import agent_install, agent_ready, machine_card, machine_policy
+from .board_settings import AUTO, Launch, Settings, chosen, launches, model_set, preferred, read, within_policy, write
 from .harness import acp_row, name_of
 from .page_shell import document, esc
 
@@ -114,7 +114,7 @@ def install_acts(one: Launch, found: dict) -> str:
     """What a row this machine cannot launch offers: Install, where the registry has a checked archive for
     this platform; the link and the reason where it has one nobody can check; nothing where it has none."""
     archive = agent_install.archive_for(one.key)
-    if archive is None:
+    if archive is None or machine_policy.off("installs"):  # the machine's owner installs what runs on it
         return ""
     fault = str((found.get("install") or {}).get("fault") or "")
     said = f'<span class="ready fault">Could not be installed: {esc(fault)}</span>' if fault else ""
@@ -137,7 +137,7 @@ def acts(one: Launch, found: dict) -> str:
         return install_acts(one, found)
     buttons = [f'<button type="button" data-ready="{esc(one.key)}">'
                f'{"Make ready again" if found and not found.get("fault") else "Make ready"}</button>']
-    for method in found.get("auth") or []:
+    for method in [] if machine_policy.off("sign_in") else found.get("auth") or []:
         if agent_ready.terminal_kind(method) and not agent_ready.WINDOWED:
             buttons.append(f'<span>{esc(str(method.get("name") or method.get("id")))}: run '
                            f'<code>{esc(agent_ready.sign_in_line(one, method))}</code> in a terminal</span>')
@@ -158,11 +158,12 @@ def agent_row(one: Launch, picked: str, found: dict | None = None) -> str:
 
 
 def model_field(settings: Settings, now: Launch | None) -> str:
-    if now is None or not settings.offered.get(now.key):
+    shown = within_policy(now.key, settings.offered.get(now.key) or []) if now is not None else []
+    if now is None or not shown or not shown[0].get("values"):
         return ('<p class="legend">The model is the agent\'s to offer: once a session has begun on it, what it '
                 'offered is shown here to pick from.</p>')
-    options = settings.offered[now.key][0]
-    set_to = settings.models.get(now.key) or options.get("current")
+    options = shown[0]
+    set_to = model_set(settings, now.key) or options.get("current")
     rows = "".join(f'<option value="{esc(str(v.get("value")))}"{" selected" if v.get("value") == set_to else ""}>'
                    f'{esc(str(v.get("name")))}</option>' for v in options.get("values") or [])
     return (f'<div class="model"><label for="model">{esc(str(options.get("name") or "Model"))}, as '
@@ -183,6 +184,7 @@ def page(settings: Settings, found: list[Launch], now: Launch | None) -> str:
         state = f"Set to {now.name}, which this machine cannot launch: {now.said}."
     else:
         state = f"The board's conversations run on {now.name}."
+    state = machine_policy.fault() or state
     body = (f'<div id="settings" class="card"><h2>Runs on</h2>'
             f'<p>Which coding agent the board\'s conversations are sessions of: the first page and the console. '
             f'A project\'s own answer to <code>./init</code> still wins for its console. Every row is a harness '
@@ -220,6 +222,10 @@ def route_post(bridge: Any, where: str, held: dict) -> bool:
         return True
     if where in ("/settings/ready", "/settings/install"):
         key = str(held.get("key") or "")
+        if machine_policy.off("installs" if where == "/settings/install" else "sign_in") and (
+                where == "/settings/install" or held.get("method")):
+            bridge.send(400, "This machine's policy leaves that to its administrator.", "text/plain; charset=utf-8")
+            return True
         begun = (agent_ready.begin(key, str(held.get("method") or "")) if where == "/settings/ready"
                  else agent_install.begin(key))
         if isinstance(begun, str):
@@ -240,6 +246,9 @@ def route_post(bridge: Any, where: str, held: dict) -> bool:
         return True
     settings.runs_on = runs_on
     model = str(held.get("model") or "")
+    if model and runs_on != AUTO and not machine_policy.allows_model(runs_on, model):
+        bridge.send(400, f"{model} is not a model this machine's policy allows", "text/plain; charset=utf-8")
+        return True
     if model and runs_on != AUTO:
         settings.models[runs_on] = model
     write(settings)

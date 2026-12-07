@@ -25,6 +25,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import machine  # noqa: E402 — carried beside this script; what this machine's owner allows
+except ImportError:  # a tree that carries this script without it has no policy to read: nothing is limited
+    from types import SimpleNamespace
+    machine = SimpleNamespace(allows_harness=lambda key: True, allows_model=lambda harness, model: True,
+                              where=lambda: "")
 
 def project_root(script: Path, depth: int) -> Path:
     """The repository root: the nearest directory above this script holding `project.json`.
@@ -126,6 +133,8 @@ def resolve(stage: str, table: dict[str, Any], harness: dict[str, Any]) -> tuple
         return role, None, f"no identifier mapped for `{role}` under `{harness['key']}` in .specify/models.json"
     if value == HOST:
         return role, None, f"`{role}` maps to the host model"
+    if not machine.allows_model(harness["key"], str(value)):
+        return role, None, f"`{value}` is not a model this machine's policy allows {name} ({machine.where()})"
     how = f"{name}: {mechanism.get('how', 'see the registry')}"
     return role, str(value), f"{how}; {fell}" if fell else how
 
@@ -258,6 +267,8 @@ def main() -> None:
         reproject()
         return
     findings = check(table, registry)
+    findings += [f"`{key}` is installed here and is not a harness this machine's policy allows ({machine.where()})"
+                 for key in installed() if not machine.allows_harness(key)]
     if "--check" in arguments:
         if findings:
             raise RuntimeError(f"{MODELS.relative_to(ROOT)}:\n  - " + "\n  - ".join(findings))

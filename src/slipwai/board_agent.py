@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from .acp import KEPT, SIGNED_OUT, Fault, Session, kept_session, once, policy
-from .board_settings import Launch, offered, read
+from .board_settings import Launch, model_set, offered, read
 
 #: role, kind, text, and the fields the kind carries (`tool`, `plan`, `ask`).
 Say = Callable[[str, str, str, "dict[str, Any] | None"], None]
@@ -120,7 +120,7 @@ class BoardAgent:
         self.flush()
         settings = read()
         offered(settings, self.launch.key, session.agent.config_options)
-        wanted = settings.models.get(self.launch.key)
+        wanted = model_set(settings, self.launch.key)
         shown = settings.offered.get(self.launch.key) or []
         if wanted and shown and wanted != shown[0].get("current"):
             try:

@@ -23,6 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .assets import SLIPWAI, TOOLKIT_ROOT
+from .machine_policy import narrowed
 
 REGISTRY = TOOLKIT_ROOT / "scripts/agents/registry.json"
 #: Where the board installs an agent from its archive (`agent_install.py`): `<key>/launch.json` says what to run.
@@ -75,7 +76,9 @@ def registry() -> list[dict]:
 
 
 def keys() -> tuple[str, ...]:
-    return tuple(row["key"] for row in registry())
+    """Every harness this machine may use: the registry's, less what its policy leaves out
+    (`machine_policy.py`). A harness the policy does not allow is not offered, launched or recorded."""
+    return tuple(narrowed("harnesses", [row["key"] for row in registry()]))
 
 
 def name_of(key: str) -> str:
@@ -204,7 +207,7 @@ def acp_row(key: str) -> dict | None:
 
 def acp_keys() -> tuple[str, ...]:
     """Every harness with a launch row, in the registry's order."""
-    return tuple(row["key"] for row in registry() if isinstance(row.get("acp"), dict))
+    return tuple(narrowed("harnesses", [row["key"] for row in registry() if isinstance(row.get("acp"), dict)]))
 
 
 def acp_launch(key: str, path: str | None = None) -> tuple[list[str], str]:

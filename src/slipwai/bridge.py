@@ -129,6 +129,7 @@ from .talk_routes import route_get as talk_get
 from .talk_routes import route_post as talk_post
 from .telegraph import Refused
 from .trunk_remote import ASK, add_remote, given, no_ci, publishing, ready_to_sail, unasked
+from .try_as import route_get as try_as_get
 from .try_card import VIDEOS, WALK_ROUTE, walk_file
 from .try_card import act as try_act
 from .upstream import advance
@@ -149,7 +150,8 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 956 — more work for a feature driven by Continue the build; a feature closed, cleared and
+# budget: 960 — Try it's Open as route;
+# more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
 # by a conversation keeps Model again away, and a verdict is refused while a turn is about to change the
@@ -364,6 +366,8 @@ class Bridge(BaseHTTPRequestHandler):
         if where == "/timeline.json" and self.controls:
             self.send(200, json.dumps(board(self.root, config(self.root))["timeline"]),
                       "application/json; charset=utf-8")
+            return
+        if self.controls and try_as_get(self, where, query):  # the app Try it runs, opened signed in
             return
         # A walk the demo hand recorded, as bytes, from the folder it records into and nowhere else.
         if where.startswith(WALK_ROUTE) and self.controls:

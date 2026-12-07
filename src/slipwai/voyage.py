@@ -14,7 +14,8 @@ which is offline from the second time on and says so plainly on a machine that h
 
 The screens are the design review's photographs, labelled by the same fold as the columns.
 """
-# budget: 646 — the action line a waiting slice's card carries, a paused slice as queued with the time it
+# budget: 648 — the app's address as a hosted board's browser calls it;
+# the action line a waiting slice's card carries, a paused slice as queued with the time it
 # lifts, and the park its card answers, beside the fold,
 # the model, the mock-ups and the screenshots one voyage is read from, and the
 # design files under `docs/design/` a storyboard links, served at the path they have in the project
@@ -45,6 +46,7 @@ from .fleet import Fairway, ceiling_of, clearance_query, fairways, harbour_log, 
 from .fleet_record import clock_of
 from .harbour import config
 from .logs import about, fairway_parks, held_slices, paused, run_dir
+from .machine_policy import preview
 from .park_verdict import pending
 from .process_alive import alive
 from .slice_rungs import rung, slice_home, spans
@@ -595,7 +597,7 @@ def running_app(root: Path) -> str:
         port = record.get("port")
         if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
             continue
-        return f"http://localhost:{port}"
+        return preview(port)  # by the name a browser on another machine calls it, where the policy has one
     return ""
 
 

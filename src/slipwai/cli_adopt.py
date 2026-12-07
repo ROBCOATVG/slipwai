@@ -32,6 +32,7 @@ from .manifest import apps_from_manifest, read_manifest
 from .origin import FORGES, HOMES, RELEASE_PATHS, WRAPPED_KINDS, adoption_of
 from .rungs import EVENTS, STATE
 from .survey import survey
+from .targets import check_allowed
 
 NOTHING_FOUND = (
     "nothing here starts a build the survey can read — a package.json, pyproject.toml or requirements.txt, go.mod, "
@@ -304,6 +305,7 @@ def adopt_main(argv: list[str]) -> None:
             release = {"path": args.release, "provenance": "overridden" if args.release != "unknown" else "unrecorded"}
         home = (infrastructure or {}).get("home", proposal["home"])
         target = args.target or ("none" if home == "none" else "existing")
+        check_allowed(target)
         if args.integration is not None and args.integration not in keys():
             raise GenerationError(
                 f"--integration names `{args.integration}`, and the agent registry has no such harness; "

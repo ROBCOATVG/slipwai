@@ -1,0 +1,11 @@
+MINOR
+
+**A machine can carry a policy, so an organisation can host the board for its people.** `/etc/slipwai/policy.json` (`%ProgramData%\slipwai\policy.json` on Windows) names the harnesses, the models for each harness and the deployment targets that machine may use, and can turn off the Settings page's Install and Sign in buttons. Anything outside a list is not offered at all: not on the Settings page, not to Auto, not in the first page's questions, and `generate`, `adopt` and `make check-agents` refuse it by name. A fleet stage mapped to a model the policy leaves out runs on the host model and says so. A missing key is no limit and a missing file is no policy, so a machine without one behaves exactly as before. `docs/reference/a-hosted-board.md` has every key.
+
+**A board behind a gateway takes its own controls.** Every button on a board reached as `https://board.example.org` was refused as a POST from another site, because the board only knew the address it had bound. The policy's `origin` names the one other address the board is reached at. A POST from any other origin is still refused.
+
+**The app Try it runs can be opened from another machine.** The policy's `preview`, such as `https://try-{port}.example.org`, says what a port on the board's machine is called from a browser elsewhere. Try it gives the app's address in that form, starts the browser app listening on every address, and tells Vite the name it will be asked for.
+
+**The Try it card opens the app already signed in.** Where the browser app can take it, each link on the card and an *Open as them* link beside each person open the app signed in as that person, with no name or password to type. The board asks the project's `try_it.py session <person>` for the tokens and hands them to the app in the address's fragment. The service checks them as it checks any token. This is what makes a product with sign-in usable on a hosted board, where the browser cannot reach the local sign-in server. An app that cannot take a handed sign-in keeps the name and password on the card.
+
+**Catch-up:** `slipwai migrate` brings the new `try_it.py`, `models.py` and `machine.py`. *Open as* also needs a browser app whose sign-in module takes a handed sign-in, which arrives with the TypeScript language package's next release. Without a policy file nothing else changes.

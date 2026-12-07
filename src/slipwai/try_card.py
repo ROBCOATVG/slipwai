@@ -29,7 +29,8 @@ from .try_stories import SCRIPT as STORIES_SCRIPT
 from .try_stories import STYLE as STORIES_STYLE
 from .try_stories import named, stories_html
 
-# budget: 460 — one card in four states and the routes' half of it: what Try it is doing, the app and who to
+# budget: 476 — links that open the app signed in (`try_as.py`), and
+# one card in four states and the routes' half of it: what Try it is doing, the app and who to
 # sign in as, its example records grouped by that person, what to try, its switches and its recorded walks.
 # Its stories under their capabilities are `try_stories.py`'s; choosing between those and the links is here.
 
@@ -205,6 +206,15 @@ def credentials(person: dict) -> str:
             f'<code>{esc(person.get("password", ""))}</code>')
 
 
+def opened_as(state: dict, who: str, there: str) -> str:
+    """`there`, an address in the app, by way of the board's *Open as* route where the app takes a sign-in
+    handed to it (`try_as.py`) — so the link opens it already signed in as `who`. Otherwise `there` itself."""
+    if not who or not state.get("hands_sign_in"):
+        return there
+    seat = f"&seat={quote(str(state['seat']), safe='')}" if state.get("seat") else ""
+    return f"/try/as?who={quote(who, safe='')}&to={quote(there, safe='')}{seat}"
+
+
 def people_html(state: dict) -> str:
     """Everyone the example data does not already sign in as: the people a story leaves out are the ones a
     person tries a refusal with, and the card should not make them look up a realm file to find them."""
@@ -212,19 +222,25 @@ def people_html(state: dict) -> str:
     rest = [one for one in state.get("people") or [] if one.get("username") not in used]
     if not rest:
         return ""
-    rows = "".join(f'<tr><td class="who"><b>{esc(one.get("name", ""))}</b></td><td>{credentials(one)}</td></tr>'
+    rows = "".join(f'<tr><td class="who"><b>{esc(one.get("name", ""))}</b></td><td>{credentials(one)}'
+                   f'{open_as(state, one)}</td></tr>'
                    for one in rest)
     heading = "Also there to sign in as" if used - {""} else "Sign in as"
     return f"<h3>{heading}</h3><table>{rows}</table>"
 
 
-def into_app(url: str, path: str, slice_id: str, who: str, commit: str) -> str:
+def open_as(state: dict, person: dict) -> str:
+    there = opened_as(state, str(person.get("username", "")), str(state.get("url", "")))
+    return f' · <a href="{esc(there)}" target="{APP_TAB}">Open as them</a>' if there.startswith("/try/as") else ""
+
+
+def into_app(url: str, path: str, slice_id: str, who: str, commit: str, state: dict | None = None) -> str:
     """A link into the app carrying its context — the slice, who the person is signed in as, trunk's commit
     — so what a person types after clicking it lands with the slice it was about (`feedback.CONTEXT`)."""
     held = {"slice": slice_id.rsplit("/", 1)[-1], "as": who, "trunk": commit[:7]}
     query = "&".join(f"{key}={quote(value, safe='')}" for key, value in held.items() if value)
     joiner = "&" if "?" in path else "?"
-    return esc(f"{url}{path}{joiner}{query}" if query else f"{url}{path}")
+    return esc(opened_as(state or {}, who, f"{url}{path}{joiner}{query}" if query else f"{url}{path}"))
 
 
 def links_html(state: dict) -> str:
@@ -244,7 +260,8 @@ def links_html(state: dict) -> str:
         head = (f'<p class="as">Sign in as <b>{esc(person.get("name") or who)}</b> · {credentials(person)}</p>'
                 if who else '<p class="as">Signed in as the person the slice\'s story names</p>')
         rows = "".join(f'<li><span class="sid">{esc(str(one.get("slice", "")).rsplit("/", 1)[-1])}</span>'
-                       f'<a href="{into_app(url, str(one.get("path", "")), str(one.get("slice", "")), who, commit)}" '
+                       f'<a href="'
+                       f'{into_app(url, str(one.get("path", "")), str(one.get("slice", "")), who, commit, state)}" '
                        f'target="{APP_TAB}">{esc(one.get("label") or one.get("path", ""))}</a>'
                        + (' <span class="empty">· given, not made: its upstream is not built</span>'
                           if one.get("given") else "") + "</li>" for one in links)
@@ -289,7 +306,7 @@ def new_html(state: dict) -> str:
         mine = links.get(str(one.get("slice", "")), [])
         slice_id = str(one.get("slice", ""))
         return "".join(
-            f' <a href="{into_app(url, str(link.get("path", "")), slice_id, str(link.get("as", "")), commit)}"'
+            f' <a href="{into_app(url, str(link.get("path", "")), slice_id, str(link.get("as", "")), commit, state)}"'
             f' target="{APP_TAB}">{esc(link.get("label") or link.get("path", ""))}</a>' for link in mine)
 
     lit_items = "".join(
@@ -377,7 +394,7 @@ def card(root: Path, seat: str = "") -> str:
     """The card, or nothing where the project has no Try it script yet."""
     if script_of(root) is None:
         return ""
-    return card_html(status(root), walks_of(root, seat), filmed(root, seat))
+    return card_html({**status(root), "seat": seat}, walks_of(root, seat), filmed(root, seat))
 
 
 def filmed(root: Path, seat: str = "") -> dict[tuple[str, str], str]:
@@ -390,7 +407,7 @@ def by_capability(state: dict, films: dict[tuple[str, str], str] | None) -> str:
     if not state.get("capabilities"):
         return links_html(state) + people_html(state) + new_html(state)
     url, commit = str(state.get("url", "")), str(state.get("commit", ""))
-    return (stories_html(state, lambda path, slice_id, who: into_app(url, path, slice_id, who, commit),
+    return (stories_html(state, lambda path, slice_id, who: into_app(url, path, slice_id, who, commit, state),
                          lambda context: opener("Say something", {"from": "try-it", "trunk": commit[:7], **context}),
                          films) + people_html({**state, "links": []}))
 
@@ -452,6 +469,6 @@ def said_of(state: dict, walks: list[dict]) -> str:
 def payload(root: Path, seat: str = "") -> str:
     if script_of(root) is None:
         return json.dumps({"state": "stopped", "said": "", "html": ""})
-    state, walks = status(root), walks_of(root, seat)
+    state, walks = {**status(root), "seat": seat}, walks_of(root, seat)
     return json.dumps({"state": state["state"], "said": said_of(state, walks),
                        "html": card_html(state, walks, filmed(root, seat))})

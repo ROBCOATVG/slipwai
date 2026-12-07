@@ -53,6 +53,7 @@ from collections.abc import Collection
 
 from .assets import PRUNER, this_command
 from .errors import GenerationError
+from .machine_policy import allowed, allows
 
 # How a cloud refuses a word it has reserved. `anywhere` is a substring anywhere in the name, `word` is the
 # whole word between the separators a project name may contain, and `prefix` is the start of the name only.
@@ -207,7 +208,10 @@ def validate_axis_targets(catalog: dict, axis: str, spec: dict, packaged: Collec
 
 
 def offered_backends(catalog: dict, target: str) -> list[str]:
-    """The backends a project going to this target may be written on, in catalog order."""
+    """The backends a project going to this target may be written on, in catalog order — none where this
+    machine's policy does not allow the target, which is what keeps it off every list of targets."""
+    if not allows("targets", target):
+        return []
     return [name for name, backend in catalog["backends"].items() if target in backend["targets"]]
 
 
@@ -248,6 +252,13 @@ REFUSES = {
 }
 
 
+def check_allowed(target: str) -> None:
+    """Refuse a target this machine's policy does not allow (`machine_policy.py`), naming the ones it does."""
+    if not allows("targets", target):
+        raise GenerationError(f"the {target} target is not one this machine's policy allows: it allows "
+                              f"{', '.join(sorted(allowed('targets') or ())) or 'none'}")
+
+
 def check_project_name(catalog: dict, target: str, name: str) -> None:
     """Refuse a project name the target's cloud will reject, naming the word and both ways out.
 
@@ -255,7 +266,11 @@ def check_project_name(catalog: dict, target: str, name: str) -> None:
     name are created late in it, so a name the cloud will not take fails after the network, the cluster,
     the balancer and the distributions are already up — leaving somebody a half-built environment to clean
     out before they can try again. The word is in the project's name, which nothing but a rename can fix.
+
+    The first thing both ways of generating ask about a target, so it is also where one the machine's
+    policy does not allow is refused.
     """
+    check_allowed(target)
     for how, words in reserved(catalog, target).items():
         for word in words:
             if not carries(how, word, name):

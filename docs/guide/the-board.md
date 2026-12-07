@@ -21,7 +21,8 @@ request.
 | `slipwai bridge --publish <file>` | Writes a read-only copy of the live cards to one HTML file. The copy has no controls |
 
 The board binds the loopback address, `127.0.0.1`, by default. Other machines cannot reach it. Use `--host`
-only if you want other machines to reach the controls.
+only if you want other machines to reach the controls. A board that an organisation hosts behind a gateway
+also needs the machine's policy file: see [A hosted board](../reference/a-hosted-board.md).
 
 **Each window has its own seat.** A seat is an id in the window's address, `?seat=<id>`. The seat decides
 which directory that window looks at. Two windows can look at two projects at the same time. A generate in

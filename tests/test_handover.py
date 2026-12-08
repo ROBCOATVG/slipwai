@@ -130,6 +130,53 @@ class HandoverTest(unittest.TestCase):
         self.assertEqual(design_docs.carried(self.folder), landed, "carried twice is still the one copy")
         self.assertIn(landed, design_docs.briefed(self.folder)[1], "it travels with the rest of the brief")
 
+    def built_as(self, said: str) -> None:
+        """The brief's *Who runs it*, with a line naming the kind of app, on a machine that can write two."""
+        prd = self.folder / "prd.md"
+        text = prd.read_text(encoding="utf-8")
+        at = text.index("\n", text.index("- When it is down:")) + 1
+        prd.write_text(text[:at] + f"- Built as: {said}\n" + text[at:], encoding="utf-8")
+        expo = {"family": "typescript", "label": "Expo and React Native — one app for Android, iOS and the browser"}
+        for patched in (mock.patch.object(handover, "frontend_menu",
+                                          return_value=(["none", "react-vite", "expo"], "react-vite", {})),
+                        mock.patch.dict(handover.CATALOG["frontends"], {"expo": expo}),
+                        mock.patch.object(handover, "families", return_value={"python": ["python"],
+                                                                              "typescript": ["typescript"]})):
+            patched.start()
+            self.addCleanup(patched.stop)
+
+    def test_a_brief_that_names_its_app_gets_that_app_and_a_service_in_its_language(self) -> None:
+        self.built_as("expo — it has to be an app on the club's own tablets")
+        held = handover.answers(self.folder)
+        self.assertEqual(held["frontend"], "expo", "the app the brief named, not the catalogue's default")
+        self.assertEqual(held["language"], "typescript", "the smallest start, in the app's own language")
+        self.assertEqual((held["persistence"], held["write-model"], held["target"]), ("sqlite", "events", "none"),
+                         "the rest is still the smallest start")
+        lines = handover.said(held)
+        self.assertIn("An app built as Expo and React Native, as the brief says, drawn from the brief's 3 surfaces.",
+                      lines)
+        self.assertTrue(any("One service, bookings, in typescript" in line for line in lines), lines)
+
+    def test_an_app_this_machine_cannot_write_is_said_and_the_usual_one_is_started(self) -> None:
+        self.built_as("flutter — the team knows it")
+        held = handover.answers(self.folder)
+        self.assertEqual((held["frontend"], held["language"]), ("react-vite", "python"))
+        lines = handover.said(held)
+        self.assertIn("You said it is built as flutter. This machine cannot write that kind of app yet. "
+                      "Starting as react-vite for now.", lines)
+        self.assertIn("A browser app, drawn from the brief's 3 surfaces.", lines)
+
+    def test_a_name_is_found_as_a_whole_word(self) -> None:
+        self.built_as("react — whatever is usual")
+        self.assertEqual(handover.answers(self.folder)["frontend"], "react-vite", "`react` is not `react-vite`")
+        self.assertTrue(any(line.startswith("You said it is built as react.")
+                            for line in handover.said(handover.answers(self.folder))))
+
+    def test_a_brief_that_names_no_app_is_answered_as_it_always_was(self) -> None:
+        self.assertEqual(brief_check.service(self.folder / "prd.md")["built_as"], "")
+        held = handover.answers(self.folder)
+        self.assertEqual((held["frontend"], held["language"]), ("react-vite", "python"))
+
     def test_a_brief_with_no_surfaces_and_no_lines_takes_the_plain_defaults(self) -> None:
         bare = Path(tempfile.mkdtemp()) / "notes"
         bare.mkdir()

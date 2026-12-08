@@ -97,6 +97,12 @@ as [a skiff](the-skiff-and-the-liner.md), one environment on the smallest comput
 a liner, the full stack. The first page works the two out from what was said and drawn and writes them
 `(proposed)`, which the check shows amber; where it cannot tell, it asks the two questions in plain words.
 
+A fourth line, `- Built as: <a browser app's name> — <why>`, is written only where the product decides the
+kind of app: one that has to be installed on a phone, say. The name is one `slipwai list` prints under
+*Frontends*. The hand-over then starts with that app instead of the usual one, and where it starts on this
+machine it writes the service in that app's own language, so there is one toolchain. A name this machine
+cannot write is said on the start page, which starts with the usual browser app.
+
 A third line says where it runs: `- Where it runs: in our own <cloud> account`, `on a platform another team
 runs`, or `nowhere yet, I just want to try it`. The hand-over starts from the quickstart that place names:
 

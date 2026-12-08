@@ -108,9 +108,9 @@ def app_of(found: dict, pages: bool) -> tuple[str, str]:
     """The browser app a brief gets, and the line saying why it is not the one the brief named, or `""`.
 
     None where the brief drew no surfaces. The one `- Built as:` names where this machine can write it,
-    found as a whole word so `react` is not `react-vite`. Otherwise the catalogue's own default, which family
-    ships it being the catalogue's to say — with a line where the brief named something this machine cannot
-    write, as a place it cannot reach has one."""
+    found as a whole word, so a name that only begins another's is not that one. Otherwise the catalogue's
+    own default, which family ships it being the catalogue's to say — with a line where the brief named
+    something this machine cannot write, as a place it cannot reach has one."""
     offered, default, _ = frontend_menu()
     if not pages:
         return "none", ""

@@ -10,3 +10,5 @@ proposes that app and says so, and where the project starts on this machine it w
 app's own language, so there is one toolchain to install and gate. A cloud's own quickstart keeps its
 language. A name this machine cannot write is said on the start page, which starts with the usual browser
 app. A brief without the line is answered exactly as before.
+
+**Catch-up:** nothing; it is the board's first page and start page that change, and they come with slipwai itself. A brief already written gets the line added by hand, or its start changed on the page.

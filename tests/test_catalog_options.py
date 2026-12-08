@@ -10,6 +10,7 @@ commit rather than only when a real language is installed.
 """
 from __future__ import annotations
 
+import copy
 import json
 import unittest
 from pathlib import Path
@@ -33,6 +34,18 @@ def package(name: str, axes: dict) -> Package:
 def option(**changes: object) -> dict:
     return {"label": "An option", "capabilities": [], "features": [], "containers": [],
             "migrations": False, "integration-suite": False, "targets": ["none"], **changes}
+
+
+class AnyBackendTest(unittest.TestCase):
+    def test_an_option_a_language_brings_is_offered_under_a_target_that_takes_any_backend(self) -> None:
+        """The option's own list names the targets its language knew of. A target that needs nothing of a
+        language is offered with it all the same, or it could never be given the transport it requires."""
+        merged = copy.deepcopy(KEEL)
+        merged["targets"]["ours"] = {"label": "Ours", "any_backend": True}
+        merged["targets"]["theirs"] = {"label": "Theirs"}
+        brought = {"http": {"own-http": option(targets=["none", "azure"])}}
+        self.assertEqual(declare_options(merged, [package("good", brought)]), {})
+        self.assertEqual(merged["axes"]["http"]["options"]["own-http"]["targets"], ["none", "ours"])
 
 
 class TheKeelsOwnTest(unittest.TestCase):

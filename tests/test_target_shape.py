@@ -98,6 +98,17 @@ class CatalogueEntryTest(unittest.TestCase):
             "managed": True,
         })
 
+    def test_a_target_that_takes_any_backend_carries_that_into_the_row(self) -> None:
+        manifest = {**MANIFEST, "any_backend": True}
+        target_shape.validate(manifest)
+        self.assertIs(target_shape.catalogue_entry(manifest)["any_backend"], True)
+        self.assertNotIn("any_backend", target_shape.catalogue_entry({**MANIFEST, "any_backend": False}))
+        self.assertNotIn("any_backend", target_shape.catalogue_entry(MANIFEST))
+
+    def test_taking_any_backend_is_a_yes_or_a_no(self) -> None:
+        self.assertIn("without naming it", refusal(any_backend="typescript"))
+        self.assertIn("without naming it", refusal(any_backend=["go"]))
+
     def test_what_is_not_declared_is_left_out_rather_than_written_empty(self) -> None:
         """A row with `"requires": []` on it reads as a decision somebody made; an absent key does not."""
         entry = target_shape.catalogue_entry({**MANIFEST, "managed": False, "requires": [], "reserved": {}})

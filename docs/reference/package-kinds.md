@@ -128,6 +128,41 @@ them. The in-tree fixture is `packages/toy-forge`, which is what `slipwai packag
 
 ---
 
+## A target a language never named
+
+A language names the targets it is offered under, in its `language.json`: beside each backend, and beside
+each option it brings. A target no language names is refused at `generate`:
+`--target <name> is not one any installed backend declares`.
+
+That rule suits a target a language has to write something for. The one thing a backend writes for a
+target by name is a reader for that cloud's own flag service, the opt-in transport
+(`opt_in_flag_transports`). Everything else a managed target takes from a backend is in the backend
+protocol, which every backend answers.
+
+So a target that needs nothing more says so in its `target.json`:
+
+```json
+"any_backend": true
+```
+
+| `any_backend` | The target is offered |
+|---|---|
+| `true` | With every loaded backend, and under every option a language brings, with no language naming it |
+| left out, or `false` | Where a language names it, as before |
+
+A new cloud, or an organisation's own copy of a cloud's target, can then be installed beside the published
+languages without a change to any of them. `slipwai target list` says which targets take any backend.
+
+A target that offers an opt-in flag transport may still declare `any_backend`. A project on it is given the
+opt-in transport only where every backend it has names that target in `opt_in_flag_transports`, as on any
+target. Every other project has the default transport.
+
+Not covered: a target that needs one named thing of a language, short of naming the target. Two clouds can
+call their flag service by the same word and still need two readers, so a transport's name does not say
+which reader a backend has. That case keeps today's rule, where the language names the target.
+
+---
+
 ## What each kind is proved against
 
 | Who | Proves | When |

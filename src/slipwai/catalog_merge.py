@@ -37,6 +37,7 @@ from .language_directory import (
     schema_command,
     shape_fault,
 )
+from .targets import declared_for
 from .versions import base, below, is_release, is_snapshot, satisfies
 
 
@@ -248,7 +249,8 @@ def reachable(merged: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[dict[s
     the siblings it names (`package_sources`), so a target that exists nowhere fails there, which is the
     gate that can tell a misspelling from an absence. This one cannot.
     """
-    targets = [one for one in row.get("targets", []) if one in merged["targets"]]
+    # With the targets that take any backend, which no row has to name (`declared_for`).
+    targets = [one for one in declared_for(merged, row.get("targets", [])) if one in merged["targets"]]
     options = {
         axis: [name for name in names if name in merged["axes"][axis]["options"]]
         for axis, names in row.get("options", {}).items()

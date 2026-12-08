@@ -17,9 +17,8 @@ Git Bash, in the project this window shows, started with the board's `PATH`. **O
 is the way in, it offers *Add slipwai to my terminal*: one marked block in the shell's profile, taken out
 again by *Remove* (`terminal_command`).
 
-**Where the machine's policy turns installs off, the card says and offers nothing.** A hosted machine's
-tools are its administrator's to choose, as its agents are (`machine_policy`): no row carries *Install*,
-the card and the line say who installs what is missing, and `/settings/tool` refuses.
+**Where the machine's policy turns installs off, the card offers none.** A hosted machine's tools are its
+administrator's, as its agents are (`machine_policy`): the card and the line say so, and the route refuses.
 """
 from __future__ import annotations
 

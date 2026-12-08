@@ -17,6 +17,7 @@ import copy
 from typing import Any
 
 from .language_directory import Package, refusal
+from .targets import declared_for
 
 
 def declare_options(merged: dict[str, Any], packages: list[Package]) -> dict[str, str]:
@@ -68,7 +69,8 @@ def declare_options(merged: dict[str, Any], packages: list[Package]) -> dict[str
         # of them. `catalog_merge.reachable` prunes the same way one level up, and the two have to agree
         # or the catalogue refuses itself: an option offered under a target the tables do not carry is
         # exactly what `targets.check_targets` refuses.
-        option["targets"] = [one for one in option.get("targets", []) if one in merged["targets"]]
+        option["targets"] = [one for one in declared_for(merged, option.get("targets", []))
+                             if one in merged["targets"]]
         merged["axes"][axis]["options"][name] = option
     return refused
 

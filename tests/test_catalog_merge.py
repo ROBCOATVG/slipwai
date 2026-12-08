@@ -222,6 +222,24 @@ class UnreachableAnswersTest(unittest.TestCase):
         self.assertEqual(self.merged_row(targets=["none", "existing", "aws", "azure"])["targets"],
                          ["none", "existing"])
 
+    def test_a_target_that_takes_any_backend_is_offered_with_a_backend_that_never_named_it(self) -> None:
+        """A target no published language has heard of, which needs nothing a backend does not already answer:
+        the backend is offered under it and under no target that did not say so, and the clouds the language did
+        name and nobody installed are pruned as they always were."""
+        core = copy.deepcopy(CORE)
+        core["targets"]["ours"] = {"label": "Ours", "any_backend": True}
+        core["targets"]["theirs"] = {"label": "Theirs"}
+        merged, refused, unreachable = merge(core, [package("good", targets=["none", "aws", "azure"])])
+        self.assertEqual(refused, {})
+        self.assertEqual(merged["backends"]["good"]["targets"], ["none", "ours"])
+        self.assertEqual(unreachable["good"], ["target aws", "target azure"])
+
+    def test_a_target_a_backend_did_name_is_listed_once(self) -> None:
+        core = copy.deepcopy(CORE)
+        core["targets"]["ours"] = {"label": "Ours", "any_backend": True}
+        row, gone = reachable(core, {"label": "x", "targets": ["none", "ours"]})
+        self.assertEqual((row["targets"], gone), (["none", "ours"], []))
+
     def test_an_option_no_installed_target_offers_is_pruned_from_the_backend(self) -> None:
         merged, refused, _ = merge(copy.deepcopy(CORE), [package("good", options={"auth": ["none", "cognito"]})])
         self.assertEqual(refused, {})

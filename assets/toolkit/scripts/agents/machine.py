@@ -66,6 +66,16 @@ def hosted() -> bool:
     return preview(1) != "http://localhost:1"
 
 
+#: The ports a browser is given on a hosted machine: what its gateway forwards, and its network rule lets in.
+PREVIEW_PORTS = range(3000, 10000)
+
+
+def previews(port: int) -> bool:
+    """Whether a browser can be given this port: any on a machine it sits at, one of `PREVIEW_PORTS` on a
+    hosted one, so whoever runs the gateway opens one known range and no more."""
+    return not hosted() or port in PREVIEW_PORTS
+
+
 def host_of(address: str) -> str:
     """The host name in an address, for a dev server told which names it may answer to."""
     return address.split("://", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0] if "://" in address else ""

@@ -32,11 +32,10 @@ directory so the account the board runs as cannot change it.
 | `harnesses` | The harnesses this machine may use. Any other is not listed on the Settings page, is not picked by Auto, cannot be saved, and is refused by `adopt --integration`. `make check-agents` fails in a project initialised for one |
 | `models` | For each harness, the model identifiers allowed. The Settings page lists only those. A session whose agent starts on another model is moved to the first one allowed. A fleet stage mapped to another model in `.specify/models.json` runs on the host model, and says so |
 | `targets` | The deployment targets offered. Any other is left off every list, and `generate` and `adopt` refuse it by name |
-| `installs` | `false` removes the Install button for agents from the Settings page |
+| `installs` | `false` removes every Install button from the Settings page: the one beside an agent, and the ones for tools on the *This machine* card, which then says the machine's administrator installs what is missing. The board refuses either install if it is asked for anyway |
 | `sign_in` | `false` removes the agents' Sign in buttons from the Settings page |
 | `origin` | The address a browser reaches the board at when a gateway stands in front of it. The board takes a POST from this origin and still refuses every other one |
-| `preview` | What a port on this machine is called from a browser elsewhere, with `{port}` where the number goes. Try it gives the app's address in this form and starts the browser app listening on every address |
-
+| `preview` | What a port on this machine is called from a browser elsewhere, with `{port}` where the number goes. Try it gives the app's address in this form and starts the browser app listening on every address, on a port a gateway forwards: see [Ports](#ports) |
 | `projects` | The one folder the board keeps its projects in. With it, nobody at the board is asked for a path on the machine: see [Folders](#folders) |
 
 A value outside a list is not shown at all. It is not greyed out and no reason is printed beside it.
@@ -49,6 +48,25 @@ why.
 The policy is not a security boundary. It decides what slipwai offers. What an agent on the machine can
 reach is decided by the account it runs as and by the network, and a harness has its own managed settings
 for which provider it calls.
+
+## Ports
+
+Whoever puts a gateway in front of the machine has two things to let through, and nothing else.
+
+| Port | What answers on it |
+|---|---|
+| The board's, 8099 unless `--port` says otherwise | The board, served for a gateway with `slipwai bridge --serve --host 0.0.0.0` |
+| 3000 to 9999 | The apps Try it runs, each at the policy's `preview` name for its port |
+
+Try it serves each app on the port `project.json` gives it plus 1000 (`TRY_IT_PORT_OFFSET` moves that), so
+the TypeScript package's browser app on 5173 is at `https://try-6173.example.org` under the policy above.
+Where `preview` is set, Try it refuses to start a browser app whose port would fall outside 3000 to 9999,
+and names the app and how to move it. A project with no browser app is held to the same range for its first
+service, which is what the card then links to. Without `preview` no port is refused.
+
+The browser reaches only those. The service a browser app calls, the database and the sign-in server stay
+on the machine: the app's dev server passes calls to the service on, and [Open as](#open-as) stands in for
+the sign-in server.
 
 ## Folders
 

@@ -12,9 +12,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import checkout_packages  # noqa: F401
 
+from slipwai import targets
+from slipwai.project import flag_route
 from slipwai.target_directory import TargetPackage, merge_targets
 
 CORE: dict = {
@@ -58,6 +61,24 @@ class RowTest(unittest.TestCase):
         self.assertEqual(refusals, [])
         self.assertEqual(catalog["targets"]["cumulus"],
                          {"label": MANIFEST["label"], "requires": ["http"], "managed": True})
+
+    def test_a_target_that_takes_any_backend_says_so_in_its_row_and_is_offered_unnamed(self) -> None:
+        """A language names the targets it wrote something for, and cannot name one it never heard of. A target
+        needing nothing of the kind says so, and is offered beside whatever a language did name. The one thing
+        a backend writes for a target by name stays by name: a live flag reader is offered only where the
+        backend names the target, so a target that takes any backend has every project on its default."""
+        catalog, refusals = merged(package(), package("ours", any_backend=True, axes={}))
+        self.assertEqual(refusals, [])
+        self.assertIs(catalog["targets"]["ours"]["any_backend"], True)
+        self.assertNotIn("any_backend", catalog["targets"]["cumulus"])
+        self.assertEqual(targets.declared_for(catalog, ["none", "cumulus"]), ["none", "cumulus", "ours"])
+        self.assertEqual(targets.declared_for(catalog, ["none", "ours"]), ["none", "ours"])
+        self.assertEqual(targets.declared_for(catalog, []), ["ours"])
+        reads = mock.Mock(answer=lambda backend, member: frozenset({"cumulus"}))
+        with mock.patch.object(flag_route, "registry", lambda: reads), \
+                mock.patch.object(flag_route, "transports_of", lambda target: ("environment", "live")):
+            self.assertEqual(flag_route.flag_transports({"go"}, "cumulus"), ["environment", "live"])
+            self.assertEqual(flag_route.flag_transports({"go"}, "ours"), ["environment"])
 
     def test_the_keels_own_rows_are_left_as_they_were(self) -> None:
         catalog, _ = merged(package())

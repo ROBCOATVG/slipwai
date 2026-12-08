@@ -40,6 +40,8 @@ def rows() -> list[str]:
             lines.append("      managed: the keel provisions and deploys this — its stacks, images, pipeline")
         if required_axes := manifest.get("requires"):
             lines.append(f"      requires: {', '.join(required_axes)}")
+        if manifest.get("any_backend"):
+            lines.append("      any backend: offered with every installed language, none has to name it")
         brought = sorted(option for options in manifest.get("axes", {}).values() for option in options)
         lines.append(f"      brings: {', '.join(brought) or 'no answer of its own'}")
     return lines

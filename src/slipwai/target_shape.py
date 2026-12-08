@@ -36,7 +36,13 @@ REQUIRED = ("name", "label", "description", "kind", "core")
 #: say what this target does to the *menus*: the keel answers it offers, what each of them is provisioned as
 #: there, and the answers that are its own. Those three are why a cloud can leave the keel at all — every
 #: option that named a cloud named it because the cloud offered it, and that is the cloud's statement to make.
-OPTIONAL = ("managed", "requires", "reserved", "publisher", "tags", "offers", "provisions", "axes")
+OPTIONAL = ("managed", "requires", "reserved", "publisher", "tags", "offers", "provisions", "axes",
+            "any_backend")
+#: True where this target needs nothing of a language beyond what the backend protocol requires of every
+#: backend. A language names the targets it has written something for; a target that asks for nothing of
+#: the kind is offered with every loaded backend, and every option a language brings, with no language
+#: naming it (`targets.declared_for`). Left out, a target is offered where a language names it.
+ANY_BACKEND = "any_backend"
 
 
 def validate(manifest: dict) -> None:
@@ -64,6 +70,10 @@ def validate(manifest: dict) -> None:
                          "answer to: a deploy nothing can prove is not a deploy, so a target that deploys an "
                          "HTTP service cannot be given `--http none`")
     reserved_fault(manifest)
+    if not isinstance(manifest.get(ANY_BACKEND, False), bool):
+        raise ValueError(f"`{ANY_BACKEND}` is true where this target needs nothing of a language beyond what "
+                         f"every backend already answers, so every installed language is offered for it "
+                         f"without naming it; it is left out where a language has to name this target")
     if "tags" in manifest and not strings(manifest["tags"]):
         raise ValueError("`tags` is a list of strings, which is what `slipwai search` matches against")
     menu_fault(manifest)
@@ -97,7 +107,8 @@ def reserved_fault(manifest: dict) -> None:
 
 
 def catalogue_entry(manifest: dict) -> dict[str, Any]:
-    """The row the catalog's `targets` block gets for it: the four fields it has ever held, and no more.
+    """The row the catalog's `targets` block gets for it: the four fields it has ever held, and whether it
+    takes any backend where it says so.
 
     What is not declared is left out rather than written empty, because a row carrying `"requires": []`
     reads as a decision somebody made about this target and an absent key does not.
@@ -109,6 +120,8 @@ def catalogue_entry(manifest: dict) -> dict[str, Any]:
         entry["reserved"] = {how: list(words) for how, words in manifest["reserved"].items() if words}
     if manifest.get("managed"):
         entry["managed"] = True
+    if manifest.get(ANY_BACKEND):
+        entry[ANY_BACKEND] = True
     return entry
 
 

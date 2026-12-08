@@ -16,10 +16,21 @@ from unittest import mock
 
 import checkout_packages  # noqa: F401
 
-from slipwai import board_settings, harness, machine_policy, post_guard, targets, try_as, try_card
+from slipwai import (
+    board_settings,
+    harness,
+    machine_card,
+    machine_policy,
+    post_guard,
+    targets,
+    tool_install,
+    try_as,
+    try_card,
+)
 from slipwai.assets import TOOLKIT_ROOT
 from slipwai.board_settings import Settings
 from slipwai.errors import GenerationError
+from slipwai.prerequisites import BY_KEY, Found
 
 
 def toolkit(name: str) -> Any:
@@ -131,6 +142,46 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual((role, model), ("fast", None))
         self.assertIn("not a model this machine's policy allows", why)
         self.assertFalse(self.machine.allows_harness("codex"))
+
+    def test_a_tool_the_machine_lacks_is_its_administrators_to_install(self) -> None:
+        missing = Found(BY_KEY["node"], "missing")
+        sent: list[tuple] = []
+        bridge = SimpleNamespace(send=lambda *said: sent.append(said), root=Path("."))
+        with mock.patch.object(tool_install, "way", return_value="archive"), \
+                mock.patch.object(tool_install, "begin") as begun:
+            with mock.patch.object(machine_policy, "where", lambda: Path(tempfile.mkdtemp()) / "none.json"):
+                self.assertIn('data-tool="node"', machine_card.card([missing]))
+                self.assertIn("and installs what is missing",
+                              machine_card.lacking_line("/adopt", look=lambda tool: missing))
+            self.policy({"installs": False})
+            card = machine_card.card([missing])
+            self.assertNotIn("data-tool", card)
+            self.assertIn("Ask whoever administers this machine to install it", card)
+            self.assertIn("the board installs nothing here", card)
+            self.assertIn("administrator installs what is missing",
+                          machine_card.lacking_line("/adopt", look=lambda tool: missing))
+            self.assertTrue(machine_card.route_post(bridge, "/settings/tool", {"key": "node"}))
+            begun.assert_not_called()
+        self.assertEqual(sent[0][:2], (400, machine_card.LEFT_TO_ADMIN))
+
+    def test_a_hosted_machine_hands_a_browser_one_range_of_ports(self) -> None:
+        try_it = toolkit("try_it")
+        try_it.machine = self.machine
+        apps = {"api": {"kind": "service", "port": 8080, "selection": {"http": "rest"}},
+                "web": {"kind": "web", "port": 5173}, "far": {"kind": "web", "port": 20000}}
+        with mock.patch.object(try_it, "manifest", lambda: {"deployables": apps}), \
+                mock.patch.dict("os.environ", {"TRY_IT_PORT_OFFSET": "1000"}):
+            self.assertTrue(self.machine.previews(21000))  # no policy: every port is this machine's own
+            self.assertEqual(try_it.beyond_the_gateway(), [])
+            self.policy({"preview": "https://try-{port}.example.org"})
+            self.assertEqual((self.machine.PREVIEW_PORTS[0], self.machine.PREVIEW_PORTS[-1]), (3000, 9999))
+            self.assertTrue(self.machine.previews(6173) and not self.machine.previews(21000))
+            self.assertEqual(try_it.beyond_the_gateway(), ["far on port 21000"])
+            with mock.patch.object(try_it, "free_ports") as freed, self.assertRaisesRegex(RuntimeError, "3000 to 9999"):
+                try_it.start_apps(Path("."), {}, {})
+            freed.assert_not_called()
+            del apps["far"]
+            self.assertEqual(try_it.beyond_the_gateway(), [])
 
 
 class OpenAsTest(unittest.TestCase):

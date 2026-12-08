@@ -16,6 +16,9 @@ system's, so the person's own terminal has none of them. The card offers *Open a
 Git Bash, in the project this window shows, started with the board's `PATH`. **On a Mac**, where the app
 is the way in, it offers *Add slipwai to my terminal*: one marked block in the shell's profile, taken out
 again by *Remove* (`terminal_command`).
+
+**Where the machine's policy turns installs off, the card offers none.** A hosted machine's tools are its
+administrator's, as its agents are (`machine_policy`): the card and the line say so, and the route refuses.
 """
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode
 
-from . import machine_probe, terminal_command, tool_install
+from . import machine_policy, machine_probe, terminal_command, tool_install
 from .machine_probe import BOUND, CHECKING, UNANSWERED
 from .page_shell import esc
 from .prerequisites import Found, lacking, needs
@@ -207,6 +210,8 @@ def acts(one: Found) -> str:
     no way. Nothing for a good copy, nor for one nobody has heard from: that is not a tool known missing."""
     if one.state in ("found", CHECKING, UNANSWERED):
         return ""
+    if machine_policy.off("installs"):  # the machine's owner installs what runs on it
+        return '<span class="acts">Ask whoever administers this machine to install it.</span>'
     how = tool_install.way(one.tool.key)
     if not how:
         return (f'<span class="acts">Install it from <a href="{esc(one.tool.page)}">{esc(one.tool.page)}</a>, '
@@ -219,6 +224,10 @@ def acts(one: Found) -> str:
              else f"{'Install a newer' if one.state == 'old' else 'Install'} {one.tool.name}")
     return (f'<span class="acts"><button type="button" data-tool="{esc(one.tool.key)}">{esc(label)}'
             f'</button><span>{esc(said)}</span></span><span class="doing" hidden></span>')
+
+
+#: What a refused install says, and the row of a missing tool in its place: the same words as an agent's.
+LEFT_TO_ADMIN = "This machine's policy leaves that to its administrator."
 
 
 #: What Settings shows until the card is ready: it is fetched from `/settings/machine.html` once the page is up.
@@ -235,9 +244,12 @@ def card(rows: list[Found] | None = None) -> str:
                     f'<span class="where">{esc(where_line(one))}</span>'
                     f'<span class="where">Needed because {esc(one.tool.why)}.</span>{acts(one)}</div>'
                     for one in rows)
+    installs = ("This machine's administrator installs what is missing; the board installs nothing here."
+                if machine_policy.off("installs") else
+                "The board installs a tool only where the machine has none, or only one too old, and never changes "
+                "one you installed.")
     return (f'<div id="machine" class="card"{again}><h2>This machine</h2><p>What the board\'s routes need here. '
-            f'The board installs a tool only where the machine has none, or only one too old, and never changes '
-            f'one you installed.</p>'
+            f'{installs}</p>'
             f'<div class="tools">{items}</div>{last_row()}</div>')
 
 
@@ -281,8 +293,10 @@ def lacking_line(route: str, answers: Mapping[str, str] | None = None, look=None
     else:
         silent = [one.tool.name for one in missing if one.state == UNANSWERED]
         named = ", ".join(f"{one.tool.name} ({state_words(one)})" for one in missing if one.state != UNANSWERED)
+        ends = ("; this machine's administrator installs what is missing." if machine_policy.off("installs")
+                else " and installs what is missing.")
         said = (f'This machine needs something first: {esc(named)}. <a href="/settings#machine">Settings</a> says '
-                f'what each is for and installs what is missing.') if named else ""
+                f'what each is for{ends}') if named else ""
         if silent:
             said += (f'{" " if said else ""}{esc(", ".join(silent))} did not answer within {BOUND:g} seconds, so '
                      f'whether this machine has {"it" if len(silent) == 1 else "them"} is not known. '
@@ -322,6 +336,9 @@ def route_post(bridge: Any, where: str, held: dict) -> bool:
         return True
     if where != "/settings/tool":
         return False
+    if machine_policy.off("installs"):
+        bridge.send(400, LEFT_TO_ADMIN, "text/plain; charset=utf-8")
+        return True
     key = str(held.get("key") or "")
     begun = tool_install.begin(key)
     if isinstance(begun, tool_install.Opened):

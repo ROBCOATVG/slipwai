@@ -49,7 +49,8 @@ declaration is the target package's own, folded in by `target_directory.merge_ta
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Iterable, Mapping
+from typing import Any
 
 from .assets import PRUNER, this_command
 from .errors import GenerationError
@@ -250,6 +251,22 @@ REFUSES = {
     ),
     "prefix": "starts with '{word}', which the {target} target reserves at the start of a name",
 }
+
+
+def declared_for(catalog: Mapping[str, Any], names: Iterable[str]) -> list[str]:
+    """The targets a backend, or an option a language brings, is offered under: the ones the language
+    wrote beside it, and every target in the catalog that takes any backend (`target_shape.ANY_BACKEND`).
+
+    A language names the targets it has written something for, and the one thing a backend writes for a
+    target by name is a reader for that cloud's own flag service (`flag_route.flag_transports`). A target
+    that asks for none of that needs nothing the backend protocol does not already require of every
+    backend, and no published language can name a target it has never heard of — so such a target says so
+    itself, and is offered with every backend there is. A target that does need something of a language
+    leaves the member out, and is offered where a language names it, as before.
+    """
+    names = list(names)
+    return names + [name for name, row in catalog["targets"].items()
+                    if name not in names and row.get("any_backend")]
 
 
 def check_allowed(target: str) -> None:

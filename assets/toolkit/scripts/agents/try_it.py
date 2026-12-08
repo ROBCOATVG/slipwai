@@ -65,7 +65,7 @@ try:
 except ImportError:  # a tree that carries this script without it has no policy to read: every port is local
     from types import SimpleNamespace
     machine = SimpleNamespace(hosted=lambda: False, preview=lambda port: f"http://localhost:{port}",
-                              host_of=lambda address: "")
+                              host_of=lambda address: "", previews=lambda port: True)
 HOME = logs.run_dir(ROOT) / "try-it"
 STATE = HOME / "state.json"
 #: Flags a person turned off on the panel. Kept apart from the state, which a fresh start rewrites.
@@ -831,8 +831,23 @@ def start_alongside(where: Path, env: dict[str, str], pids: dict, state: dict) -
             time.sleep(1)
 
 
+def beyond_the_gateway() -> list[str]:
+    """The apps a browser would be sent to on a port a hosted machine's gateway does not forward: every web
+    app, or the first service where the project has no web app. None on a machine the browser sits at."""
+    apps = deployables()
+    handed = [app for app in apps if app["kind"] == "web"] or apps[:1]
+    return [f"{app['name']} on port {app['port'] + offset()}" for app in handed
+            if not machine.previews(app["port"] + offset())]
+
+
 def start_apps(where: Path, env: dict[str, str], state: dict) -> None:
     ports = {app["name"]: app["port"] + offset() for app in deployables()}
+    # A hosted machine's gateway forwards one range: an app outside it would start and never be reached.
+    if beyond := beyond_the_gateway():
+        low, high = machine.PREVIEW_PORTS[0], machine.PREVIEW_PORTS[-1]
+        raise RuntimeError(f"Try it would serve {', '.join(beyond)}, and a browser reaches this machine only on "
+                           f"ports {low} to {high}. Give the app a port in project.json that is in that range "
+                           f"once Try it adds {offset()} to it, or move Try it with TRY_IT_PORT_OFFSET")
     # A port somebody else holds is a start that would report `ready` over their process: refused, by name.
     others = free_ports(where)
     if others:

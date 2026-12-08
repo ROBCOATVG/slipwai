@@ -10,6 +10,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -289,6 +290,27 @@ class BoardTest(unittest.TestCase):
         self.assertIn('"kind": "read"', deck.read_text(encoding="utf-8"))
         self.assertFalse(self.found()["D45"].awaiting)
         self.assertEqual(self.statuses(self.root), [""])
+
+    def test_decisions_written_in_the_same_second_are_each_confirmed_as_themselves(self) -> None:
+        """poop-acheivment-chart's launch wrote D11, D12, D9 and D4 in one second on one stream. Keyed by
+        instant alone they were one key, and Confirm on D11 was refused because D9 was standing."""
+        book = self.root / "specs/001-game-club-manager/decisions.md"
+        d55 = REAL[REAL.index("## D55"):REAL.index("## D60")]
+        book.write_text(book.read_text(encoding="utf-8") + "\n" + d55.replace("D55", "D9")
+                        .replace("awaiting human confirmation", "standing"), encoding="utf-8")
+        deck = logs.deck_path(self.root, "001-game-club-manager", "clubs")
+        deck.parent.mkdir(parents=True)
+        same = "2026-12-08T15:28:56Z"
+        deck.write_text("".join(replace(logs.entry("decision", fairway="clubs", id=number,
+                                                   what=f"{number}: taken as it stands",
+                                                   decided_by="sail-decide-skipper"), t=same).line()
+                                for number in ("D45", "D9")), encoding="utf-8")
+        keys = {one.number: one.key for one in decisions(self.root) if one.key.startswith("deck:")}
+        self.assertEqual(len(set(keys.values())), 2, keys)
+        self.assertIn("D45 confirmed", confirm(self.root, keys["D45"]))
+        self.assertFalse(self.found()["D45"].awaiting)
+        self.assertIn('"told": "' + same + '"', deck.read_text(encoding="utf-8"),
+                      "the receipt still names the instant alone")
 
     def test_a_fairways_prefixed_decision_is_marked_read_and_confirmed(self) -> None:
         book = self.root / "specs/001-game-club-manager/decisions.md"

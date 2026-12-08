@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import chart_rows
-from .decision_log import Decision, mark
+from .decision_log import Decision, mark, receipt_instant
 from .deck import feature_of
 from .demos import accept
 from .feature_fold import Feature, Owed, sure
@@ -91,7 +91,7 @@ def write_receipts(root: Path, feature: str, due: dict, at: str) -> dict:
     for key in due["decisions"]:
         if key.startswith("deck:"):
             fairway, _, stamp = key[5:].partition(":")
-            deck.setdefault(fairway, []).append(stamp)
+            deck.setdefault(fairway, []).append(receipt_instant(stamp))
     for fairway, stamp in due["notes"]:
         deck.setdefault(fairway, []).append(stamp)
     for fairway, stamps in deck.items():

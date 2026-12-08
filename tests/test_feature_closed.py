@@ -58,7 +58,7 @@ class ClosingTest(unittest.TestCase):
 
     def test_receipts_are_for_its_own_high_confidence_decisions_and_plain_notes_only(self) -> None:
         due = receipts_due(self.feature, decisions(self.root), self.inbox)
-        self.assertEqual(due["decisions"], ["deck:intake:2026-11-20T09:00:00Z"],
+        self.assertEqual(due["decisions"], ["deck:intake:2026-11-20T09:00:00Z#D1"],
                          "a low-confidence one is owed, and another feature's is its own")
         self.assertEqual(due["notes"], [("intake", "2026-11-21T10:00:00Z")],
                          "not a note with needs, a park, a question, or another feature's note")

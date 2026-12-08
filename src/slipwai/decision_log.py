@@ -168,7 +168,10 @@ def decisions(root: Path) -> list[Decision]:
             piece = str(line.fields.get("slice", "")) or _slice(entry.get("Slice", ""))
             # A confirmation is kept against the record the entry was read from, as it always was.
             record = entry.get(FROM) or feature
-            found.append(Decision(f"deck:{fairway}:{line.t}", number or ident, title,
+            # The key names the decision as well as its instant: a launch writes its decisions in one second,
+            # and keyed by instant alone, poop-acheivment-chart's D4, D9, D11 and D12 were one key, so
+            # Confirm on D11 confirmed whichever of the four sorted first and was refused as D9's.
+            found.append(Decision(deck_key(fairway, line.t, number or ident), number or ident, title,
                                   entry.get("Decision") or what, line.t, piece, fairway,
                                   "you" if yours else by, parts, yours or line.t in receipts, yours,
                                   entry.get(SENTENCE, ""), entry.get("Status", ""), charted.get(piece, ""),
@@ -194,6 +197,16 @@ def decisions(root: Path) -> list[Decision]:
     return sorted(found, key=lambda one: (one.when, one.number), reverse=True)
 
 
+def deck_key(fairway: str, instant: str, name: str) -> str:
+    """A deck decision's key on the board: its stream, its instant and, where it has one, its number."""
+    return f"deck:{fairway}:{instant}#{name}" if name else f"deck:{fairway}:{instant}"
+
+
+def receipt_instant(stamp: str) -> str:
+    """The instant a `read` receipt names, from the part of a deck key after its stream."""
+    return stamp.partition("#")[0]
+
+
 def mark(root: Path, keys: list[str]) -> str:
     """Write the read receipt for each decision named: the deck `read` line, or the upstream file."""
     by_stream: dict[str, list[str]] = {}
@@ -202,7 +215,7 @@ def mark(root: Path, keys: list[str]) -> str:
         kind, _, rest = key.partition(":")
         if kind == "deck" and ":" in rest:
             fairway, _, stamp = rest.partition(":")
-            by_stream.setdefault(fairway, []).append(stamp)
+            by_stream.setdefault(fairway, []).append(receipt_instant(stamp))
         elif kind == "md" and is_id(rest.rpartition("/")[2]):
             upstream.append(rest)
         else:

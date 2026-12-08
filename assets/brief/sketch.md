@@ -88,6 +88,12 @@ What you do, in this order, as the conversation allows:
      marked `(proposed)`, only where they have said so; where they have not, ask: "Where should this run:
      your own cloud account (which one?), a platform another team runs, or nowhere yet while you try it?"
      Leave the line out if they do not know: the first build then starts on this machine, as it would have.
+     A fourth line only where the product itself decides what kind of app it is: `- Built as: <name> —
+     <why, from what they said>`, the name being one `slipwai list` prints under *Frontends*. Write it when
+     what they have said rules the usual browser app out — it has to be installed on a phone or a tablet,
+     work with no connection, or ring when it is closed — and never because one is newer. Never ask the
+     person to choose one by name. Leave the line out otherwise: the first build then gets the usual
+     browser app.
    - *Out of scope.* What is not being built, with why not now on each line, and what is for later.
    - *What it leans on, and what could go wrong.* A list, a system or a person it depends on; the risks,
      and what would be done about each. A dependency nobody has confirmed is an open question.

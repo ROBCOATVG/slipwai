@@ -10,6 +10,12 @@ where this machine can reach it, and otherwise the smallest start, the laptop qu
 service on this machine, a real store in one file, nothing to install. The page says all of it in a few
 lines, with one button to make it and one to change something.
 
+One builder's choice a brief may settle: the kind of app, where the product decides it. A product that has
+to be installed on a phone is not a matter of taste, and a hand-over that answered it with the usual browser
+app would start a project that has to be started again. So a `- Built as:` line naming a browser app this
+machine can write is that app, and the smallest start is then written in that app's own language where its
+family writes services too: one toolchain to install and gate, not two.
+
 Where it runs has to be settled here. A deployment's shape can be moved after generation; the place it
 deploys to cannot, so a brief that named a cloud and was generated on the laptop would have to start again.
 """
@@ -98,6 +104,28 @@ def destination(found: dict, pages: bool) -> tuple[str, str]:
                   f"Starting on this machine for now.")
 
 
+def app_of(found: dict, pages: bool) -> tuple[str, str]:
+    """The browser app a brief gets, and the line saying why it is not the one the brief named, or `""`.
+
+    None where the brief drew no surfaces. The one `- Built as:` names where this machine can write it,
+    found as a whole word so `react` is not `react-vite`. Otherwise the catalogue's own default, which family
+    ships it being the catalogue's to say — with a line where the brief named something this machine cannot
+    write, as a place it cannot reach has one."""
+    offered, default, _ = frontend_menu()
+    if not pages:
+        return "none", ""
+    named = str(found.get("built_as") or "")
+    if not named:
+        return default, ""
+    chosen = next((name for name in offered if name != "none"
+                   and re.search(rf"(?<![a-z0-9-]){re.escape(name)}(?![a-z0-9-])", named)), "")
+    if chosen:
+        return chosen, ""
+    instead = "with no browser app" if default == "none" else f"as {default}"
+    return default, (f"You said it is built as {named}. This machine cannot write that kind of app yet. "
+                     f"Starting {instead} for now.")
+
+
 def slug_of(folder: Path) -> str:
     """The project's name, from the sketch's: the folder is `<sketch>/brief`, or named for the product."""
     name = folder.parent.name if folder.name == "brief" and folder.parent.name else folder.name
@@ -122,11 +150,17 @@ def answers(folder: Path) -> dict[str, str]:
         document, rest = None, []
     pages = [one for one in rest if one.parent.name == "surfaces" and one.suffix.lower() == ".html"]
     found = service(document) if document else {}
-    held = dict(answered(find(destination(found, bool(pages))[0])))
+    start = destination(found, bool(pages))[0]
+    held = dict(answered(find(start)))
     held["brief"] = str(folder)
     held["name"] = slug_of(folder)
-    # The browser app is the catalogue's own default frontend: which family ships it is the catalogue's to say.
-    held["frontend"] = frontend_menu()[1] if pages else "none"
+    held["frontend"] = app_of(found, bool(pages))[0]
+    # The smallest start names a language only because it has to name one. Where the brief named the app, its
+    # family's is the one already needed, so the service is written in it too. A place's own quickstart keeps
+    # its language: that one was chosen for the place.
+    family = CATALOG["frontends"].get(held["frontend"], {}).get("family")
+    if found.get("built_as") and start == BASE and family in families():
+        held["language"] = family
     held[WHO] = STAFF if found.get("used_by") == "staff" else EVERYONE
     words = held["name"].split("-")
     held["service-name"] = words[-1] if len(words) > 1 and len(words[-1]) > 2 else held["name"]
@@ -166,8 +200,19 @@ def said(held: dict[str, str]) -> list[str]:
     if note:
         lines.append(note)
     play = " and the prototype you played, which the surfaces follow" if played(folder) else ""
-    lines.append(f"A browser app, drawn from the brief's {len(pages)} surface{'s' if len(pages) != 1 else ''}{play}."
-                 if held.get("frontend", "none") != "none" else "No browser app: the brief draws no surfaces.")
+    drawn = f"drawn from the brief's {len(pages)} surface{'s' if len(pages) != 1 else ''}{play}"
+    frontend = held.get("frontend", "none")
+    named, missing = app_of(found, bool(pages))
+    if missing:
+        lines.append(missing)
+    if frontend == "none":
+        lines.append("No browser app: the brief draws no surfaces.")
+    elif found.get("built_as") and frontend == named and not missing:
+        # The kind the brief named, in the words its package offers it by: the label, before its detail.
+        kind = str(CATALOG["frontends"].get(frontend, {}).get("label") or frontend).split(" — ")[0]
+        lines.append(f"An app built as {kind}, as the brief says, {drawn}.")
+    else:
+        lines.append(f"A browser app, {drawn}.")
     store = STORES.get(held.get("persistence", ""), held.get("persistence", ""))
     target = held.get("target", "")
     # A place that is a package says its own name: the catalogue's label for it, never a word of this keel's.

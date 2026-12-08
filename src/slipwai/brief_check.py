@@ -49,6 +49,8 @@ EMERGENCY = ("emergency", "incident", "outage", "lost")
 #: The third line, where it runs, in the person's words: their own cloud, a platform another team runs, or
 #: nowhere yet. The first place named is the one meant. Absent, or none of these, is a brief that has not said.
 RUNS_ON = re.compile(r"^\s*[-*]\s+where it runs:\s*(?P<said>.+?)\s*$", re.MULTILINE | re.IGNORECASE)
+#: The kind of app it has to be, where the product decides one: a browser app's name, as `slipwai list` prints it.
+BUILT_AS = re.compile(r"^\s*[-*]\s+built as:\s*(?P<said>.+?)\s*$", re.MULTILINE | re.IGNORECASE)
 #: The two places that are not a cloud. A cloud is a managed target's, and its words are the catalogue's.
 ELSEWHERE = (("platform", ("platform", "another team", "other team", "kubernetes", "cluster", "existing")),
              ("nowhere", ("nowhere", "not yet", "try", "laptop", "this machine", "my machine", "locally")))
@@ -115,12 +117,14 @@ def assumptions(prd: Path) -> list[str]:
 
 def service(prd: Path) -> dict[str, str | bool]:
     """Who runs it, read off the two lines under `## Who runs it`: `used_by` as `staff` or `customers`,
-    `when_down` as `annoyance` or `emergency`, each `''` where the line is missing or says neither; and
-    `proposed`, where either line is the drawing's guess rather than the person's word."""
+    `when_down` as `annoyance` or `emergency`, each `''` where the line is missing or says neither;
+    `built_as`, what a `- Built as:` line names before its reason; and `proposed`, where a line that sizes or
+    places the build is the drawing's guess rather than the person's word."""
     body = next((text for title, text in sections(prd) if title.strip().lower() == "who runs it"), "")
     used = USED_BY.search(body)
     down = WHEN_DOWN.search(body)
     runs = RUNS_ON.search(body)
+    built = BUILT_AS.search(body)
 
     def one(found: re.Match[str] | None, first: tuple[str, ...], second: tuple[str, ...], a: str, b: str) -> str:
         if found is None:
@@ -134,6 +138,8 @@ def service(prd: Path) -> dict[str, str | bool]:
             "when_down": one(down, ANNOYANCE, EMERGENCY, "annoyance", "emergency"),
             "runs_on": place_of(runs.group("said")) if runs else "",
             "runs_named": named_in(runs.group("said")) if runs else "",
+            # What the line names, before its reason: the hand-over finds the browser app in it.
+            "built_as": built.group("said").split("—")[0].split(" - ")[0].strip().lower() if built else "",
             "proposed": any("(proposed)" in found.group("said").lower() for found in (used, down, runs) if found)}
 
 

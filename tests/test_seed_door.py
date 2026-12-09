@@ -11,6 +11,7 @@ from unittest import mock
 
 import checkout_packages  # noqa: F401
 
+from slipwai import tooling
 from slipwai.project import makefile
 from slipwai.selection import Selection
 from slipwai.services import App
@@ -35,6 +36,24 @@ class SeedTargetTest(unittest.TestCase):
 
     def test_a_state_stored_service_has_none(self) -> None:
         self.assertEqual(self.targets("state"), "")
+
+    def test_an_embedded_store_has_a_door_only_where_the_language_names_one_for_it(self) -> None:
+        """poop-acheivment-chart, on SQLite: two slices built and demoed could not merge, because their
+        stories gave events and the service had no door to take them through."""
+        embedded = App("service", "apps/service", "service", "toy", "plain", 3000,
+                       Selection({"persistence": "sqlite", "write-model": "events"}), first=True)
+        for named, expected in (({"sqlite": {"seed": "run seed -- $(FILE)"}}, "sqlite"), ({}, None)):
+            answers = mock.Mock()
+            answers.answer.return_value = named
+            with mock.patch.object(tooling, "registry", return_value=answers):
+                self.assertEqual(tooling.seed_feature(embedded), expected)
+        with mock.patch.object(makefile, "app_tooling", return_value=DOOR), \
+                mock.patch.object(makefile, "install_step", return_value=("", "")), \
+                mock.patch.object(makefile, "seed_feature", return_value="sqlite"):
+            text = makefile.seed_targets([embedded], [embedded])
+        self.assertIn("# backing-service:sqlite:begin", text)
+        self.assertIn("seed-service:", text)
+        self.assertNotIn("services-up", text, "a file the door opens needs nothing started")
 
 
 if __name__ == "__main__":

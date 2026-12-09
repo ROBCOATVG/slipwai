@@ -49,6 +49,7 @@ class PlainTest(unittest.TestCase):
     def test_every_cause_has_a_plain_line_and_every_line_is_plain(self) -> None:
         self.assertEqual(set(self.module.PARK_PLAIN), set(logs.CAUSES))
         said = [*self.module.PARK_PLAIN.values(), self.module.SPENT_PLAIN, self.module.STRANDED_PLAIN,
+                self.module.UNMOVED_PLAIN,
                 self.module.NEED_PLAIN, *(need["plain"] for need in self.module.seed_need("ORD-01", "001-orders"))]
         for one in said:
             self.assertEqual(logs.unplain(one), "", one)

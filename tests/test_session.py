@@ -215,6 +215,15 @@ class RunTest(unittest.TestCase):
                          SLIPWAI_FAIRWAY="ORD")
         self.assertEqual(read.returncode, 0)
 
+    def test_a_folder_whose_name_only_ends_in_a_control_s_is_not_that_control(self) -> None:
+        """QST2 wrote a script into `/tmp/qst2-tools` to repair its own merge and was told `tools` was a gate."""
+        done = self.fire("before-command", {"tool_input": {"command": "cat > /tmp/qst2-tools/relin.sh"}},
+                         SLIPWAI_FAIRWAY="ORD")
+        self.assertEqual(done.returncode, 0)
+        named = self.fire("before-command", {"tool_input": {"command": "cat > tools/relin.sh"}},
+                          SLIPWAI_FAIRWAY="ORD")
+        self.assertEqual(named.returncode, 2)
+
     def test_a_turn_that_wrote_no_line_is_held(self) -> None:
         """*A stage that wrote no line made no progress* is the loop's whole rule, and this is the cheap
         half of enforcing it. The first attempt proved prose is not a control by ending iterations on a

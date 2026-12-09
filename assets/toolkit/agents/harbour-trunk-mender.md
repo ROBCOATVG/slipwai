@@ -66,6 +66,12 @@ harbourmaster checks the rebase is where it left it, stages the files, carries o
 on the result. If both changes cannot hold, because the slice and trunk decided the same thing two ways,
 change nothing and end; the slice is sent back to its own worktree to resolve it.
 
+What you leave has to pass the project's gate as well as hold both changes: keep the file in the order and
+the format its linter asks for, as the lines around the conflict show it. Where the gate fails on a file you
+settled, you are sent once more with what it said, after the rebase has ended. The slice's branch passed the
+gate before the rebase, so its copy of the file is one that did. The same rules hold: those files only, and
+nothing committed or staged.
+
 ## What is never yours
 
 A gate passes on its own merits, so nothing that is a gate, runs one, or decides what an agent may do is

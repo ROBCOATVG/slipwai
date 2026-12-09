@@ -183,11 +183,16 @@ def _head(where: Path) -> str:
 
 
 def settle(where: Path, paths: list[str], branch: str, onto: str, beat: Callable[[], None] | None = None,
-           every: float = 60.0) -> str:
+           every: float = 60.0, gate: str = "") -> str:
     """One session on the files this rebase stopped on, in `where`, and the paths staged if it settled
-    them. Why it did not, or "". `beat` is called every `every` seconds while the session runs."""
+    them. Why it did not, or "". `beat` is called every `every` seconds while the session runs.
+
+    `gate` is what the project's gate said of those files once the rebase had ended: the same session, held
+    the same way, asked to make what it settled pass."""
     replaying = mender.git("log", "-1", "--format=%h %s", "REBASE_HEAD", where=where).stdout.strip()
     told = {"paths": paths, "slice": branch, "onto": onto, "replaying": replaying, "attempt": 1}
+    if gate:
+        told["gate"] = gate
     others, head = _others(where, paths), _head(where)
     try:
         argv, environment = mender.command(CONFLICT, where, branch, told)

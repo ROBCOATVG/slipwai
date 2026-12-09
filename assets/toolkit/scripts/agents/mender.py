@@ -269,6 +269,16 @@ def prompt(job: str, worktree: Path, branch: str, told: dict) -> str:
     head = (f"You are the trunk mender: read `{BRIEF}` first, and work only as it says. You are in a worktree "
             f"made from trunk at {worktree}, on branch {branch}. Commit on that branch and end. Never push and "
             f"never merge: the harbourmaster gates your branch and lands it.")
+    if job == "conflict" and told.get("gate"):
+        return (f"You are the trunk mender: read `{BRIEF}` first; its *A conflict at a merge* is this job. You "
+                f"are in the harbourmaster's scratch worktree at {worktree}, where its rebase of {told['slice']} "
+                f"onto {told['onto']} has ended. A conflict was settled there in: {', '.join(told['paths'])}. "
+                f"The project's gate then failed on the result, and said: {told['gate']}\n\nMake those files "
+                f"pass it with both changes still holding — the order of imports, the formatting, a name one "
+                f"side moved. The slice's branch passed this gate before the rebase, so `git show "
+                f"{told['slice']}:<file>` is a copy that did. Change no other file, and do not commit or "
+                f"`git add`: the harbourmaster does that and runs the whole gate again. If the failure is not "
+                f"in those files, change nothing and end.")
     if job == "conflict":
         return (f"You are the trunk mender: read `{BRIEF}` first; its *A conflict at a merge* is this job. You "
                 f"are in the harbourmaster's scratch worktree at {worktree}, in the middle of its rebase of "

@@ -902,6 +902,99 @@ def carried_on() -> subprocess.CompletedProcess[str]:
         git(*NO_RERERE, "-c", "core.editor=true", "rebase", "--continue", where=SCRATCH)
 
 
+#: The files the mender settled a conflict in at the merge in hand: what a failed gate is its to answer for.
+SETTLED: set[str] = set()
+
+
+def resolved_kept(branch: str, onto: str) -> None:
+    """A branch that merged trunk and settled the conflicts itself, replayed without its merge commits and
+    left with the tree it was gated on. Nothing where it holds no merge, which is every branch that rebased.
+
+    A rebase drops merge commits, and with them whatever was resolved in one. poop-acheivment-chart's QST2
+    had merged trunk into its branch, resolved the composition root by hand and passed its gate there; the
+    harbourmaster replayed its 39 commits, the same conflicts came back, the mender settled them another way,
+    lint failed on what it left, and the slice was sent back three times to a branch with nothing wrong on
+    it. So the commits are replayed onto the trunk the branch last merged, each stop answered with the
+    branch's own copy of the file, and one commit after them gives whatever still differs. The ordinary
+    rebase onto today's trunk follows, and has only what trunk did since to meet.
+
+    Anything that does not go as written puts the scratch worktree back at the branch's head, and the
+    merge carries on as it always did.
+    """
+    held = git("rev-list", "--merges", "--count", f"{onto}..HEAD", where=SCRATCH).stdout.strip()
+    if not held.isdigit() or int(held) == 0:
+        return
+    tip = git("rev-parse", "HEAD", where=SCRATCH).stdout.strip()
+    under = git("merge-base", "HEAD", onto, where=SCRATCH).stdout.strip()
+    commits = git("rev-list", "--count", f"{under}..{tip}", where=SCRATCH).stdout.strip()
+    if not tip or not under or not commits.isdigit():
+        return
+
+    def as_it_was() -> None:
+        git("rebase", "--abort", where=SCRATCH)
+        git("reset", "--quiet", "--hard", tip, where=SCRATCH)
+
+    replayed = git(*NO_RERERE, "rebase", under, where=SCRATCH)
+    for _ in range(int(commits) + 1):
+        if replayed.returncode == 0:
+            break
+        paths = conflicting()
+        if not paths:
+            break
+        for path in paths:
+            there = git("cat-file", "-e", f"{tip}:{path}", where=SCRATCH).returncode == 0
+            taken = git("checkout", tip, "--", path, where=SCRATCH) if there else \
+                git("rm", "--quiet", "--force", "--ignore-unmatch", "--", path, where=SCRATCH)
+            if taken.returncode != 0:
+                return as_it_was()
+        replayed = carried_on()
+    if replayed.returncode != 0:
+        return as_it_was()
+    if git("diff", "--quiet", tip, "HEAD", where=SCRATCH).returncode != 0:
+        made = git("read-tree", "--reset", "-u", tip, where=SCRATCH)
+        if made.returncode == 0:
+            made = git("commit", "--quiet", "--no-verify", "-m",
+                       f"{branch}: as it resolved its merge of trunk, at {tip[:8]}\n\n"
+                       "The branch merged trunk and settled the conflicts itself. Replayed without its merge "
+                       "commits, it is given the tree it was gated on.", where=SCRATCH)
+        if made.returncode != 0:
+            return as_it_was()
+    print(f"harbourmaster: {branch} had merged trunk itself; replayed without its merge commits and kept as it "
+          f"resolved them, at {tip[:8]}", flush=True)
+    return None
+
+
+def gate_mended(branch: str, onto: str, said: str) -> bool:
+    """The mender sent once more to the files it settled, with what the gate said of them, and its answer
+    committed. Whether there is something new for the gate to run on.
+
+    The mender is held to leaving no conflict marker, and that is not the same as leaving a file the gate
+    takes: QST2's composition root came back with its imports out of order, which lint refuses and nothing
+    had run. The slice cannot answer for a file it never wrote that way, so the mender is asked first.
+    """
+    paths = sorted(SETTLED)
+    if not paths or not conflicts.wanted(branch):
+        return False
+    named = {"job": conflicts.CONFLICT, "commit": "", "attempt": 1, "branch": branch}
+    append([logs.entry("mend", harbour=True, paths=paths, gate=said[:300], **named)])
+    why = conflicts.settle(SCRATCH, paths, branch, onto,
+                           beat=lambda: claims.renew(ROOT, claims.MERGE, logs.machine()), every=renew_every(),
+                           gate=said)
+    moved = not why and git("diff", "--cached", "--quiet", where=SCRATCH).returncode != 0
+    if not why and not moved:
+        why = "it changed nothing in them"
+    if not why:
+        made = git("commit", "--quiet", "--no-verify", "-m",
+                   f"Settle {', '.join(paths)} again, as the gate asks\n\n"
+                   f"The mender settled a conflict in them at the merge of {branch} and the gate failed on "
+                   f"what it left.", where=SCRATCH)
+        if made.returncode != 0:
+            why = f"what it left could not be committed ({(made.stderr or made.stdout).strip()})"
+    append([logs.entry("mend-failed", harbour=True, why=why, **named) if why
+            else logs.entry("mended", harbour=True, red="", **named)])
+    return not why
+
+
 def mender_settled(rebased: subprocess.CompletedProcess[str], branch: str,
                    onto: str) -> tuple[subprocess.CompletedProcess[str], str]:
     """A rebase stopped on a conflict nothing mechanical answers, given to the mender where it stopped
@@ -923,6 +1016,7 @@ def mender_settled(rebased: subprocess.CompletedProcess[str], branch: str,
                 else logs.entry("mended", harbour=True, red="", **named)])
         if why:
             break
+        SETTLED.update(paths)
         rebased = appends_resolved(carried_on())
     else:
         if rebased.returncode != 0:
@@ -1045,6 +1139,11 @@ def careen_carried(where: Path, onto: str, fairway: str, branch: str) -> str:
     return ""
 
 
+#: How a berth settles a conflict so that it stays settled: said on every refusal a conflict is behind.
+MERGE_IT = ("Merging trunk into the branch there and resolving it in that merge is enough, with no history "
+            "rewritten: a branch that has merged trunk lands as it resolved it")
+
+
 def land(branch: str, spent: dict[str, int], fairway: str = "") -> tuple[str, str, bool, str, bool]:
     """One fetch, rebase, gate and advance of this branch. `merge`'s answer, plus whether trunk moved.
 
@@ -1063,6 +1162,8 @@ def land(branch: str, spent: dict[str, int], fairway: str = "") -> tuple[str, st
     furnish(SCRATCH)
     try:
         LOCKS_OWED.clear()
+        SETTLED.clear()
+        resolved_kept(branch, onto)
         rebased, unsettled = mender_settled(appends_resolved(git(*NO_RERERE, "rebase", onto, where=SCRATCH)), branch, onto)
         if rebased.returncode == 0 and (fault := locks_regenerated()):
             return "", (f"{branch} and {onto} each changed a lock, and {fault}. Nothing is half-done; rebase in "
@@ -1079,17 +1180,23 @@ def land(branch: str, spent: dict[str, int], fairway: str = "") -> tuple[str, st
             tried = f" The mender was sent first and did not settle it: {unsettled}." if unsettled else ""
             return "", (f"{branch} conflicts with {onto} in {', '.join(paths) or unnamed}.{tried} "
                         f"The rebase was aborted, so nothing is half-done; resolve it in your own berth and "
-                        f"ask again"), True, "", False
+                        f"ask again. {MERGE_IT}"), True, "", False
         if fault := handbacks_applied(branch, onto):
             return "", fault, True, "", False
         carrying = (f" with its hand-backs {', '.join(HANDED_BACK['landed'])} applied, so neither lands"
                     if HANDED_BACK["landed"] else "")
         started = time.monotonic()
         done = gated(SCRATCH)
+        if done.returncode != 0 and gate_mended(branch, onto, gate_said(done.stdout + done.stderr)):
+            done = gated(SCRATCH)
         spent["gate_s"] = spent.get("gate_s", 0) + round(time.monotonic() - started)
         if done.returncode != 0:
+            # Said where the mender had a hand in the tree, because the branch may pass this gate as it is
+            # and a slice told only that the gate failed looks for a fault it does not have.
+            mended = (f". The mender settled a conflict in {', '.join(sorted(SETTLED))} at this merge, so the "
+                      f"failure may be in what it left and not on the branch. {MERGE_IT}") if SETTLED else ""
             return "", (f"the full gate failed on {branch} rebased onto {onto}{carrying}: "
-                        f"{gate_said(done.stdout + done.stderr)}"), True, "", False
+                        f"{gate_said(done.stdout + done.stderr)}{mended}"), True, "", False
         skipped = [line.strip() for line in (done.stdout + done.stderr).splitlines() if SKIPPED in line]
         if skipped:
             # `resolve` true: what the gate could not find is installed on this machine, by the berth or a

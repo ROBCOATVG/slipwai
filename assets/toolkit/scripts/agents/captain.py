@@ -194,6 +194,10 @@ PARK_PLAIN = {
 #: cause, but not the same thing as running out of attempts at a gate, so it says what lets it run again.
 SPENT_PLAIN = ("This slice has been run as many times as it may be without a person saying anything to it. "
                "Press Go ahead, or send it a word, and it runs again.")
+#: The park a slice gets when its merge was refused twice for one thing and its own run between them changed
+#: nothing on the branch: asking a third time would be the same answer, and what the run said is the news.
+UNMOVED_PLAIN = ("This slice's merge was turned down twice for the same reason, and the session sent to fix it "
+                 "changed nothing. The details end with what that session said it needs.")
 #: A park that holds a whole stream because its work did not travel with it from another machine.
 STRANDED_PLAIN = ("This stream was taken over from another machine, and the work in progress there did not "
                   "come with it. A person needs to bring that work across, or say to start the slice again.")
@@ -2440,6 +2444,27 @@ def resolve_in_berth(slice_id: str, feature: str, fairway: str, why: str) -> str
     return ""
 
 
+#: How much of a session's closing words a park carries: the end of them, where a question or a refusal is.
+LAST_SAID = 1200
+
+
+def last_said(slice_id: str) -> str:
+    """What the slice's session said as its last turn ended, as a sentence to end a park's reason with.
+
+    A run that could not do what a refusal asked says so, and asks, in the only place it can: its own
+    closing message. Nothing read that, so the park that followed carried the gate's output and a person
+    saw a lint error where the session had written what it needed. Nothing where the session is not driven
+    over the protocol, or said nothing.
+    """
+    words = str(getattr(FLIGHT.get(slice_id, {}).get("driver"), "text", "") or "").strip()
+    if not words:
+        return ""
+    if len(words) > LAST_SAID:
+        words = words[-LAST_SAID:]
+        words = "… " + (words.split("\n\n", 1)[1] if "\n\n" in words else words)
+    return f". Its session ended saying: {words}"
+
+
 def merged(slice_id: str, feature: str, fairway: str, bound: int) -> tuple[bool, str]:
     """Ask for the merge until it lands or until asking again cannot change the answer.
 
@@ -2448,7 +2473,7 @@ def merged(slice_id: str, feature: str, fairway: str, bound: int) -> tuple[bool,
     afresh, because trunk may have moved again in the meantime. A refusal nothing here can act on stops at
     once rather than driving a slice four more times to be told the same thing.
     """
-    cause, same = "", 0
+    cause, same, unmoved = "", 0, False
     gates_owed = capabilities.ungated(slice_id) if capabilities is not None else ""
     if gates_owed:
         # The harbourmaster's own predicate, asked before the merge rather than learned from its refusal: the
@@ -2473,10 +2498,20 @@ def merged(slice_id: str, feature: str, fairway: str, bound: int) -> tuple[bool,
         same = same + 1 if refusal_cause(why) == cause else 1
         cause = refusal_cause(why)
         if same > bound:
-            return False, f"{why}. That is {same} attempt(s) at the same refusal, which is what `attempts` allows"
+            return False, (f"{why}. That is {same} attempt(s) at the same refusal, which is what `attempts` "
+                           f"allows{last_said(slice_id)}")
+        if same > 1 and unmoved:
+            # Refused again for the same thing, and the run sent to answer the first refusal left the branch
+            # where it was: a third asking is the same merge of the same commit. QST2 went round three times
+            # in ten minutes that way while its session said, each time and to nobody, what it needed.
+            record(slice_id, cause="gate", plain=UNMOVED_PLAIN)
+            return False, (f"{why}. The run sent to resolve it changed nothing on the branch, so asking again "
+                           f"would be refused the same way{last_said(slice_id)}")
+        before = head(BRANCH.format(slice=slice_id))
         fault = resolve_in_berth(slice_id, feature, fairway, why)
         if fault:
             return False, fault
+        unmoved = bool(before) and head(BRANCH.format(slice=slice_id)) == before
     return False, f"{slice_id} asked for its merge {MERGE_ASKS} times and each was refused for something new"
 
 

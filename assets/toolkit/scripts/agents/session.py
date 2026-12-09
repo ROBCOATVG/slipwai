@@ -364,7 +364,9 @@ def before_command(command: str = "") -> int:
         record("ran", described(event()), agent, role=role)
     if dispatched() and not narrating and any(word in text for word in WRITING):
         for control in control_paths():
-            if control in text:
+            # Named as a path of its own, not as part of a longer word: a scratch folder called
+            # `/tmp/qst2-tools` is not `tools/`, and QST2's own repair of its merge was refused for it.
+            if re.search(rf"(?<![\w-]){re.escape(control)}(?![\w-])", text):
                 print(REFUSAL.format(path=control), file=sys.stderr)
                 return REFUSE
     return extensions(GUARDS, "before-command", {**about(), **tool(), "command": text})

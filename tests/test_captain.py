@@ -325,6 +325,21 @@ class MergeTest(Fixture):
         parked = [str(e.fields["why"]) for e in self.read("ORD") if e.kind == "parked"]
         self.assertIn("2 attempt(s)", parked[0], done.stdout)
 
+    def test_a_second_refusal_after_a_run_that_changed_nothing_is_not_asked_a_third_time(self) -> None:
+        """poop-acheivment-chart's QST2 asked three times in ten minutes for the merge of one commit."""
+        self.budget(minutes=5, attempts=3)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@local", "commit", "--quiet",
+                        "--allow-empty", "-m", "the skeleton"], cwd=self.root, check=False)
+        subprocess.run(["git", "branch", "slice/ORD-01"], cwd=self.root, check=False)
+        for asked in (0, 1, 2):
+            self.refuse("ORD-01", "it conflicts in package-lock.json", resolve=True, asked=asked)
+        done = self.captain("ORD", self.sail(WORKS))
+        asked_for = [str(e.fields["id"]) for e in self.read("ORD") if e.kind == "request"]
+        self.assertEqual(asked_for, ["merge-ORD-01", "merge-ORD-01-1"], done.stdout)
+        [parked] = [e for e in self.read("ORD") if e.kind == "parked"]
+        self.assertIn("changed nothing on the branch", str(parked.fields["why"]))
+        self.assertIn("turned down twice", str(parked.fields["plain"]))
+
     def test_an_unanswered_message_from_a_person_parks_the_fairway_at_the_boundary(self) -> None:
         self.deck("ORD", logs.entry("told", fairway="ORD", message="stop and talk to me",
                                     t="2020-01-01T00:00:00Z"))

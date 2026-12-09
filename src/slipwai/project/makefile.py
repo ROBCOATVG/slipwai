@@ -15,7 +15,7 @@ from ..registry import DEV_COMMAND, registry
 from ..rungs import STATE
 from ..services import App, containers_of, services_of, web_apps, wrapped_of
 from ..targets import managed
-from ..tooling import app_tooling, service_qualifier, verify_path
+from ..tooling import app_tooling, seed_feature, service_qualifier, verify_path
 from .adopted_targets import adoption_targets, gate_target
 from .agent_targets import TRY_TARGETS, agent_targets
 from .compose import composed
@@ -145,7 +145,7 @@ def seed_targets(services: list[App], apps: list[App]) -> str:
     """
     text = ""
     for service in services:
-        feature = service.selection.migrating_feature
+        feature = seed_feature(service)
         if feature is None or service.selection.write_model == STATE:
             continue
         tooling = app_tooling(service, apps, feature)
@@ -153,10 +153,12 @@ def seed_targets(services: list[App], apps: list[App]) -> str:
         if not door:
             continue
         needs, install = install_step(service, tooling)
+        # An embedded store is a file the door opens itself, so nothing has to be started for it.
+        up = "; needs services-up" if feature == service.selection.migrating_feature else ""
         text += f"""
 # backing-service:{feature}:begin
 .PHONY: seed-{service.name}
-seed-{service.name}:{needs} ## Append the events a slice's try-it.json gives, through {service.name}'s store port (FILE=<json>; needs services-up)
+seed-{service.name}:{needs} ## Append the events a slice's try-it.json gives, through {service.name}'s store port (FILE=<json>{up})
 {install}	{door}
 # backing-service:{feature}:end
 """

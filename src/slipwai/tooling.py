@@ -66,6 +66,20 @@ def app_tooling(service: App, apps: list[App], feature: str | None = None) -> di
     }
 
 
+def seed_feature(service: App) -> str | None:
+    """The feature whose store this service's seed door opens, or None where it has no door to offer.
+
+    The store `make migrate` applies has the family's own `seed`. A store nothing migrates — an embedded
+    one, a file the process opens — has a door only where the language names one for that store itself, in
+    its `feature_tooling`: a language written before embedded stores had doors answers `seed` for the
+    family and would otherwise be given a target with no script behind it.
+    """
+    if feature := service.selection.migrating_feature:
+        return feature
+    named = registry().answer(service.backend, FEATURE_TOOLING)
+    return next((one for one in sorted(service.selection.features) if named.get(one, {}).get("seed")), None)
+
+
 def one_line(commands: list[str]) -> str:
     """Several commands as one shell line, each in its own subshell — for a Make variable that has to hold
     the whole step and for nothing else; a single command is returned as it is."""

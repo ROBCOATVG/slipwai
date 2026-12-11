@@ -1,6 +1,6 @@
 """Stops that waited for a person on something the fleet could see for itself.
 
-poop-acheivment-chart, 2026-12-09 to 11: five streams stood still for a day and a half. Two slices waited on a
+One project, 2026-12-09 to 11: five streams stood still for a day and a half. Two slices waited on a
 third that had merged, two had committed only records after their evidence, one was run again from the top
 after a red trunk and spent its last run, one was refused by a push that failed once, and three streams stood
 behind a slice asking a person to accept an ADR nobody on a run may accept.

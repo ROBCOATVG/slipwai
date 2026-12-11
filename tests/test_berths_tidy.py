@@ -204,6 +204,8 @@ class LeftBehindTest(Harbour):
         self.assertIsNotNone(made, why)
 
     def delegate(self, name: str, landed: bool) -> Path:
+        self.moorings.DELEGATE_SETTLED = 0  # as one an hour old; `..._made_a_moment_ago_...` puts it back
+        self.addCleanup(setattr, self.moorings, "DELEGATE_SETTLED", 3600)
         where = self.root / ".claude/worktrees" / name
         self.git("worktree", "add", "--quiet", "-b", f"worktree-{name}", str(where), "main")
         (where / f"{name}.txt").write_text("a delegate's work\n", encoding="utf-8")
@@ -220,7 +222,22 @@ class LeftBehindTest(Harbour):
         self.assertEqual(said, ["agent-a1: a delegate's worktree whose work trunk holds; removed"])
         self.assertEqual(self.git("branch", "--list", "worktree-agent-a1"), "")
 
+    def test_a_delegate_made_a_moment_ago_is_left_though_its_commit_is_held(self) -> None:
+        """One just cut from its slice's commit, with its agent about to start, holds nothing of its own yet."""
+        where = self.delegate("agent-a7", landed=True)
+        self.moorings.DELEGATE_SETTLED = 3600
+        self.moorings.tidy(self.root, set(), set())
+        self.assertTrue(where.is_dir())
+
+    def test_a_settled_delegate_writing_files_git_has_not_been_told_of_is_left(self) -> None:
+        where = self.delegate("agent-a8", landed=True)
+        (where / "new-module.txt").write_text("being written\n", encoding="utf-8")
+        self.moorings.tidy(self.root, set(), set())
+        self.assertTrue(where.is_dir())
+
     def test_a_detached_delegate_worktree_on_a_commit_trunk_holds_is_removed(self) -> None:
+        self.moorings.DELEGATE_SETTLED = 0
+        self.addCleanup(setattr, self.moorings, "DELEGATE_SETTLED", 3600)
         where = self.root / ".claude/worktrees/agent-d1"
         self.git("worktree", "add", "--quiet", "--detach", str(where), "main")
         self.moorings.tidy(self.root, set(), set())
@@ -240,7 +257,7 @@ class LeftBehindTest(Harbour):
         self.assertTrue(where.is_dir())
 
     def test_a_delegate_whose_commit_its_slice_s_branch_took_is_removed_with_its_branch(self) -> None:
-        """poop-acheivment-chart held 91 of these: a slice's branch is rebased on its way to trunk."""
+        """One project held 91 of these: a slice's branch is rebased on its way to trunk."""
         where = self.delegate("agent-a4", landed=False)
         self.git("branch", "slice/S9", "worktree-agent-a4")
         said = self.moorings.tidy(self.root, set(), {"S9"})

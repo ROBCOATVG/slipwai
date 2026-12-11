@@ -409,7 +409,7 @@ def pushed_to(name: str, commit: str) -> tuple[str, bool]:
 
     **A push refused for no reason git names is tried once more.** A dropped connection, a ref the forge
     held locked for a moment, a five-hundred: none is about the slice, and each came back as *failed to push
-    some refs*, a refusal no berth could fix. poop-acheivment-chart's QST18 had passed its gate, was refused
+    some refs*, a refusal no berth could fix. One project's QST18 had passed its gate, was refused
     that way once, and waited two days for a person to say *ask again*. So trunk is fetched: where it moved,
     that is the race `merge` already answers by gating again; where it did not, the push is made again, and
     only a second refusal is the answer — with every line the forge said, not the last one alone.
@@ -941,7 +941,7 @@ def resolved_kept(branch: str, onto: str) -> None:
     """A branch that merged trunk and settled the conflicts itself, replayed without its merge commits and
     left with the tree it was gated on. Nothing where it holds no merge, which is every branch that rebased.
 
-    A rebase drops merge commits, and with them whatever was resolved in one. poop-acheivment-chart's QST2
+    A rebase drops merge commits, and with them whatever was resolved in one. One project's QST2
     had merged trunk into its branch, resolved the composition root by hand and passed its gate there; the
     harbourmaster replayed its 39 commits, the same conflicts came back, the mender settled them another way,
     lint failed on what it left, and the slice was sent back three times to a branch with nothing wrong on
@@ -2419,7 +2419,7 @@ def needs_met(already: list[logs.Entry]) -> list[logs.Entry]:
                 elif isinstance(need, dict) and isinstance(need.get("check"), dict) \
                         and need["check"].get("kind") == "merged":
                     # Another slice's merge, which no commit of trunk has to be asked about: the logs say it.
-                    # poop-acheivment-chart's QST19 and QST20 each waited on QST29, which merged that evening,
+                    # One project's QST19 and QST20 each waited on QST29, which merged that evening,
                     # and both stood for a day and a half behind a *Done* nobody was there to press.
                     named = str(need["check"].get("slice", ""))
                     how = f"{named} has merged" if named and named in anywhere else ""

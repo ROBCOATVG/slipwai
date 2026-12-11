@@ -15,7 +15,7 @@ changes the code or the slice's own story. A commit that only adds records — u
 record, tasks ticked; the dispatch ledger the captain commits at every run (`RECORDS`) — changes nothing the
 line was evidence of, so it is not asked for again; manda's S116 wrote its gates and its hand-backs after its
 seed and merged on it. `docs/` is records too: the event model's block marked built, the canvas drawn from
-it, the design guide. poop-acheivment-chart's QST23 and QST32 each committed those after an accepted demo and
+it, the design guide. One project's QST23 and QST32 each committed those after an accepted demo and
 a green seed, and parked for a person with the work done and *only the evidence out of order*.
 
 A line that records no commit — one written before lines carried it, or where the berth's head could not be

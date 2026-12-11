@@ -1,6 +1,6 @@
 """A branch that merged trunk lands as it resolved it, and the mender answers for a gate it failed.
 
-poop-acheivment-chart's QST2 stopped for sixteen hours on a lint error that was never on its branch: it had
+One project's QST2 stopped for sixteen hours on a lint error that was never on its branch: it had
 merged trunk and resolved the composition root by hand, the harbourmaster's rebase dropped that merge, the
 mender settled the same conflict another way, and lint refused what it left.
 """
@@ -25,7 +25,7 @@ open("service.txt", "w").write("one\\ntrunk\\nslice\\n" if right else "one\\nsli
 
 
 class ResolvedOnTheBranchTest(MergeFixture):
-    """poop-acheivment-chart's QST2: it merged trunk into its branch and resolved the composition root by
+    """One project's QST2: it merged trunk into its branch and resolved the composition root by
     hand, the rebase dropped that merge, the mender settled the conflict again in an order lint refused, and
     the slice was sent back three times to a branch that passed."""
 

@@ -292,7 +292,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.statuses(self.root), [""])
 
     def test_decisions_written_in_the_same_second_are_each_confirmed_as_themselves(self) -> None:
-        """poop-acheivment-chart's launch wrote D11, D12, D9 and D4 in one second on one stream. Keyed by
+        """One project's launch wrote D11, D12, D9 and D4 in one second on one stream. Keyed by
         instant alone they were one key, and Confirm on D11 was refused because D9 was standing."""
         book = self.root / "specs/001-game-club-manager/decisions.md"
         d55 = REAL[REAL.index("## D55"):REAL.index("## D60")]

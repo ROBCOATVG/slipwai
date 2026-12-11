@@ -10,7 +10,7 @@ from captain_fixture import WORKS, Fixture
 
 class UnmovedTest(Fixture):
     def test_a_second_refusal_after_a_run_that_changed_nothing_is_not_asked_a_third_time(self) -> None:
-        """poop-acheivment-chart's QST2 asked three times in ten minutes for the merge of one commit."""
+        """One project's QST2 asked three times in ten minutes for the merge of one commit."""
         self.budget(minutes=5, attempts=3)
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@local", "commit", "--quiet",
                         "--allow-empty", "-m", "the skeleton"], cwd=self.root, check=False)

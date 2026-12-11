@@ -169,7 +169,7 @@ def decisions(root: Path) -> list[Decision]:
             # A confirmation is kept against the record the entry was read from, as it always was.
             record = entry.get(FROM) or feature
             # The key names the decision as well as its instant: a launch writes its decisions in one second,
-            # and keyed by instant alone, poop-acheivment-chart's D4, D9, D11 and D12 were one key, so
+            # and keyed by instant alone, one project's D4, D9, D11 and D12 were one key, so
             # Confirm on D11 confirmed whichever of the four sorted first and was refused as D9's.
             found.append(Decision(deck_key(fairway, line.t, number or ident), number or ident, title,
                                   entry.get("Decision") or what, line.t, piece, fairway,

@@ -35,7 +35,7 @@ which `check-decisions.py` allows: a gap costs nothing and a duplicate costs eve
     python3 scripts/agents/ids.py reserve decision 3 L06   # D31 D32 D33, held for slice L06
 
 **An ADR's number is reserved the same way.** `docs/adr/NNNN-<title>.md` is numbered across the whole
-project, and each berth took the next after the last file it could see: poop-acheivment-chart's trunk came
+project, and each berth took the next after the last file it could see: one project's trunk came
 to hold two 0004s and two 0007s, and a slice waited on *accept ADR 0005* while trunk gained another 0005.
 `reserve adr` reads every `docs/adr/` this checkout can see — its own, trunk's, every slice branch's — and
 every number already reserved, under the same lock.

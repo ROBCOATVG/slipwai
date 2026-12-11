@@ -1,6 +1,6 @@
 """A push the forge refused for no reason git names is made once more before the merge is refused.
 
-poop-acheivment-chart's QST18 passed its gate, was told *failed to push some refs*, and waited two days for a
+One project's QST18 passed its gate, was told *failed to push some refs*, and waited two days for a
 person to say *ask again*: nothing was wrong with the slice, and the next push would have landed.
 """
 from __future__ import annotations

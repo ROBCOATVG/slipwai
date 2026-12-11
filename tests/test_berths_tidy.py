@@ -257,7 +257,7 @@ class LeftBehindTest(Harbour):
         self.assertTrue(where.is_dir())
 
     def test_a_delegate_whose_commit_its_slice_s_branch_took_is_removed_with_its_branch(self) -> None:
-        """poop-acheivment-chart held 91 of these: a slice's branch is rebased on its way to trunk."""
+        """One project held 91 of these: a slice's branch is rebased on its way to trunk."""
         where = self.delegate("agent-a4", landed=False)
         self.git("branch", "slice/S9", "worktree-agent-a4")
         said = self.moorings.tidy(self.root, set(), {"S9"})

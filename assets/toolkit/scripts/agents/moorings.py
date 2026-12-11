@@ -432,7 +432,7 @@ def set_aside(root: Path, berth: Path, edited: list[str]) -> str:
     """Save a merged berth's uncommitted edits as a patch in the run folder, where every one of them is to a
     record; where it was saved, or `""` where there is nothing to save or something edited is not a record.
 
-    poop-acheivment-chart's QST7 and QST24 merged and stayed beside the project, a gigabyte each, for one
+    One project's QST7 and QST24 merged and stayed beside the project, a gigabyte each, for one
     line apiece: the benchmark's closing entry, written to the slice's own `benchmark.json` after the commit
     that merged. Nobody was coming back to commit it, and it is not work a person would redo, so it is kept
     as a patch and the folder goes.
@@ -811,7 +811,7 @@ def delegates(root: Path, say: bool = True) -> list[str]:
 
     **Held elsewhere, not only by trunk.** A delegate's commits reach trunk through its slice's branch, which
     is rebased on the way, so trunk holds the work under commits of other names and the delegate's own commit
-    is never an ancestor of it: poop-acheivment-chart held 91 of these, 56 GB, and one passed that test.
+    is never an ancestor of it: one project held 91 of these, 56 GB, and one passed that test.
     **And a folder is not the work.** One nothing has touched for hours is a finished agent's: its branch
     keeps every commit, so the folder goes and nothing is lost that `git worktree add` cannot bring back.
     """

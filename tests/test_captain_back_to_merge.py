@@ -1,6 +1,6 @@
 """A slice taken up again at its merge asks again, and a wait on another slice's merge is the fleet's to tick.
 
-poop-acheivment-chart's QST30 was refused on a red trunk with its gate closed, was run again from the top when
+One project's QST30 was refused on a red trunk with its gate closed, was run again from the top when
 trunk turned green, and that run was the last it was allowed. Its QST19 and QST20 were parked on *QST29 merged
 to trunk; then retry*, a need written for a person about something the log says.
 """

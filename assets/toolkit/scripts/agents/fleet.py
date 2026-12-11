@@ -433,7 +433,7 @@ CHECK_SPELLINGS = "text:<path>:<has>, make:<target>, merged:<slice> or decide"
 #: The spelling that makes a need a decision.
 DECIDE = "decide"
 #: A need that asks somebody to accept an ADR. Nobody on a run may, so a slice that raised one stopped for a
-#: person and held every slice behind it: poop-acheivment-chart's FAM15 waited three days on *ADR 0005 is
+#: person and held every slice behind it: one project's FAM15 waited three days on *ADR 0005 is
 #: Proposed: accept or reject it*, and two other streams' next slices waited on FAM15.
 ADR_ACCEPTANCE = re.compile(r"\bADRs?\b.{0,160}\b(?:accept|reject|ratify)\b"
                             r"|\b(?:accept|reject|ratify)\b.{0,80}\bADRs?\b", re.IGNORECASE | re.DOTALL)

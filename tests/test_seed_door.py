@@ -38,7 +38,7 @@ class SeedTargetTest(unittest.TestCase):
         self.assertEqual(self.targets("state"), "")
 
     def test_an_embedded_store_has_a_door_only_where_the_language_names_one_for_it(self) -> None:
-        """poop-acheivment-chart, on SQLite: two slices built and demoed could not merge, because their
+        """One project, on SQLite: two slices built and demoed could not merge, because their
         stories gave events and the service had no door to take them through."""
         embedded = App("service", "apps/service", "service", "toy", "plain", 3000,
                        Selection({"persistence": "sqlite", "write-model": "events"}), first=True)

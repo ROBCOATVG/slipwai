@@ -243,7 +243,7 @@ def person_need(said: object) -> dict[str, object]:
     """A need as the captain carries it: its words, who ticks it, and its plain line. A person's — but for
     one that waits on another slice's merge, which the harbourmaster ticks when that slice lands.
 
-    poop-acheivment-chart's captain parked QST19 and QST20 on *QST29 merged to trunk; then retry*: QST29
+    One project's captain parked QST19 and QST20 on *QST29 merged to trunk; then retry*: QST29
     merged five hours later and both waited a day and a half more, for a person to say what the log said."""
     awaited = merge_awaited(str(said))
     if awaited:
@@ -2630,7 +2630,7 @@ def left_berth(berth: Path) -> str:
     """Leave a merged slice's berth, and clear away the delegates' worktrees that are done with; what was kept.
 
     The delegates' were cleared only at cast-off, so a run of days held every one its sessions had made:
-    poop-acheivment-chart's 91, 56 GB, between two restarts. A merge is when a slice's delegates are over."""
+    one project's 91, 56 GB, between two restarts. A merge is when a slice's delegates are over."""
     kept = moorings.leave(ROOT, berth)
     try:
         moorings.delegates(ROOT, say=False)
@@ -2645,7 +2645,7 @@ def gate_stands(slice_id: str, feature: str, fairway: str) -> bool:
     A slice whose merge was refused for something no berth can fix — a red trunk, a push the forge would not
     take — parks, and is taken up again when that lifts. It was then run again from the top, on a branch with
     every mark set and its demo and seed standing: a whole session to be told nothing was owed, and one of
-    the runs it may have. poop-acheivment-chart's QST30 spent its fifth that way after trunk turned green,
+    the runs it may have. One project's QST30 spent its fifth that way after trunk turned green,
     and waited a day and a half for a person on a merge that needed nobody.
 
     So it goes straight back to its merge where it asked for one before, nobody has said anything it has yet

@@ -186,7 +186,8 @@ class WatchingTest(Fixture):
     def test_a_drive_that_writes_nothing_is_ended_and_parked_with_the_reason(self) -> None:
         """Not because the agent said it was stuck — a stuck agent cannot say so — but because the log stopped."""
         self.budget(minutes=0.05)
-        done = self.captain("ORD", self.sail(SILENT), timeout=120)
+        # Long enough for its runs and the second look a stopped slice is given, each ended at the stage bound.
+        done = self.captain("ORD", self.sail(SILENT), timeout=300)
         self.assertEqual(done.returncode, 0, done.stderr)
         parked = [e for e in self.read("ORD") if e.kind == "parked"]
         self.assertEqual(len(parked), 1)

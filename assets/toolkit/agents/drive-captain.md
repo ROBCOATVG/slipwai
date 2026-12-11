@@ -64,6 +64,11 @@ order: read the why, and give a different order if one fits, or `none`.
   it go on. Where that is another slice merging, open `needs` with that slice's id and the word — `QST29
   merged to trunk; then …` — and the program ticks it when the slice lands, with nobody asked; in any other
   words it waits for a person to say what the log already says.
+  **Park is the last thing you order.** A stop another run could put right is a `retry` whose note says
+  what to do — seed the story again, walk the demo again, write the record that is owed — and the program
+  itself gives a stopped slice one more session to find and fix the cause before a person is asked. Park
+  only for what no run on the slice's branch can change: a product decision, a secret, a real device,
+  another slice's merge.
 - `message` — to a slice's own conversation, signed as from you; `--interrupt` cancels the turn under way.
   With `--of <id>` you are routing what someone said to the stream: the message is yours, with their words
   quoted beside your own, so it never answers a park or a question and its interrupt costs an attempt; only

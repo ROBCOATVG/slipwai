@@ -201,15 +201,16 @@ exec({fake_drive("behaviour")!r} if first else {fake_drive()!r})
     def test_a_demo_sent_back_past_the_bound_parks_naming_the_verdict_and_the_count(self) -> None:
         self.attempts(1)
         done = self.captain("ORD", self.sail(fake_drive("implementation")))
-        self.assertEqual(len([e for e in self.read("ORD") if e.kind == "demo"]), 2, done.stdout)
+        # Two runs, the second look a stopped slice is given before a person is asked, and `attempts` more.
+        self.assertEqual(len([e for e in self.read("ORD") if e.kind == "demo"]), 4, done.stdout)
         parked = [str(e.fields["why"]) for e in self.read("ORD") if e.kind == "parked"]
         self.assertIn("implementation", parked[0])
         self.assertIn("last of 2 run(s)", parked[0])
 
-    def test_attempts_of_zero_is_one_run_and_no_retry(self) -> None:
+    def test_attempts_of_zero_is_one_run_its_second_look_and_no_retry(self) -> None:
         self.attempts(0)
         self.captain("ORD", self.sail(fake_drive("behaviour")))
-        self.assertEqual(len([e for e in self.read("ORD") if e.kind == "demo"]), 1)
+        self.assertEqual(len([e for e in self.read("ORD") if e.kind == "demo"]), 2)
 
 
 class RefusalTest(Fixture):

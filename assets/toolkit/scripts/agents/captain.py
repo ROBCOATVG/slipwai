@@ -194,6 +194,31 @@ PARK_PLAIN = {
 #: cause, but not the same thing as running out of attempts at a gate, so it says what lets it run again.
 SPENT_PLAIN = ("This slice has been run as many times as it may be without a person saying anything to it. "
                "Press Go ahead, or send it a word, and it runs again.")
+#: Why a run costs no attempt where it only seeds a story again: the merge was refused because a commit
+#: followed the seed, which is a minute's work and nothing the slice got wrong. One slice spent its last run
+#: on exactly that and then had none left for the work its merge still owed.
+SEED_BEHIND = "it only seeded its story again"
+#: What the harbourmaster's refusal says where that is the reason (`harbourmaster.py`, the evidence check).
+SEED_BEHIND_SAID = "is not evidence of the branch's head"
+#: How many ceilings' worth of runs a slice may have between a person's words where every one of them moved
+#: its branch: the bound on a slice that is always doing something and never done.
+RUNS_AT_MOST = 4
+#: Why the one run a stopped slice is given before a person is asked costs no attempt, and how that run is
+#: known in the log: a `dispatched` line whose `free` says this.
+SECOND_LOOK = "a second look after it stopped"
+#: The causes a second look cannot answer, because nothing on the slice's branch changes them. A session
+#: that went quiet or fell over is not one of them: the look is told that is what happened, and to find out
+#: why before it does anything else, which no retry was.
+NO_LOOK = ("question", "limit", "host", "ceiling", "trunk", "budget")
+#: What the second look is told. Not the ladder again: the runs before it did that and stopped.
+SECOND_LOOK_BRIEF = (
+    "a second look, not another run of the ladder. The fleet stopped this slice: {why}. Before a person is "
+    "asked, find out why it keeps stopping and put that right on this branch. Read what the earlier runs "
+    "left: `git log` here, the slice's tasks.md, the last lines about it in the stream's log. Fix the cause "
+    "and not the symptom: a seed behind the head is seeded again, a gate that fails is run and what it names "
+    "is fixed, a record that is owed is written, a file the forge refuses is taken out of the branch's "
+    "history. Then carry on to the merge. Stop only where no change on this branch can put it right, and "
+    "then say in your last message exactly what is needed and from whom")
 #: The park a slice gets when its merge was refused twice for one thing and its own run between them changed
 #: nothing on the branch: asking a third time would be the same answer, and what the run said is the news.
 UNMOVED_PLAIN = ("This slice's merge was turned down twice for the same reason, and the session sent to fix it "
@@ -1485,10 +1510,9 @@ def ceiling() -> int:
     return 2 * attempts() + 1
 
 
-def counted_runs(feature: str, fairway: str, slice_id: str) -> int:
-    """The runs of this slice that cost an attempt since a person last spoke to it — a word to it, or a word to
-    the stream after a park about it, or a resume of it — read from the log and the slice's conversation, never
-    held in this process. A person's word is a `told` saying `by: person` — the same line that clears a park,
+def spoken_to(feature: str, fairway: str, slice_id: str) -> str:
+    """When a person last spoke to this slice, or `""` — a word to it, or a word to the stream after a park
+    about it, or a resume of it — read from the log and the slice's conversation, never held in this process. A person's word is a `told` saying `by: person` — the same line that clears a park,
     whoever wrote it: the board, `fleet.py tell`, the MCP `tell`, or this program from a person's message. A
     `decision` is not a person's word — the skipper writes them — and resets nothing. (A process of the same
     user can append a `told` line, as it could clear a park: that is inside the plan's trust boundary.)"""
@@ -1504,9 +1528,83 @@ def counted_runs(feature: str, fairway: str, slice_id: str) -> int:
     answered = {park.t for park in parks}
     since += [e.t for e in harbour_entries() if e.kind == "cleared" and e.fields.get("by") == talk.PERSON
               and str(e.fields.get("parked", "")) in answered]
-    last = max(since, default="")
-    return sum(1 for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
-               and e.t >= last and not e.fields.get("free"))
+    return max(since, default="")
+
+
+def counted_runs(feature: str, fairway: str, slice_id: str) -> int:
+    """The runs of this slice that cost an attempt since a person last spoke to it — read from the log, never
+    held in this process."""
+    return runs_since(feature, fairway, slice_id)[0]
+
+
+def runs_since(feature: str, fairway: str, slice_id: str) -> tuple[int, int]:
+    """(the runs that count against the ceiling, every run that cost an attempt) since a person last spoke.
+
+    **A run that moved the slice's branch does not count against the ceiling.** The ceiling is there to catch
+    a slice going round in circles, and it counted every run: one project's slice was built over four runs,
+    each of which left commits, and had none left for the work its merge then asked for. Its `dispatched`
+    line says `moved`, and such a run is held to `RUNS_AT_MOST` ceilings instead, so a session that commits
+    something every time and never finishes is still stopped."""
+    found = entries(feature, fairway)
+    last = spoken_to(feature, fairway, slice_id)
+    cost = [e for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
+            and e.t >= last and not e.fields.get("free")]
+    return sum(1 for e in cost if not e.fields.get("moved")), len(cost)
+
+
+def runs_allowed(feature: str, fairway: str, slice_id: str) -> int:
+    """How many counted runs this slice may have since a person last spoke to it: `ceiling()` — or, once it
+    has had its second look, what it had had by then and `attempts` more, so the look's fix can be carried
+    to the merge and a slice that cannot be put right still stops soon."""
+    found = entries(feature, fairway)
+    said = spoken_to(feature, fairway, slice_id)
+    looked = max((at for at in looks(found, slice_id) if at >= said), default="")
+    if not looked:
+        return ceiling()
+    before = sum(1 for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
+                 and said <= e.t <= looked and not e.fields.get("free") and not e.fields.get("moved"))
+    return before + attempts()
+
+
+def looks(found: list[logs.Entry], slice_id: str) -> list[str]:
+    """When this slice was given a second look: its `dispatched` lines that say so."""
+    return [e.t for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
+            and e.fields.get("free") == SECOND_LOOK]
+
+
+def second_look(slice_id: str, feature: str, fairway: str, why: str) -> str:
+    """What a stopped slice's second look is told, or `""` where it gets none and the stop stands.
+
+    **A slice that keeps failing is looked at before a person is asked.** Every stop the captain decides for
+    itself — the runs spent, a gate missed `attempts` times, a merge refused the same way again — used to go
+    straight to a person, and most were a minute's fix a fresh pair of eyes would have made: a seed behind
+    the head, a record not written, a file too big to push. So the slice gets one more session, told what
+    stopped it and told not to climb the ladder again, and its gate and merge are tried once more after it.
+
+    One look between a person's words, so a slice that cannot be put right still stops. None where the stop
+    is not the branch's to answer (`NO_LOOK`, a wait, an open question, a need the fleet ticks or a decider
+    answers), where a person or the captain's agent stopped it mid-run, or where the session parked itself:
+    its own park says what it needs. A need written for a person is told to the look, because most were
+    *run it once more and seed*: one project's captain parked four slices on exactly that.
+    """
+    flying = FLIGHT.get(slice_id, {})
+    cause = str((flying.get("park") or {}).get("cause") or "")
+    if STOP.is_set() or cause in NO_LOOK or any(flying.get(one) for one in ("waiting", "halted", "parking",
+                                                                            "unanswerable")):
+        return ""
+    needs = [need for need in (flying.get("park") or {}).get("needs") or [] if isinstance(need, dict)]
+    if any(need.get("check") or need.get("decide") for need in needs):
+        return ""  # the fleet ticks it, or whoever decides answers it: neither is this branch's to do
+    found = entries(feature, fairway)
+    said = spoken_to(feature, fairway, slice_id)
+    if any(at >= said for at in looks(found, slice_id)) or open_questions(found, slice_id):
+        return ""
+    claimed = max((index for index, e in enumerate(found)
+                   if e.kind == "claimed" and str(e.fields.get("slice", "")) == slice_id), default=0)
+    if own_parks(found[claimed:], fairway, slice_id):
+        return ""
+    asked = "".join(f" It was said to need: {need.get('what')}." for need in needs)
+    return SECOND_LOOK_BRIEF.format(why=" ".join((why.rstrip(". ") + "." + asked).split())[:1800].rstrip("."))
 
 
 def dispatch(slice_id: str, feature: str, fairway: str, retry: str = "",
@@ -1514,12 +1612,15 @@ def dispatch(slice_id: str, feature: str, fairway: str, retry: str = "",
     """One run of `/sail`, with its `dispatched` line written whatever ends it, and the ceiling held before it
     starts: past `ceiling()` runs since a person last spoke to the slice, it is not run. `free` is why this run
     costs no attempt, where it does not."""
-    if counted_runs(feature, fairway, slice_id) >= ceiling():
+    stuck, had = runs_since(feature, fairway, slice_id)
+    if free != SECOND_LOOK and (stuck >= runs_allowed(feature, fairway, slice_id)
+                                or had >= RUNS_AT_MOST * ceiling()):
         record(slice_id, cause="gate", plain=SPENT_PLAIN)
-        raise Spent(f"{slice_id} has had {ceiling()} runs since a person last said anything to it, which is every "
+        raise Spent(f"{slice_id} has had {had} runs since a person last said anything to it, which is every "
                     f"run `attempts` allows between them: it waits for a person, whoever asks for another")
     note = {"why": "", "free": free}
     closed = stages_closed(slice_id, feature)
+    before = head(BRANCH.format(slice=slice_id))
     try:
         finished, why, wrote = ran(slice_id, feature, fairway, retry, note)
         flying = FLIGHT.setdefault(slice_id, {})
@@ -1532,8 +1633,10 @@ def dispatch(slice_id: str, feature: str, fairway: str, retry: str = "",
     finally:
         if note.get("started"):
             costless = note["free"] or ("a stop of the fleet" if STOP.is_set() else "")
+            moved = head(BRANCH.format(slice=slice_id)) != before
             write(feature, fairway, logs.entry("dispatched", fairway=fairway, slice=slice_id,
-                                               **({"free": costless} if costless else {})))
+                                               **({"free": costless} if costless else {}),
+                                               **({"moved": True} if moved and not costless else {})))
 
 
 def ran(slice_id: str, feature: str, fairway: str, retry: str,
@@ -2436,7 +2539,8 @@ def resolve_in_berth(slice_id: str, feature: str, fairway: str, why: str) -> str
     # Back into its berth to resolve, which is work on code and no longer a wait on the queue.
     FLIGHT.setdefault(slice_id, {})["merging"] = False
     try:
-        finished, fault, fresh = dispatch(slice_id, feature, fairway, why)
+        finished, fault, fresh = dispatch(slice_id, feature, fairway, why,
+                                          **({"free": SEED_BEHIND} if SEED_BEHIND_SAID in why else {}))
     except Spent as spent_all:
         return str(spent_all)
     except NeverRan as refused:
@@ -2514,6 +2618,9 @@ def merged(slice_id: str, feature: str, fairway: str, bound: int) -> tuple[bool,
         if landed:
             return True, ""
         if not resolvable:
+            # Nothing in a berth answers it — a red trunk, a silent harbour, a branch that is not there — so
+            # no second look is spent on it either.
+            FLIGHT.setdefault(slice_id, {})["unanswerable"] = True
             return False, why
         # Counted per cause, not per ask: a slice refused for its capability gates, then for a conflict, then
         # for a check, has answered each and is not going round. manda's S91 was refused three times for its
@@ -2664,6 +2771,43 @@ def gate_stands(slice_id: str, feature: str, fairway: str) -> bool:
     return closed_gate(missing, standing, unseeded(standing, slice_id, feature))
 
 
+def gate_and_merge(slice_id: str, feature: str, fairway: str, berth: Path, bound: int) -> tuple[bool, str]:
+    """A claimed slice from where it stands to trunk: through its gate, then its merge. (landed, why not)."""
+    if gate_stands(slice_id, feature, fairway):
+        print(f"captain: {slice_id} was at its merge and its gate stands at its head; asking again, "
+              f"no run spent", flush=True)
+    else:
+        ok, why = through_its_gate(slice_id, feature, fairway, bound)
+        if not ok:
+            return False, why
+    if landed_already(slice_id, feature, fairway):
+        landed_talk(fairway, slice_id)
+        kept = left_berth(berth)
+        if kept:
+            print(f"captain: {slice_id} merged; {kept}", flush=True)
+        return True, ""
+    # Through its gate is already on its way to the merge queue, and holds the fairway's next slice back
+    # from here rather than from the request line: the inbox and the hook in between take a moment, and a
+    # sibling started in it would meet the trunk this slice is about to move.
+    FLIGHT.setdefault(slice_id, {})["merging"] = True
+    held, waiting = boundary(feature, fairway)
+    if held:
+        FLIGHT.setdefault(slice_id, {})["unanswerable"] = True
+        if waiting:
+            FLIGHT.setdefault(slice_id, {})["waiting"] = waiting
+        return False, held
+    fire("before-merge", slice=slice_id, fairway=fairway)
+    landed, why = merged(slice_id, feature, fairway, bound)
+    if landed:
+        # The driver closes and what was held is answered before the berth is left: nothing may be
+        # running in a worktree that is being taken away.
+        landed_talk(fairway, slice_id)
+        kept = left_berth(berth)
+        if kept:
+            print(f"captain: {slice_id} merged; {kept}", flush=True)
+    return landed, why
+
+
 def work(slice_id: str, feature: str, fairway: str) -> tuple[bool, str]:
     """One slice, start to finish. (did it finish, why it did not). Run in a thread of its own."""
     # Recorded before the `claimed` line, so a captain that reads the line also finds whose it is.
@@ -2687,38 +2831,35 @@ def work(slice_id: str, feature: str, fairway: str) -> tuple[bool, str]:
             if unledgered:
                 print(f"captain: {slice_id}: {unledgered}", flush=True)
         bound = attempts()
-        if gate_stands(slice_id, feature, fairway):
-            print(f"captain: {slice_id} was at its merge and its gate stands at its head; asking again, "
-                  f"no run spent", flush=True)
-        else:
-            ok, why = through_its_gate(slice_id, feature, fairway, bound)
-            if not ok:
-                return False, why
-        if landed_already(slice_id, feature, fairway):
-            landed_talk(fairway, slice_id)
-            kept = left_berth(berth)
-            if kept:
-                print(f"captain: {slice_id} merged; {kept}", flush=True)
-            return True, ""
-        # Through its gate is already on its way to the merge queue, and holds the fairway's next slice back
-        # from here rather than from the request line: the inbox and the hook in between take a moment, and a
-        # sibling started in it would meet the trunk this slice is about to move.
-        FLIGHT.setdefault(slice_id, {})["merging"] = True
-        held, waiting = boundary(feature, fairway)
-        if held:
-            if waiting:
-                FLIGHT.setdefault(slice_id, {})["waiting"] = waiting
-            return False, held
-        fire("before-merge", slice=slice_id, fairway=fairway)
-        landed, why = merged(slice_id, feature, fairway, bound)
-        if landed:
-            # The driver closes and what was held is answered before the berth is left: nothing may be
-            # running in a worktree that is being taken away.
-            landed_talk(fairway, slice_id)
-            kept = left_berth(berth)
-            if kept:
-                print(f"captain: {slice_id} merged; {kept}", flush=True)
-        return landed, why
+        done, why = gate_and_merge(slice_id, feature, fairway, berth, bound)
+        brief = "" if done else second_look(slice_id, feature, fairway, why)
+        if brief:
+            print(f"captain: {slice_id} stopped — {why[:200]}; it gets a second look before a person is asked",
+                  flush=True)
+            flying = FLIGHT.setdefault(slice_id, {})
+            first, carried, at_merge = why, flying.pop("park", None), bool(flying.pop("merging", False))
+            before = head(BRANCH.format(slice=slice_id))
+            _, _, wrote = dispatch(slice_id, feature, fairway, brief, free=SECOND_LOOK)
+            # What the look changed: the branch, or — for a slice that had not reached its merge — the
+            # evidence its gate reads. A merge is of a commit, so a look that left the branch where it was
+            # is asked for nothing again: the same merge would be refused the same way.
+            moved = head(BRANCH.format(slice=slice_id)) != before or (not at_merge and any(
+                e.kind in ("seeded", "demo", "mark-set") and str(e.fields.get("slice", "")) == slice_id
+                for e in wrote))
+            if moved:
+                done, why = gate_and_merge(slice_id, feature, fairway, berth, bound)
+            spent = (FLIGHT.get(slice_id, {}).get("park") or {}).get("plain") == SPENT_PLAIN
+            if not done and (not moved or spent):
+                # The stop stands as it was first said: that is what a person can act on, and *it has had
+                # its runs* after a look would hide it.
+                why = first
+                flying = FLIGHT.setdefault(slice_id, {})
+                flying.pop("park", None)
+                if carried:
+                    flying["park"] = carried
+                if at_merge:
+                    flying["merging"] = True
+        return done, why
     finally:
         # The slice is done with, one way or another: its driver closes, keeping its session for a resume.
         close_driver(slice_id)
@@ -2973,16 +3114,19 @@ def finished(feature: str, fairway: str, slice_id: str, done: bool, fault: str, 
 
     The session parked itself, with the reason it met: a second park on top of it would say what the gate
     missed (no `demo`, a mark not set), which is true of every stage that stops early and hides the reason
-    it stopped behind the newest line a person reads. **A slice parked while siblings run holds itself
-    alone** — the park names its `slice` — and one parked as the fairway's only slice holds the fairway,
-    as every park did before several slices ran at once.
+    it stopped behind the newest line a person reads. **A parked slice holds itself alone** — the park names
+    its `slice` — whether or not siblings were running: a slice parked as the only one in flight used to hold
+    the whole fairway, and one project's stream sat for three hours with four slices ready behind one that
+    had run out of runs. Only a `limit` still holds the fairway, because it is the account's and the next
+    slice would meet it too.
     """
     if done:
         return f"captain: {slice_id} is through its gate and merged"
     own = own_parks(entries(feature, fairway)[since:], fairway, slice_id)
     if own:
         return f"captain: {fairway} parked at {slice_id} — {own[-1].fields.get('why', '')}"
-    named: dict[str, object] = {} if alone else {"slice": slice_id}
+    whole = alone and str((carried or {}).get("cause", "")) == "limit"
+    named: dict[str, object] = {} if whole else {"slice": slice_id}
     if waiting:
         named["waiting"] = waiting
     # The record: what the run left for its park to carry — a cause, an `until`, needs, then. A wait the

@@ -34,7 +34,7 @@ class WhereANeedLandsTest(unittest.TestCase):
 
     def test_a_test_an_open_slice_is_changing_is_that_slice_s_and_says_so(self) -> None:
         acts, why = who(need(FLAKY), busy={FLAKY: "S120"})
-        self.assertEqual(acts, PERSON)
+        self.assertEqual(acts, MERGE, "it waits on that slice, and on nobody else")
         self.assertIn("Slice S120 is changing this file", why)
 
     def test_where_nothing_can_say_what_slices_touch_code_is_still_a_slice_s(self) -> None:
@@ -43,7 +43,7 @@ class WhereANeedLandsTest(unittest.TestCase):
     def test_a_merged_slice_s_own_folder_is_the_mender_s(self) -> None:
         self.assertEqual(who(need(STORY), busy={}, merged=frozenset({"S110"})), (MENDER, ""))
         acts, why = who(need(STORY), busy={})
-        self.assertEqual(acts, PERSON)
+        self.assertEqual(acts, MERGE)
         self.assertIn("still being built", why)
 
     def test_the_cloud_and_a_gate_stay_a_person_s_and_say_why(self) -> None:

@@ -429,7 +429,17 @@ def deck_of(stream: str) -> Path | None:
 
 #: How a need's check is spelled on the command line: `text:<path>:<has>` or `make:<target>` — or `decide`,
 #: for a need that is a product or model decision (a new slice, an event's name) rather than a change.
-CHECK_SPELLINGS = "text:<path>:<has>, make:<target>, merged:<slice> or decide"
+CHECK_SPELLINGS = "text:<path>:<has>, make:<target>, merged:<slice>, decide or person"
+#: The check that says only a person can do it: a device in their hand, an account, a secret.
+BY_PERSON = "person"
+#: What a session is told when it hands back a need and does not say how it is proved done. One project's
+#: sessions handed back fourteen of them — a make target, a test another slice owns, a status line — and each
+#: waited for a person to tick it, though all but one was a change to a file the mender makes.
+UNCHECKED = ("every --need a session hands back says how it is proved done, one --check per --need in order: "
+             "`text:<path>:<has>` for a change to a file, which the mender then makes and the fleet ticks; "
+             "`make:<target>`; `merged:<slice>`; `decide` for a product question; or `person` where only a "
+             "person can do it — a device in their hand, an account, a secret — and nothing else. A need with "
+             "no check waits for a person to tick it")
 #: The spelling that makes a need a decision.
 DECIDE = "decide"
 #: A need that asks somebody to accept an ADR. Nobody on a run may, so a slice that raised one stopped for a
@@ -461,6 +471,8 @@ def need_of(what: str, check: str, by: str, plain: str = "") -> dict:
                          f"--plain, in order: one or two sentences in plain English saying what is wrong and why it "
                          f"matters, with no paths, identifiers or line numbers")
     found["plain"] = " ".join(plain.split())
+    if check == BY_PERSON:
+        return found
     if check == DECIDE:
         # A person's to tick wherever nothing decides it, which is what any reader older than this reads.
         return {**found, "by": "person", "decide": True}
@@ -549,11 +561,17 @@ def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, 
             # ticks the need (`harbourmaster.needs_met`). manda's mender refused six follow-up slices for
             # want of exactly that, a session each.
             deck = logs.fold(where.read_text(encoding="utf-8").splitlines())
+            # A number no question and no decision here has had: a session's own decisions are written under
+            # these ids with no `question` line before them, so counting questions alone gave a hand-back the
+            # id of a decision already made, and the readers disagreed about whether it was answered.
+            taken = {str(e.fields.get("id", "")) for e in deck if e.kind in ("question", "decision")}
             count = sum(1 for e in deck if e.kind == "question" and str(e.fields.get("slice", "")) == slice_id)
             for need in extra["needs"]:
                 if not any(need is one for one in asked):
                     continue
                 count += 1
+                while f"{slice_id}-decide-{count}" in taken:
+                    count += 1
                 need.update({"by": "person", "decide": True, "question": f"{slice_id}-decide-{count}"})
                 lines.append(logs.entry("question", fairway=stream, slice=slice_id, id=need["question"],
                                         what=f"{need['what']} (handed back: {message[:300]})",
@@ -716,7 +734,9 @@ def main(argv: list[str]) -> int:
             raise SystemExit(f"--plain is one per --need, in order: {len(parsed.need)} need(s) and "
                              f"{len(parsed.plain)} --plain")
         plains = list(parsed.plain) + [""] * (len(parsed.need) - len(parsed.plain))
-        needs = [need_of(what, check, "fleet" if check else "person", plain)
+        if os.environ.get("SLIPWAI_FAIRWAY") and not all(checks):
+            raise SystemExit(UNCHECKED)
+        needs = [need_of(what, check, "fleet" if check and check != BY_PERSON else "person", plain)
                  for what, check, plain in zip(parsed.need, checks, plains, strict=True)]
         return tell(telling(named, parsed.everyone), words, needs, parsed.slice, parsed.dark, parsed.feature)
     held = config()

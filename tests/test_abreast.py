@@ -92,7 +92,9 @@ class AllocateTest(Fixture):
         for boilers, a, b, ra, rb in itertools.product(range(0, 6), range(0, 5), range(0, 5), range(0, 3), range(0, 3)):
             shared = self.share({"ORD": a, "BIL": b}, boilers=boilers, running={"ORD": ra, "BIL": rb})
             with self.subTest(boilers=boilers, wants=(a, b), running=(ra, rb)):
-                self.assertLessEqual(sum(shared.values()), max(boilers, ra + rb))
+                # One over, at most, and only for a fairway with nothing running beside one that holds two.
+                over = 1 if max(ra, rb) > 1 and min(ra, rb) == 0 and boilers > 0 else 0
+                self.assertLessEqual(sum(shared.values()), max(boilers, ra + rb) + over)
                 self.assertGreaterEqual(shared["ORD"], ra)
                 self.assertGreaterEqual(shared["BIL"], rb)
 

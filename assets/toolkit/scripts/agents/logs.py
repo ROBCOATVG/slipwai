@@ -196,7 +196,8 @@ CAUSES = ("limit", "host", "question", "demo", "gate", "silence", "exit", "ceili
           "other")
 #: The checks a `need` may carry, which is how the harbourmaster ticks it without a person: `text` says a
 #: file at `path` holds `has`; `make` says a target exits 0. Both are asked of trunk, never of a berth.
-CHECKS = ("text", "make")
+#: `merged` says another slice, named in `slice`, has merged: asked of the logs, which is where a merge is said.
+CHECKS = ("text", "make", "merged")
 #: Who ticks a need: a `person`, or the `fleet` through its `check`.
 TICKERS = ("person", "fleet")
 #: Where a need is a product or model decision rather than a change to land: the chart and the event
@@ -440,6 +441,8 @@ def shaped(body: dict) -> None:
             raise Unreadable(f"need {index}'s text check names a `path` and what it `has`")
         if check["kind"] == "make" and not check.get("target"):
             raise Unreadable(f"need {index}'s make check names a `target`")
+        if check["kind"] == "merged" and not check.get("slice"):
+            raise Unreadable(f"need {index}'s merged check names the `slice` it waits for")
 
 
 def entry(kind: str, harbour: bool = False, **fields: object) -> Entry:

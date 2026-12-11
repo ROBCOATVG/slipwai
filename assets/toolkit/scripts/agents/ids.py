@@ -33,6 +33,14 @@ which `check-decisions.py` allows: a gap costs nothing and a duplicate costs eve
     python3 scripts/agents/ids.py decision ORD      # D-ORD-07
     python3 scripts/agents/ids.py adversary BIL     # A-BIL-03
     python3 scripts/agents/ids.py reserve decision 3 L06   # D31 D32 D33, held for slice L06
+
+**An ADR's number is reserved the same way.** `docs/adr/NNNN-<title>.md` is numbered across the whole
+project, and each berth took the next after the last file it could see: poop-acheivment-chart's trunk came
+to hold two 0004s and two 0007s, and a slice waited on *accept ADR 0005* while trunk gained another 0005.
+`reserve adr` reads every `docs/adr/` this checkout can see — its own, trunk's, every slice branch's — and
+every number already reserved, under the same lock.
+
+    python3 scripts/agents/ids.py reserve adr 1 L06        # 0008, held for slice L06
 """
 from __future__ import annotations
 
@@ -124,6 +132,13 @@ def git(*argv: str) -> str:
 RECORD = re.compile(r"/decisions/D(\d+)\.md$")
 
 
+def branches() -> list[str]:
+    """Trunk and every slice branch, here and on the remote: where a number somebody else took can be seen."""
+    return git("for-each-ref", "--format=%(refname)", "refs/heads/slice/", "refs/remotes/origin/slice/",
+               "refs/heads/main", "refs/remotes/origin/main", "refs/heads/master",
+               "refs/remotes/origin/master").split()
+
+
 def numbers_in(text: str) -> set[int]:
     return {int(found) for found in HEADING.findall(text)}
 
@@ -134,10 +149,7 @@ def known_numbers() -> set[int]:
     found: set[int] = set()
     for path in sorted([*(ROOT / "specs").glob("*/decisions.md"), *(ROOT / "specs").glob("*/decisions/*.md")]):
         found |= numbers_in(path.read_text(encoding="utf-8", errors="replace"))
-    refs = git("for-each-ref", "--format=%(refname)", "refs/heads/slice/", "refs/remotes/origin/slice/",
-               "refs/heads/main", "refs/remotes/origin/main", "refs/heads/master",
-               "refs/remotes/origin/master").split()
-    for ref in refs:
+    for ref in branches():
         for path in git("ls-tree", "-r", "--name-only", ref, "--", "specs").splitlines():
             if path.endswith("/decisions.md"):
                 found |= numbers_in(git("show", f"{ref}:{path}"))
@@ -146,6 +158,25 @@ def known_numbers() -> set[int]:
     if RESERVED.is_file():
         found |= {int(line.split()[0][1:]) for line in RESERVED.read_text(encoding="utf-8").splitlines()
                   if re.match(r"^D\d+\b", line)}
+    return found
+
+
+#: Where reserved ADR numbers are written, one `<NNNN> <slice> <instant>` per line, under the decisions' lock.
+ADRS_RESERVED = LOGS / "adr-numbers"
+#: An ADR's file, whose number is the start of its name.
+ADR = re.compile(r"^(\d{4})-[^/]+\.md$")
+
+
+def known_adrs() -> set[int]:
+    """Every ADR number this checkout can see: its own `docs/adr/`, trunk's, every slice branch's, and every
+    one already reserved."""
+    names = [path.name for path in (ROOT / "docs/adr").glob("*.md")]
+    for ref in branches():
+        names += [Path(path).name for path in git("ls-tree", "-r", "--name-only", ref, "--", "docs/adr").splitlines()]
+    found = {int(named.group(1)) for name in names if (named := ADR.match(name))}
+    if ADRS_RESERVED.is_file():
+        found |= {int(line.split()[0]) for line in ADRS_RESERVED.read_text(encoding="utf-8").splitlines()
+                  if re.match(r"^\d{4}\b", line)}
     return found
 
 
@@ -180,16 +211,17 @@ def release(lock) -> None:  # type: ignore[no-untyped-def]
     fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def reserve(count: int, held_for: str = "") -> list[str]:
-    """The next `count` version-1 decision numbers, each handed out once on this machine."""
+def reserve(count: int, held_for: str = "", kind: str = "decision") -> list[str]:
+    """The next `count` version-1 decision numbers, or ADR numbers, each handed out once on this machine."""
     LOGS.mkdir(parents=True, exist_ok=True)
+    adr = kind == "adr"
     with LOCK.open("a+", encoding="utf-8") as lock:
         exclusive(lock)
         try:
-            start = max(known_numbers(), default=0) + 1
-            taken = [f"D{number}" for number in range(start, start + count)]
+            start = max(known_adrs() if adr else known_numbers(), default=0) + 1
+            taken = [f"{number:04d}" if adr else f"D{number}" for number in range(start, start + count)]
             stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            with RESERVED.open("a", encoding="utf-8") as file:
+            with (ADRS_RESERVED if adr else RESERVED).open("a", encoding="utf-8") as file:
                 file.writelines(f"{one} {held_for or '-'} {stamp}\n" for one in taken)
         finally:
             release(lock)
@@ -198,12 +230,12 @@ def reserve(count: int, held_for: str = "") -> list[str]:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["reserve"]:
-        if argv[1:2] != ["decision"]:
-            print("ids: reserve hands out version 1's `D<n>`, as `ids.py reserve decision [count] [slice]`",
-                  file=sys.stderr)
+        if argv[1:2] not in (["decision"], ["adr"]):
+            print("ids: reserve hands out version 1's `D<n>` and an ADR's number, as "
+                  "`ids.py reserve decision|adr [count] [slice]`", file=sys.stderr)
             return 1
         count = int(argv[2]) if len(argv) > 2 and argv[2].isdigit() else 1
-        print(" ".join(reserve(count, argv[3] if len(argv) > 3 else "")))
+        print(" ".join(reserve(count, argv[3] if len(argv) > 3 else "", argv[1])))
         return 0
     if len(argv) < 2:
         print(__doc__.strip().splitlines()[-2].strip(), file=sys.stderr)

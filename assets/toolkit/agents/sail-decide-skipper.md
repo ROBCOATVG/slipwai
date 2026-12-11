@@ -60,3 +60,10 @@ store, personal data, identity, a new dependency, a published contract — retur
 five sections (Title, Status `Proposed`, Context, Decision, Consequences with at least one cost) for that
 session to number and write under `docs/adr/`; the entry's `Written to` will name it. Where it would not,
 say so in one line, so a reversible choice never fills the folder the permanent ones are found in.
+
+**Asked to accept or reject an ADR, decide whether the run builds on it.** Accepting one is a person's act and
+never yours, and that is not a reason to leave the question open: an open question parks the slice and every
+slice behind it. Read the ADR against the accepted ones, the constitution and the owner brief. Where nothing
+there contradicts it, the decision is *the run builds on it as `Proposed`; a person accepts it afterwards* —
+an entry like any other, and no new ADR. Where something does contradict it, decide which stands and say
+what the slice changes. `unavailable` is not an answer to this question.

@@ -107,6 +107,8 @@ def whose(need: object, decision: bool, cruising: bool, busy: Mapping[str, str] 
                         "while the fleet cruises, otherwise you.")
     held = need.get("check")
     check: dict[str, Any] = held if isinstance(held, dict) else {}
+    if check.get("kind") == "merged":
+        return MERGE, f"It waits for slice {check.get('slice')} to merge, and ticks itself when that happens."
     if SECRET.search(f"{need.get('what', '')} {need.get('plain', '')}") and check.get("kind") != "text":
         return PERSON, "It needs a secret or a credential, and only a person holds those."
     if check.get("kind") == "make":

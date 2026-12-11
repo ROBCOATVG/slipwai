@@ -219,8 +219,36 @@ def need_plain(said: str) -> str:
         else NEED_PLAIN
 
 
-def person_need(said: object) -> dict[str, str]:
-    """A need a person meets, as the captain carries it: its words, who ticks it, and its plain line."""
+#: A need that is another slice's merge, as a captain writes one: `QST29 merged to trunk; then retry QST19`.
+AFTER_MERGE = re.compile(r"^\s*(?:slice\s+)?`?([A-Za-z][\w.-]*)`?\s+(?:is\s+|has\s+)?(?:merged|landed|on trunk)\b",
+                         re.IGNORECASE)
+#: What the board leads such a need with.
+AFTER_MERGE_PLAIN = ("This waits for another piece of work to be merged first. It carries on by itself once "
+                     "that happens.")
+
+
+def merge_awaited(said: str) -> str:
+    """The slice whose merge these words wait for, where they open by naming one the chart holds; or `""`."""
+    named = AFTER_MERGE.match(said)
+    if named is None:
+        return ""
+    try:
+        charted, _ = clearance.chart()
+    except (SystemExit, OSError, AttributeError, ValueError):
+        return ""
+    return named.group(1) if named.group(1) in (charted.get("slices") or {}) else ""
+
+
+def person_need(said: object) -> dict[str, object]:
+    """A need as the captain carries it: its words, who ticks it, and its plain line. A person's — but for
+    one that waits on another slice's merge, which the harbourmaster ticks when that slice lands.
+
+    poop-acheivment-chart's captain parked QST19 and QST20 on *QST29 merged to trunk; then retry*: QST29
+    merged five hours later and both waited a day and a half more, for a person to say what the log said."""
+    awaited = merge_awaited(str(said))
+    if awaited:
+        return {"what": str(said), "by": "fleet", "check": {"kind": "merged", "slice": awaited},
+                "plain": AFTER_MERGE_PLAIN}
     return {"what": str(said), "by": "person", "plain": need_plain(str(said))}
 
 
@@ -1476,11 +1504,6 @@ def counted_runs(feature: str, fairway: str, slice_id: str) -> int:
     answered = {park.t for park in parks}
     since += [e.t for e in harbour_entries() if e.kind == "cleared" and e.fields.get("by") == talk.PERSON
               and str(e.fields.get("parked", "")) in answered]
-    # A park about it answered from the harbourmaster's `--clear` is a person's word too: it is how a person
-    # answers one from a terminal, and manda's S92 was cleared that way and parked on its next run as spent.
-    answered = {park.t for park in parks}
-    since += [e.t for e in harbour_entries() if e.kind == "cleared" and e.fields.get("by") == talk.PERSON
-              and str(e.fields.get("parked", "")) in answered]
     last = max(since, default="")
     return sum(1 for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
                and e.t >= last and not e.fields.get("free"))
@@ -2603,6 +2626,31 @@ def ledgered(feature: str, slice_id: str, berth: Path) -> str:
     return ""
 
 
+def gate_stands(slice_id: str, feature: str, fairway: str) -> bool:
+    """Whether a slice taken up again was at its merge and has nothing left to do before it but ask.
+
+    A slice whose merge was refused for something no berth can fix — a red trunk, a push the forge would not
+    take — parks, and is taken up again when that lifts. It was then run again from the top, on a branch with
+    every mark set and its demo and seed standing: a whole session to be told nothing was owed, and one of
+    the runs it may have. poop-acheivment-chart's QST30 spent its fifth that way after trunk turned green,
+    and waited a day and a half for a person on a merge that needed nobody.
+
+    So it goes straight back to its merge where it asked for one before, nobody has said anything it has yet
+    to hear, no question of its own is open, and its lines are still evidence of its head (`owed`). A refusal
+    its berth can fix is still answered in its berth, by `merged`.
+    """
+    if slice_id in TOLD:
+        return False
+    found = entries(feature, fairway)
+    if not any(e.kind == "request" and e.fields.get("what") == "merge"
+               and str(e.fields.get("slice", "")) == slice_id for e in found):
+        return False
+    if open_questions(found, slice_id):
+        return False
+    missing, standing = owed([], slice_id, sets_of(slice_id), found)
+    return closed_gate(missing, standing, unseeded(standing, slice_id, feature))
+
+
 def work(slice_id: str, feature: str, fairway: str) -> tuple[bool, str]:
     """One slice, start to finish. (did it finish, why it did not). Run in a thread of its own."""
     # Recorded before the `claimed` line, so a captain that reads the line also finds whose it is.
@@ -2626,9 +2674,13 @@ def work(slice_id: str, feature: str, fairway: str) -> tuple[bool, str]:
             if unledgered:
                 print(f"captain: {slice_id}: {unledgered}", flush=True)
         bound = attempts()
-        ok, why = through_its_gate(slice_id, feature, fairway, bound)
-        if not ok:
-            return False, why
+        if gate_stands(slice_id, feature, fairway):
+            print(f"captain: {slice_id} was at its merge and its gate stands at its head; asking again, "
+                  f"no run spent", flush=True)
+        else:
+            ok, why = through_its_gate(slice_id, feature, fairway, bound)
+            if not ok:
+                return False, why
         if landed_already(slice_id, feature, fairway):
             landed_talk(fairway, slice_id)
             kept = moorings.leave(ROOT, berth)

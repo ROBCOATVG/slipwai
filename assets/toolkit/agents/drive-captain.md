@@ -61,7 +61,9 @@ order: read the why, and give a different order if one fits, or `none`.
   the outcome, not a restatement of the failure. **Every retry and every interrupt you order costs the slice
   an attempt**, and the program refuses a retry once the attempts in `harbour.json` are spent: it parks.
 - `park --why [--needs]` — a `why` a person who was not here can act on, and a `needs` saying what would let
-  it go on.
+  it go on. Where that is another slice merging, open `needs` with that slice's id and the word — `QST29
+  merged to trunk; then …` — and the program ticks it when the slice lands, with nobody asked; in any other
+  words it waits for a person to say what the log already says.
 - `message` — to a slice's own conversation, signed as from you; `--interrupt` cancels the turn under way.
   With `--of <id>` you are routing what someone said to the stream: the message is yours, with their words
   quoted beside your own, so it never answers a park or a question and its interrupt costs an attempt; only

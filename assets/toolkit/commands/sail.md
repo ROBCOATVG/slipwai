@@ -518,6 +518,13 @@ model, which is read the same way: `fleet.py tell` also writes it as a `question
 skipper decides it under `/cruise` and the person under `/sail`, and the `decision` that answers it ticks
 the need. The mender never takes one.
 
+**An ADR waiting to be accepted is neither.** One this slice wrote stays `Proposed`: build on it, merge with
+it, and leave its acceptance to the person who reads the list of proposed ADRs afterwards. Never hand back
+*accept or reject ADR NNNN*, as a need or as a decision, and never stop for it — nobody on a run may accept
+one, so the slice would wait for a person and hold every slice that depends on it. `fleet.py tell` refuses
+such a need. **A need that is another slice's merge** carries `--check merged:<slice>` and is the fleet's to
+tick: the harbourmaster meets it when that slice lands, and nobody is asked.
+
 **Prove on the slice branch, then verify, then push.** As delegates report their examples proven, check each slice's
 `## Examples proven` from its unpushed worktree in split order — never from `main`, never by pushing increment
 commits first (and, only where `harbour.json` says `"readings": "slice"`, have the hand walk it there). A claim may already have

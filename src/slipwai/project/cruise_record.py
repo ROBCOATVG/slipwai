@@ -27,9 +27,13 @@ ADR_RULE = """\
 of every entry, host-decided or skipper-decided: would reversing it cost a migration rather than a refactor —
 an event's schema or name, stream identity, tenancy, the store, personal data, identity, a new dependency, a
 published contract? Where it would, write `docs/adr/NNNN-<title>.md` in Nygard's five sections at `Proposed` —
-the run never accepts its own architecture decision — with the next unused number, allocated here the way
-`D<n>` is, and name it in the entry's `Written to` beside the artifact. The entry is the log of what was
-decided; the ADR is where the next slice looks for why, and `{REPORT}` lists every ADR still `Proposed`."""
+the run never accepts its own architecture decision — under the number `python3 scripts/agents/ids.py
+reserve adr 1 <slice>` prints, which is counted across trunk and every slice in flight so no two take one,
+and name it in the entry's `Written to` beside the artifact. The entry is the log of what was
+decided; the ADR is where the next slice looks for why, and `{REPORT}` lists every ADR still `Proposed`.
+**A `Proposed` ADR stops nothing.** The slice builds on it, merges with it and the next slice reads it;
+its acceptance is a person's, afterwards, from that list — never a need, a question or a park
+(`fleet.py tell` refuses one that asks for it)."""
 DECISION_ENTRY = f"""## D<n> — <the question, in one line>
 - **Stage:** <stage> · **Slice:** <id> · **When:** <ISO instant> · **Stream:** <fairway>
 - **Question:** <as the stage raised it>

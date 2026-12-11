@@ -152,12 +152,15 @@ Two optional additions, used only when they carry weight:
 ## 4. Writing one
 
 1. **Confirm it is ADR-worthy** (§1). If it is not, say so and route it — do not write a courtesy ADR.
-2. **Allocate the next number.** `ls docs/adr/` and take the highest plus one. Check nothing unmerged has
-   claimed it: a colliding number is a merge conflict worth having, and two ADRs sharing one is not.
+2. **Allocate the next number.** Where the project has `scripts/agents/ids.py`, take the one
+   `python3 scripts/agents/ids.py reserve adr 1 <slice>` prints: it counts trunk, every slice branch and
+   every number already handed out, so two slices worked at once never share one. Otherwise `ls docs/adr/`,
+   take the highest plus one, and check nothing unmerged has claimed it.
 3. **Write Context before Decision.** Doing it the other way round produces a Context reverse-engineered to
    justify a conclusion, which is where honest alternatives go missing.
 4. **Status `Proposed`.** An agent does not accept its own architecture decision. The named owner accepts it,
-   and the accepting change is what flips the status.
+   and the accepting change is what flips the status. Work does not wait for that: what is built on a
+   `Proposed` ADR merges with it, and nothing is parked, asked or handed back for its acceptance.
 5. **Never invent a permanent name to fill a gap.** If the decision needs an event name, an event field, or
    stream identity that no modelling conversation has produced, that conversation is the next task. Park it
    in Context as an open question naming who decides.

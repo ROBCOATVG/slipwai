@@ -401,7 +401,8 @@ def leave(root: Path, berth: Path) -> str:
     # build's output, a screenshot, a log. Those were never the slice's work, so they go with it. What stays
     # is a berth whose *tracked* files were edited and not committed, which is work nobody has landed.
     edited = unlanded(berth)
-    if edited:
+    aside = set_aside(root, berth, edited)
+    if edited and not aside:
         return (f"{berth} was kept: {len(edited)} tracked file(s) there are edited and not committed "
                 f"({', '.join(edited[:3])}{', …' if len(edited) > 3 else ''}); commit or discard them, then "
                 f"`python3 scripts/agents/fleet.py tidy`")
@@ -416,9 +417,38 @@ def leave(root: Path, berth: Path) -> str:
     stopped = stop_services(berth)
     if branch and branch != "HEAD" and git(root, "branch", "--remotes", "--contains", branch).stdout.strip():
         git(root, "branch", "--delete", "--force", branch)  # the forge holds every commit of it
-    said = [f"{ended} process(es) still running in {berth.name} were stopped" if ended else "",
+    said = [f"what {berth.name} had written to its records and not committed is in {aside}" if aside else "",
+            f"{ended} process(es) still running in {berth.name} were stopped" if ended else "",
             f"{stopped} container(s) of {berth.name} were still up and were removed" if stopped else ""]
     return "; ".join(one for one in said if one)
+
+
+#: Where a project keeps records about its code: an edit there, left uncommitted in a merged slice's berth,
+#: is a line a benchmark or a ledger wrote after the merge, and never a reason to keep the folder.
+RECORDS = ("specs/", "fairways/", ".slipwai/")
+
+
+def set_aside(root: Path, berth: Path, edited: list[str]) -> str:
+    """Save a merged berth's uncommitted edits as a patch in the run folder, where every one of them is to a
+    record; where it was saved, or `""` where there is nothing to save or something edited is not a record.
+
+    poop-acheivment-chart's QST7 and QST24 merged and stayed beside the project, a gigabyte each, for one
+    line apiece: the benchmark's closing entry, written to the slice's own `benchmark.json` after the commit
+    that merged. Nobody was coming back to commit it, and it is not work a person would redo, so it is kept
+    as a patch and the folder goes.
+    """
+    if not edited or not all(path.startswith(RECORDS) for path in edited):
+        return ""
+    patch = git(berth, "diff", "HEAD")
+    if patch.returncode != 0 or not patch.stdout.strip():
+        return ""
+    where = logs.run_dir(root) / "berths-left" / f"{berth.name}.patch"
+    try:
+        where.parent.mkdir(parents=True, exist_ok=True)
+        where.write_text(patch.stdout, encoding="utf-8")
+    except OSError:
+        return ""
+    return str(where)
 
 
 def registered(root: Path, where: Path) -> bool:
@@ -733,12 +763,48 @@ def is_delegate(where: Path) -> bool:
     return any(parts[at:at + 2] == (".claude", "worktrees") for at in range(len(parts) - 2))
 
 
+#: Seconds a delegate's worktree goes untouched before its folder is removed with its branch kept.
+DELEGATE_IDLE = 6 * 3600
+
+
+def held_elsewhere(root: Path, head: str, branch: str, refs: list[str]) -> bool:
+    """Whether everything a delegate committed is held by something other than its own branch: trunk, another
+    branch — the slice's, which took its commits — or trunk under other names, each change applied there."""
+    if any(git(root, "merge-base", "--is-ancestor", head, ref).returncode == 0 for ref in refs):
+        return True
+    others = [name for name in git(root, "branch", "--contains", head, "--format=%(refname:short)").stdout.split()
+              if name != branch]
+    if others:
+        return True
+    picked = git(root, "cherry", refs[-1], head)
+    return picked.returncode == 0 and not any(line.startswith("+") for line in picked.stdout.splitlines())
+
+
+def untouched_for(where: Path) -> float:
+    """Seconds since git last did anything in this worktree — a commit, a checkout, an `add` — or 0.0 where
+    nothing can say. Edits git has not been told of are `unlanded`'s to find."""
+    home = git(where, "rev-parse", "--absolute-git-dir").stdout.strip()
+    stamps = []
+    for name in ("HEAD", "index", "logs/HEAD"):
+        try:
+            stamps.append((Path(home) / name).stat().st_mtime)
+        except OSError:
+            continue
+    return time.time() - max(stamps) if home and stamps else 0.0
+
+
 def delegates(root: Path, say: bool = True) -> list[str]:
-    """Remove each delegate's worktree whose commit trunk holds, with its branch; leave every other one.
+    """Remove each delegate's worktree whose work is held elsewhere, with its branch, and the folder of each
+    one nothing has touched for `DELEGATE_IDLE`, keeping its branch; leave every other one.
 
     Only worktrees git lists, so a folder there that is not one is never touched; never one whose tracked files
-    are edited and not committed; never one whose commit trunk does not hold, which is work that has not
-    landed — said once, as a count, where `say`.
+    are edited and not committed.
+
+    **Held elsewhere, not only by trunk.** A delegate's commits reach trunk through its slice's branch, which
+    is rebased on the way, so trunk holds the work under commits of other names and the delegate's own commit
+    is never an ancestor of it: poop-acheivment-chart held 91 of these, 56 GB, and one passed that test.
+    **And a folder is not the work.** One nothing has touched for hours is a finished agent's: its branch
+    keeps every commit, so the folder goes and nothing is lost that `git worktree add` cannot bring back.
     """
     refs = trunk_refs(root)
     if not refs:
@@ -748,10 +814,27 @@ def delegates(root: Path, say: bool = True) -> list[str]:
     for where, head, branch in worktrees(root):
         if where == root.resolve() or not is_delegate(where):
             continue
-        landed = bool(head) and any(git(root, "merge-base", "--is-ancestor", head, ref).returncode == 0
-                                    for ref in refs)
-        if not landed or not where.is_dir() or unlanded(where):
+        if not head or not where.is_dir() or unlanded(where):
             held += 1
+            continue
+        if not held_elsewhere(root, head, branch, refs):
+            idle = untouched_for(where)
+            if idle < DELEGATE_IDLE:
+                held += 1
+                continue
+            kept = branch or f"kept/{where.name}"
+            if not branch and git(root, "branch", kept, head).returncode != 0:
+                held += 1
+                continue
+            stop_processes(where)
+            gone = git(root, "worktree", "remove", "--force", str(where))
+            if gone.returncode != 0 and registered(root, where):
+                held += 1
+                continue
+            left = cleared(where)
+            lines.append(f"{where.name}: a delegate's worktree nothing has touched for {int(idle // 3600)} hours; "
+                         f"its folder was removed and its work is on the branch {kept}"
+                         + (f", though {left}" if left else ""))
             continue
         ended = stop_processes(where)
         gone = git(root, "worktree", "remove", "--force", str(where))
@@ -761,12 +844,12 @@ def delegates(root: Path, say: bool = True) -> list[str]:
             continue
         left = cleared(where)
         if branch:
-            git(root, "branch", "--delete", "--force", branch)  # every commit of it is on trunk
+            git(root, "branch", "--delete", "--force", branch)  # every commit of it is held elsewhere
         lines.append(f"{where.name}: a delegate's worktree whose work trunk holds; removed"
                      + (f" ({ended} process(es) stopped)" if ended else "") + (f", though {left}" if left else ""))
     if held and say:
         lines.append(f"{held} delegate worktree(s) under .claude/worktrees/ hold work trunk does not, or edits "
-                     f"nobody committed, so they stay; `git worktree list` names them")
+                     f"nobody committed, and were in use lately, so they stay; `git worktree list` names them")
     return lines
 
 

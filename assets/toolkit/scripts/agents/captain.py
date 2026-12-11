@@ -2626,6 +2626,19 @@ def ledgered(feature: str, slice_id: str, berth: Path) -> str:
     return ""
 
 
+def left_berth(berth: Path) -> str:
+    """Leave a merged slice's berth, and clear away the delegates' worktrees that are done with; what was kept.
+
+    The delegates' were cleared only at cast-off, so a run of days held every one its sessions had made:
+    poop-acheivment-chart's 91, 56 GB, between two restarts. A merge is when a slice's delegates are over."""
+    kept = moorings.leave(ROOT, berth)
+    try:
+        moorings.delegates(ROOT, say=False)
+    except (OSError, subprocess.SubprocessError) as fault:
+        print(f"captain: the delegates' worktrees were not cleared ({fault})", flush=True)
+    return kept
+
+
 def gate_stands(slice_id: str, feature: str, fairway: str) -> bool:
     """Whether a slice taken up again was at its merge and has nothing left to do before it but ask.
 
@@ -2683,7 +2696,7 @@ def work(slice_id: str, feature: str, fairway: str) -> tuple[bool, str]:
                 return False, why
         if landed_already(slice_id, feature, fairway):
             landed_talk(fairway, slice_id)
-            kept = moorings.leave(ROOT, berth)
+            kept = left_berth(berth)
             if kept:
                 print(f"captain: {slice_id} merged; {kept}", flush=True)
             return True, ""
@@ -2702,7 +2715,7 @@ def work(slice_id: str, feature: str, fairway: str) -> tuple[bool, str]:
             # The driver closes and what was held is answered before the berth is left: nothing may be
             # running in a worktree that is being taken away.
             landed_talk(fairway, slice_id)
-            kept = moorings.leave(ROOT, berth)
+            kept = left_berth(berth)
             if kept:
                 print(f"captain: {slice_id} merged; {kept}", flush=True)
         return landed, why

@@ -239,6 +239,43 @@ class LeftBehindTest(Harbour):
         self.moorings.tidy(self.root, set(), set())
         self.assertTrue(where.is_dir())
 
+    def test_a_delegate_whose_commit_its_slice_s_branch_took_is_removed_with_its_branch(self) -> None:
+        """poop-acheivment-chart held 91 of these: a slice's branch is rebased on its way to trunk."""
+        where = self.delegate("agent-a4", landed=False)
+        self.git("branch", "slice/S9", "worktree-agent-a4")
+        said = self.moorings.tidy(self.root, set(), {"S9"})
+        self.assertFalse(where.exists(), said)
+        self.assertEqual(self.git("branch", "--list", "worktree-agent-a4"), "")
+
+    def test_a_delegate_whose_change_trunk_holds_under_another_commit_is_removed(self) -> None:
+        where = self.delegate("agent-a5", landed=False)
+        self.git("cherry-pick", "worktree-agent-a5")
+        self.git("commit", "--quiet", "--amend", "-m", "the same change, as trunk names it")
+        self.moorings.tidy(self.root, set(), set())
+        self.assertFalse(where.exists())
+
+    def test_a_delegate_nothing_has_touched_for_hours_loses_its_folder_and_keeps_its_branch(self) -> None:
+        where = self.delegate("agent-a6", landed=False)
+        self.moorings.DELEGATE_IDLE = 0
+        self.addCleanup(setattr, self.moorings, "DELEGATE_IDLE", 6 * 3600)
+        said = self.moorings.tidy(self.root, set(), set())
+        self.assertFalse(where.exists(), said)
+        self.assertIn("its work is on the branch worktree-agent-a6", said[0])
+        self.assertIn("worktree-agent-a6", self.git("branch", "--list", "worktree-agent-a6"))
+
+    def test_a_merged_berth_whose_only_edits_are_to_records_goes_and_the_edits_are_kept_as_a_patch(self) -> None:
+        """QST7 and QST24 stayed, a gigabyte each, for one uncommitted line in their own benchmark."""
+        (self.root / "specs/x/slices/S1").mkdir(parents=True)
+        (self.root / "specs/x/slices/S1/benchmark.json").write_text("{}\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "--quiet", "-m", "a record")
+        where = self.berth("S1")
+        (where / "specs/x/slices/S1/benchmark.json").write_text('{"closed": true}\n', encoding="utf-8")
+        said = self.moorings.tidy(self.root, {"S1"}, set())
+        self.assertFalse(where.exists(), said)
+        [patch] = list(self.root.glob(".slipwai/**/berths-left/project-S1.patch"))
+        self.assertIn('+{"closed": true}', patch.read_text(encoding="utf-8"))
+
     def test_a_folder_under_claude_worktrees_that_git_does_not_list_is_never_touched(self) -> None:
         stray = self.root / ".claude/worktrees/agent-x"
         stray.mkdir(parents=True)

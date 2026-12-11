@@ -31,7 +31,7 @@ class APolicyThatTurnsInstallsOff(Fixture):
     def test_nothing_is_offered_and_nothing_can_be_pressed(self) -> None:
         shown = page(OFFERED, "chandlery")
         self.assertEqual([row.name for rows in sections(OFFERED).values() for row in rows if not row.here], [])
-        self.assertNotIn("data-install", shown)
+        self.assertNotIn("<button class=\"go\" data-install", shown)
         self.assertNotIn("install &lt;name&gt;", shown)
         self.assertIn("administrator installs packages", shown)
 

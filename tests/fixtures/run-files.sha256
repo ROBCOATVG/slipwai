@@ -134,6 +134,7 @@
 # why: 2026-12-11 420b038fbc0adbdc a delegate's worktree is cleared once its work is held elsewhere or it has stood untouched, after every merge; a merged berth is not kept for uncommitted records
 # why: 2026-12-11 01c1e985adfee5d4 a delegate's worktree made a moment ago, or writing files git has not been told of, is at work and is left
 # why: 2026-12-11 a8a580697bb9c706 comments name no project: wording only, nothing a script does changes
+# why: 2026-12-11 dcd6fe488e6c6fda a stopped slice gets a second look before a person is asked and holds no other slice; a handed-back question takes an id no decision has
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -243,10 +244,10 @@
 445d3c93f8740dd4b846e627db405eacfe68e21a2f728823d741b0d19131c668  event-modelling-postgres-toy-serve  scripts/agents/no_surface.py
 445d3c93f8740dd4b846e627db405eacfe68e21a2f728823d741b0d19131c668  standard-memory-none  scripts/agents/no_surface.py
 445d3c93f8740dd4b846e627db405eacfe68e21a2f728823d741b0d19131c668  standard-postgres-toy-serve  scripts/agents/no_surface.py
-456b37de4cd6aaa7491ff8ad2ae740082b6c18efdadb06ac6226a2695474addc  event-modelling-memory-none  scripts/agents/fleet.py
-456b37de4cd6aaa7491ff8ad2ae740082b6c18efdadb06ac6226a2695474addc  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
-456b37de4cd6aaa7491ff8ad2ae740082b6c18efdadb06ac6226a2695474addc  standard-memory-none  scripts/agents/fleet.py
-456b37de4cd6aaa7491ff8ad2ae740082b6c18efdadb06ac6226a2695474addc  standard-postgres-toy-serve  scripts/agents/fleet.py
+47218a1a9991dfa66d8b9837919c3f4c05cde6e283b08e0e834f8a2667e27477  event-modelling-memory-none  scripts/agents/captain.py
+47218a1a9991dfa66d8b9837919c3f4c05cde6e283b08e0e834f8a2667e27477  event-modelling-postgres-toy-serve  scripts/agents/captain.py
+47218a1a9991dfa66d8b9837919c3f4c05cde6e283b08e0e834f8a2667e27477  standard-memory-none  scripts/agents/captain.py
+47218a1a9991dfa66d8b9837919c3f4c05cde6e283b08e0e834f8a2667e27477  standard-postgres-toy-serve  scripts/agents/captain.py
 4800276087348cc65e5403390883d07c5aa1cd7e518905523842aedf30c1b2b2  event-modelling-memory-none  scripts/extensions/hooks.py
 4800276087348cc65e5403390883d07c5aa1cd7e518905523842aedf30c1b2b2  event-modelling-postgres-toy-serve  scripts/extensions/hooks.py
 4800276087348cc65e5403390883d07c5aa1cd7e518905523842aedf30c1b2b2  standard-memory-none  scripts/extensions/hooks.py
@@ -348,6 +349,10 @@
 7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  event-modelling-postgres-toy-serve  scripts/agents/deck_line.py
 7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  standard-memory-none  scripts/agents/deck_line.py
 7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  standard-postgres-toy-serve  scripts/agents/deck_line.py
+75c35574b831dbfc9d03897d23ebbc34fc5295555efdcfbf58891d3f8e6734b1  event-modelling-memory-none  scripts/agents/fleet.py
+75c35574b831dbfc9d03897d23ebbc34fc5295555efdcfbf58891d3f8e6734b1  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
+75c35574b831dbfc9d03897d23ebbc34fc5295555efdcfbf58891d3f8e6734b1  standard-memory-none  scripts/agents/fleet.py
+75c35574b831dbfc9d03897d23ebbc34fc5295555efdcfbf58891d3f8e6734b1  standard-postgres-toy-serve  scripts/agents/fleet.py
 766570def37587b025538137fbdd938213dc72b1e72c71a554f017144875b9ea  event-modelling-memory-none  scripts/agents/telegraph.py
 766570def37587b025538137fbdd938213dc72b1e72c71a554f017144875b9ea  event-modelling-postgres-toy-serve  scripts/agents/telegraph.py
 766570def37587b025538137fbdd938213dc72b1e72c71a554f017144875b9ea  standard-memory-none  scripts/agents/telegraph.py
@@ -360,10 +365,6 @@
 7a8864a5300387335abf23e3accd4f39baa059764abd05607dc2507823956099  event-modelling-postgres-toy-serve  scripts/check-migration.py
 7a8864a5300387335abf23e3accd4f39baa059764abd05607dc2507823956099  standard-memory-none  scripts/check-migration.py
 7a8864a5300387335abf23e3accd4f39baa059764abd05607dc2507823956099  standard-postgres-toy-serve  scripts/check-migration.py
-7b7041df232e5c7036358bc6d211e9e0d42895e3cacb03fa72c6549a5549e693  event-modelling-memory-none  scripts/agents/captain.py
-7b7041df232e5c7036358bc6d211e9e0d42895e3cacb03fa72c6549a5549e693  event-modelling-postgres-toy-serve  scripts/agents/captain.py
-7b7041df232e5c7036358bc6d211e9e0d42895e3cacb03fa72c6549a5549e693  standard-memory-none  scripts/agents/captain.py
-7b7041df232e5c7036358bc6d211e9e0d42895e3cacb03fa72c6549a5549e693  standard-postgres-toy-serve  scripts/agents/captain.py
 7b7eb3e9d8a10312dfb38011b185e9e163b7d723d983f9c04dfbce22cf3c4690  event-modelling-memory-none  scripts/extensions/guidance.py
 7b7eb3e9d8a10312dfb38011b185e9e163b7d723d983f9c04dfbce22cf3c4690  event-modelling-postgres-toy-serve  scripts/extensions/guidance.py
 7b7eb3e9d8a10312dfb38011b185e9e163b7d723d983f9c04dfbce22cf3c4690  standard-memory-none  scripts/extensions/guidance.py

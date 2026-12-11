@@ -549,11 +549,17 @@ def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, 
             # ticks the need (`harbourmaster.needs_met`). manda's mender refused six follow-up slices for
             # want of exactly that, a session each.
             deck = logs.fold(where.read_text(encoding="utf-8").splitlines())
+            # A number no question and no decision here has had: a session's own decisions are written under
+            # these ids with no `question` line before them, so counting questions alone gave a hand-back the
+            # id of a decision already made, and the readers disagreed about whether it was answered.
+            taken = {str(e.fields.get("id", "")) for e in deck if e.kind in ("question", "decision")}
             count = sum(1 for e in deck if e.kind == "question" and str(e.fields.get("slice", "")) == slice_id)
             for need in extra["needs"]:
                 if not any(need is one for one in asked):
                     continue
                 count += 1
+                while f"{slice_id}-decide-{count}" in taken:
+                    count += 1
                 need.update({"by": "person", "decide": True, "question": f"{slice_id}-decide-{count}"})
                 lines.append(logs.entry("question", fairway=stream, slice=slice_id, id=need["question"],
                                         what=f"{need['what']} (handed back: {message[:300]})",

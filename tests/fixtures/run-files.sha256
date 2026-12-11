@@ -137,6 +137,7 @@
 # why: 2026-12-11 dcd6fe488e6c6fda a stopped slice gets a second look before a person is asked and holds no other slice; a handed-back question takes an id no decision has
 # why: 2026-12-11 26667bf53d0afc99 a stopped slice gets a second look before a person is asked and holds no other slice; a handed-back question takes an id no decision has
 # why: 2026-12-11 a5cef60e0aa946dd a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots
+# why: 2026-12-11 f216a9c8e34aa1ad a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots; a run that moved the branch does not count against the ceiling
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -244,6 +245,10 @@
 3ea3894876e47d6f8bcc3aef916d05d9f499dc921c61fd47a5c63d5d72f47371  event-modelling-postgres-toy-serve  scripts/agents/need_owner.py
 3ea3894876e47d6f8bcc3aef916d05d9f499dc921c61fd47a5c63d5d72f47371  standard-memory-none  scripts/agents/need_owner.py
 3ea3894876e47d6f8bcc3aef916d05d9f499dc921c61fd47a5c63d5d72f47371  standard-postgres-toy-serve  scripts/agents/need_owner.py
+428cbf85179779026408ceda2339abe1ddfa71e17c1a9f69de4df4a1b90cdccb  event-modelling-memory-none  scripts/agents/captain.py
+428cbf85179779026408ceda2339abe1ddfa71e17c1a9f69de4df4a1b90cdccb  event-modelling-postgres-toy-serve  scripts/agents/captain.py
+428cbf85179779026408ceda2339abe1ddfa71e17c1a9f69de4df4a1b90cdccb  standard-memory-none  scripts/agents/captain.py
+428cbf85179779026408ceda2339abe1ddfa71e17c1a9f69de4df4a1b90cdccb  standard-postgres-toy-serve  scripts/agents/captain.py
 43ffc90eea6f5607551ebb8f435c6ed5533791e0b67795ffb2ad84c70f574771  event-modelling-memory-none  scripts/event-model/drawio.test.ts
 43ffc90eea6f5607551ebb8f435c6ed5533791e0b67795ffb2ad84c70f574771  event-modelling-postgres-toy-serve  scripts/event-model/drawio.test.ts
 445d3c93f8740dd4b846e627db405eacfe68e21a2f728823d741b0d19131c668  event-modelling-memory-none  scripts/agents/no_surface.py
@@ -592,10 +597,6 @@ f8dc968dc038470683238bf33dd0de4f78461e9d0cdc43ba6387a6fc987c2786  event-modellin
 f8dc968dc038470683238bf33dd0de4f78461e9d0cdc43ba6387a6fc987c2786  event-modelling-postgres-toy-serve  scripts/check-styles.py
 f8dc968dc038470683238bf33dd0de4f78461e9d0cdc43ba6387a6fc987c2786  standard-memory-none  scripts/check-styles.py
 f8dc968dc038470683238bf33dd0de4f78461e9d0cdc43ba6387a6fc987c2786  standard-postgres-toy-serve  scripts/check-styles.py
-f94ba105224fcc2a8476948948c40fe2daeb2d416333cd1b0667817e98d83985  event-modelling-memory-none  scripts/agents/captain.py
-f94ba105224fcc2a8476948948c40fe2daeb2d416333cd1b0667817e98d83985  event-modelling-postgres-toy-serve  scripts/agents/captain.py
-f94ba105224fcc2a8476948948c40fe2daeb2d416333cd1b0667817e98d83985  standard-memory-none  scripts/agents/captain.py
-f94ba105224fcc2a8476948948c40fe2daeb2d416333cd1b0667817e98d83985  standard-postgres-toy-serve  scripts/agents/captain.py
 fdbf176ec840a82a1c44f10dfa0921430ad06e6ba00d7d1c8c045ccdc9f72d36  event-modelling-memory-none  scripts/agents/sail.py
 fdbf176ec840a82a1c44f10dfa0921430ad06e6ba00d7d1c8c045ccdc9f72d36  event-modelling-postgres-toy-serve  scripts/agents/sail.py
 fdbf176ec840a82a1c44f10dfa0921430ad06e6ba00d7d1c8c045ccdc9f72d36  standard-memory-none  scripts/agents/sail.py

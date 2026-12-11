@@ -200,6 +200,9 @@ SPENT_PLAIN = ("This slice has been run as many times as it may be without a per
 SEED_BEHIND = "it only seeded its story again"
 #: What the harbourmaster's refusal says where that is the reason (`harbourmaster.py`, the evidence check).
 SEED_BEHIND_SAID = "is not evidence of the branch's head"
+#: How many ceilings' worth of runs a slice may have between a person's words where every one of them moved
+#: its branch: the bound on a slice that is always doing something and never done.
+RUNS_AT_MOST = 4
 #: Why the one run a stopped slice is given before a person is asked costs no attempt, and how that run is
 #: known in the log: a `dispatched` line whose `free` says this.
 SECOND_LOOK = "a second look after it stopped"
@@ -1531,10 +1534,22 @@ def spoken_to(feature: str, fairway: str, slice_id: str) -> str:
 def counted_runs(feature: str, fairway: str, slice_id: str) -> int:
     """The runs of this slice that cost an attempt since a person last spoke to it — read from the log, never
     held in this process."""
+    return runs_since(feature, fairway, slice_id)[0]
+
+
+def runs_since(feature: str, fairway: str, slice_id: str) -> tuple[int, int]:
+    """(the runs that count against the ceiling, every run that cost an attempt) since a person last spoke.
+
+    **A run that moved the slice's branch does not count against the ceiling.** The ceiling is there to catch
+    a slice going round in circles, and it counted every run: one project's slice was built over four runs,
+    each of which left commits, and had none left for the work its merge then asked for. Its `dispatched`
+    line says `moved`, and such a run is held to `RUNS_AT_MOST` ceilings instead, so a session that commits
+    something every time and never finishes is still stopped."""
     found = entries(feature, fairway)
     last = spoken_to(feature, fairway, slice_id)
-    return sum(1 for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
-               and e.t >= last and not e.fields.get("free"))
+    cost = [e for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
+            and e.t >= last and not e.fields.get("free")]
+    return sum(1 for e in cost if not e.fields.get("moved")), len(cost)
 
 
 def runs_allowed(feature: str, fairway: str, slice_id: str) -> int:
@@ -1547,7 +1562,7 @@ def runs_allowed(feature: str, fairway: str, slice_id: str) -> int:
     if not looked:
         return ceiling()
     before = sum(1 for e in found if e.kind == "dispatched" and str(e.fields.get("slice", "")) == slice_id
-                 and said <= e.t <= looked and not e.fields.get("free"))
+                 and said <= e.t <= looked and not e.fields.get("free") and not e.fields.get("moved"))
     return before + attempts()
 
 
@@ -1597,13 +1612,15 @@ def dispatch(slice_id: str, feature: str, fairway: str, retry: str = "",
     """One run of `/sail`, with its `dispatched` line written whatever ends it, and the ceiling held before it
     starts: past `ceiling()` runs since a person last spoke to the slice, it is not run. `free` is why this run
     costs no attempt, where it does not."""
-    if free != SECOND_LOOK and (had := counted_runs(feature, fairway, slice_id)) >= runs_allowed(feature, fairway,
-                                                                                               slice_id):
+    stuck, had = runs_since(feature, fairway, slice_id)
+    if free != SECOND_LOOK and (stuck >= runs_allowed(feature, fairway, slice_id)
+                                or had >= RUNS_AT_MOST * ceiling()):
         record(slice_id, cause="gate", plain=SPENT_PLAIN)
         raise Spent(f"{slice_id} has had {had} runs since a person last said anything to it, which is every "
                     f"run `attempts` allows between them: it waits for a person, whoever asks for another")
     note = {"why": "", "free": free}
     closed = stages_closed(slice_id, feature)
+    before = head(BRANCH.format(slice=slice_id))
     try:
         finished, why, wrote = ran(slice_id, feature, fairway, retry, note)
         flying = FLIGHT.setdefault(slice_id, {})
@@ -1616,8 +1633,10 @@ def dispatch(slice_id: str, feature: str, fairway: str, retry: str = "",
     finally:
         if note.get("started"):
             costless = note["free"] or ("a stop of the fleet" if STOP.is_set() else "")
+            moved = head(BRANCH.format(slice=slice_id)) != before
             write(feature, fairway, logs.entry("dispatched", fairway=fairway, slice=slice_id,
-                                               **({"free": costless} if costless else {})))
+                                               **({"free": costless} if costless else {}),
+                                               **({"moved": True} if moved and not costless else {})))
 
 
 def ran(slice_id: str, feature: str, fairway: str, retry: str,

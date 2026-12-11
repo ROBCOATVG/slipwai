@@ -12,6 +12,11 @@ stop a person made.
 stream held the whole stream, so the slices ready behind it were never started and the stream's captain
 exited. The stop now holds that slice alone. Only a usage limit still holds a stream.
 
+**A run that moved the slice's branch does not count against its run limit.** The limit is there for a slice
+going round in circles, and it counted every run, so a large slice used its allowance by being built. Only
+runs that left the branch where it was count now; a slice whose every run commits something and which never
+finishes is stopped at four times the limit.
+
 **Seeding a story again costs no run.** A merge refused only because a commit followed the seed sent the
 slice back for a run that counted as one of the few it may have. That run is now free.
 

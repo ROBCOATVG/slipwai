@@ -23,6 +23,7 @@ from slipwai.assets import TOOLKIT_ROOT
 
 LOOK = "a second look after it stopped"
 SEEDED_AGAIN = "it only seeded its story again"
+OLD = "2026-12-09T15:23:49Z"
 STALE = ("ORD-01 has a story and its `seeded` line was written before a commit that changed its code or its "
          "story, so it is not evidence of the branch's head. Seed it, then ask again")
 
@@ -81,6 +82,38 @@ class SecondLookTest(Fixture):
         done = self.captain("ORD", self.sail(WORKS))
         free = [str(e.fields.get("free", "")) for e in self.mine("dispatched")]
         self.assertIn(SEEDED_AGAIN, free, done.stdout)
+
+
+class RunsThatMovedTest(Fixture):
+    """The ceiling counts runs that left the branch where it was, and a much higher one counts them all."""
+
+    def had(self, runs: int) -> None:
+        self.deck("ORD", logs.entry("claimed", fairway="ORD", slice="ORD-01", t=OLD),
+                  *[logs.entry("dispatched", fairway="ORD", slice="ORD-01", moved=True, t=OLD) for _ in range(runs)])
+
+    def test_runs_that_moved_the_branch_leave_the_ceiling_where_it_was(self) -> None:
+        self.budget(minutes=5, attempts=1)  # a ceiling of three
+        self.had(5)
+        done = self.captain("ORD", self.sail(WORKS))
+        self.assertNotIn("runs since a person", done.stdout)
+        self.assertEqual(len([e for e in self.read("ORD") if e.kind == "dispatched"]), 6, done.stdout)
+
+    def test_a_slice_that_always_moves_and_never_finishes_is_still_stopped(self) -> None:
+        self.budget(minutes=5, attempts=1)
+        self.had(12)
+        done = self.captain("ORD", self.sail(WORKS))
+        self.assertIn("has had 12 runs since a person", done.stdout)
+
+    def test_a_run_that_commits_on_its_branch_says_it_moved(self) -> None:
+        self.budget(minutes=5, attempts=1)
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@local"]
+        subprocess.run([*git, "commit", "--quiet", "--allow-empty", "-m", "the skeleton"], cwd=self.root, check=False)
+        body = ("import subprocess\n"
+                f"subprocess.run({git!r} + ['commit', '--quiet', '--allow-empty', '-m', 'work'], check=False)\n"
+                + fake_drive(demo=False))
+        done = self.captain("ORD", self.sail(body))
+        ran = [e for e in self.read("ORD") if e.kind == "dispatched" and not e.fields.get("free")]
+        self.assertTrue(ran and all(e.fields.get("moved") for e in ran), done.stdout)
 
 
 class QuestionNumberTest(unittest.TestCase):

@@ -63,7 +63,8 @@ class RulesTest(AgentBase):
             if any(e.kind == "parked" for e in self.read("ORD")):
                 break  # the first slice has stopped at its ceiling; the stream's next is held to the same
             time.sleep(1)
-        captain.terminate()
+        # Ended outright: asked to stop, it first waits for the session in flight, which is not what is tested.
+        captain.kill()
         said, _ = captain.communicate(timeout=30)
         self.assertIn(self.most(), (3, 4, 5), said)
         parks = [e for e in self.read("ORD") if e.kind == "parked"]

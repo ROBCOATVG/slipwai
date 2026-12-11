@@ -15,6 +15,8 @@ from slipwai import chandlery_page
 from slipwai.chandlery_page import page, put, sections
 from slipwai.errors import GenerationError
 from slipwai.index_schema import TARGET
+
+
 class APolicyThatTurnsInstallsOff(Fixture):
     """A hosted board: the machine's administrator installs, so the tab offers nothing and installs nothing."""
 

@@ -76,7 +76,9 @@
 # `agents/drive-captain.md` and `agents/sail-decide-skipper.md` were re-taken when a stop on another slice's
 # merge became the fleet's to tick and the skipper was told to decide an ADR's acceptance as *the run builds
 # on it* (`changelog.d/a-stop-the-fleet-can-see-past-clears-itself.md`).
-0fdb851ad4dc7ce16f9855168dfb516d58bd86c5ddb2ee1b9c96093734924377  .  agents/drive-captain.md
+# Re-taken 2026-12-11 for changelog.d/a-slice-that-keeps-failing-is-looked-at.md: only the rows for
+# `agents/drive-captain.md`, whose `park` now says it is the last thing ordered.
+7da245c7616376e6b95c2aee6f26bbfdc468a9863e4bfa498afb1eee9f3ec974  .  agents/drive-captain.md
 5ba650feeda7049a5a08172df5ba105b70dfb3c32a4479c348f958c07d70b753  .  agents/sail-adversary-privateer.md
 4f3e3139ed3c6800c19788b8264df9db44f8e27a1d958ef7203e5ff7a074e6b7  .  agents/sail-converge-navigator.md
 0f362b17ea13e6f54fab285a62d68d4ddb8e31795a36a381dba9d49bab42d83c  .  agents/sail-decide-skipper.md
@@ -88,7 +90,7 @@ fbca43e32f30c05aebf9c48be775f32854e0448a1aa50b890207e65a12f6c6be  .  agents/sail
 4492447d638cc6fa08a9b755c73dfd283259bc6e4d361e75898ad4522410f8ae  .  agents/sail-slice-watch.md
 53861e19e2da5e7f1a96df5d177a2bba80a2a08a66aeff2a7bee435ef836a89c  .  agents/sail-tasks-quartermaster.md
 3d88ebe388c5f5c56361ab63b9211828233ff0ab57221e2577df2da108f85125  .  agents/sail-unblock-bosun.md
-0fdb851ad4dc7ce16f9855168dfb516d58bd86c5ddb2ee1b9c96093734924377  delivery  agents/drive-captain.md
+7da245c7616376e6b95c2aee6f26bbfdc468a9863e4bfa498afb1eee9f3ec974  delivery  agents/drive-captain.md
 5ba650feeda7049a5a08172df5ba105b70dfb3c32a4479c348f958c07d70b753  delivery  agents/sail-adversary-privateer.md
 71038dc18e9bfb179b300d3013f5ee68255b119241b6f027e0d8fd0f36ad73ff  delivery  agents/sail-converge-navigator.md
 0f362b17ea13e6f54fab285a62d68d4ddb8e31795a36a381dba9d49bab42d83c  delivery  agents/sail-decide-skipper.md

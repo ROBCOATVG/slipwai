@@ -15,7 +15,19 @@ from typing import Any, Protocol
 
 from .logs import Entry, asks_a_decision, unmerged
 from .need_check import trunk_commit
-from .need_owner import DEFAULT_ATTEMPTS, MENDER, MERGE, SPENT, allowed, cruising, spent, tally, touched, whose
+from .need_owner import (
+    DEFAULT_ATTEMPTS,
+    MENDER,
+    MERGE,
+    SPENT,
+    allowed,
+    cruising,
+    named_in,
+    spent,
+    tally,
+    touched,
+    whose,
+)
 
 
 class Stream(Protocol):
@@ -55,7 +67,12 @@ def who_acts(root: Path | None, found: Sequence[Stream], rows: list[dict[str, An
                    "check": need.get("check"), **({"decide": True} if need.get("decide") else {})}
             who, why = whose(raw, asks_a_decision(raw), cruise, busy, merged)
             mine = done.get((str(row.get("fairway", "")), str(row.get("t", "")), int(need.get("index", -1))))
-            if who == MENDER and spent(mine, limit):
+            waits = named_in(str(mine.get("why", "")), flying) if mine and mine.get("declined") else ""
+            if who == MENDER and waits:
+                who = MERGE
+                why = (f"It waits for slice {waits} to merge: the mender looked, said so, and takes it up "
+                       f"again when that slice lands.")
+            elif who == MENDER and spent(mine, limit):
                 who = SPENT
                 why = ("The mender tried and could not land it" + (f": {mine['why']}" if mine and mine.get("why")
                                                                      else "."))

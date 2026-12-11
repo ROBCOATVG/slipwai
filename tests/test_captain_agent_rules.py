@@ -38,8 +38,15 @@ class RulesTest(AgentBase):
     def dispatched(self) -> list[logs.Entry]:
         return [e for e in self.read("ORD") if e.kind == "dispatched"]
 
+    def most(self) -> int:
+        """The most runs any one slice has had."""
+        ran = [str(e.fields.get("slice", "")) for e in self.dispatched()]
+        return max((ran.count(one) for one in set(ran)), default=0)
+
     def test_a_captain_that_stops_every_run_gets_no_more_than_the_ceiling(self) -> None:
-        self.budget(minutes=5, attempts=1)  # a ceiling of three runs
+        # A ceiling of three runs, the one second look, and `attempts` more after it: five for a slice. The
+        # stop holds that slice alone, so the stream goes on to its next, which is held to the same.
+        self.budget(minutes=5, attempts=1)
         self.settings(bound=20)
         clean = {key: value for key, value in os.environ.items() if key not in ("SLIPWAI_ACP", "SLIPWAI_CAPTAIN")}
         captain = subprocess.Popen([sys.executable, str(self.script), "ORD", "--interval", "0.2"], cwd=self.root,
@@ -52,12 +59,13 @@ class RulesTest(AgentBase):
         while captain.poll() is None and time.monotonic() < ends:
             # Another stream's captain saying something wakes this one, which stops whatever is in flight.
             talk.send(home, "say", "how is it going?", by="captain:BIL")
-            self.assertLessEqual(len(self.dispatched()), 3, "past the ceiling: the captain ran it for ever")
+            self.assertLessEqual(self.most(), 5, "past the ceiling: the captain ran it for ever")
             time.sleep(1)
         said, _ = captain.communicate(timeout=30)
-        self.assertEqual(len(self.dispatched()), 3, said)
+        self.assertIn(self.most(), (3, 4, 5), said)
         parks = [e for e in self.read("ORD") if e.kind == "parked"]
-        self.assertIn("every run `attempts` allows between them", str(parks[-1].fields["why"]), said)
+        self.assertIn("every run `attempts` allows between them", str(parks[0].fields["why"]), said)
+        self.assertTrue(all(e.fields.get("slice") for e in parks), "each stop holds its own slice")
         self.assertGreaterEqual(sum(1 for e in self.read("ORD") if e.kind == "stopped"), 2, "it was stopping them")
 
     def test_a_person_s_word_gives_back_the_runs_of_the_slice_it_is_about_and_no_other(self) -> None:

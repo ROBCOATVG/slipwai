@@ -30,6 +30,8 @@ in order:
 3. **`abreast` caps depth**, per fairway, default `DEFAULT`, and never above `boilers`.
 4. **Back-pressure.** A fairway with a slice waiting on a merge answer starts nothing new. The harbourmaster
    merges one slice at a time with a full gate each; outrunning it only multiplies rebase conflicts.
+   Breadth holds even where depth got there first: a fairway that comes back with work while another holds
+   two sessions is given one session over `boilers`, one at most, until a session ends.
 5. **Nothing is preempted.** A running session keeps its slot until its slice merges, parks or stops; the
    slot it frees is offered again by the same rules, the way `yielded` hands a berth between captains.
 
@@ -188,11 +190,20 @@ def allocate(order: list[str], preferred: list[str], wants: dict[str, int], runn
     """
     granted = {fairway: running.get(fairway, 0) for fairway in order}
     free = None if boilers is None else max(0, boilers - sum(granted.values()))
+    # Breadth outranks depth even where depth got there first: a fairway that comes back with work while
+    # another holds two sessions is given one over the budget, once, rather than waiting out a slice of a
+    # stream that already has one running. Never more than one over, and only while a second session is
+    # held somewhere: it is paid back when that one ends, since nothing new starts past the budget.
+    spare = 1 if boilers is not None and sum(granted.values()) <= boilers and any(
+        count > 1 for count in granted.values()) else 0
     last = ""
     for fairway in order:  # breadth
-        if granted[fairway] == 0 and wants.get(fairway, 0) > 0 and (free is None or free > 0):
-            granted[fairway], last = 1, fairway
-            free = None if free is None else free - 1
+        if granted[fairway] == 0 and wants.get(fairway, 0) > 0:
+            if free is None or free > 0:
+                granted[fairway], last = 1, fairway
+                free = None if free is None else free - 1
+            elif spare:
+                granted[fairway], last, spare = 1, fairway, 0
 
     def key(fairway: str) -> tuple[int, int, int, int]:
         rank = preferred.index(fairway) if fairway in preferred else len(preferred)

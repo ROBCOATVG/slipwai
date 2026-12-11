@@ -119,7 +119,22 @@ def whose(need: object, decision: bool, cruising: bool, busy: Mapping[str, str] 
     if str(need.get("by", "person")) != "fleet" and not cruising:
         return PERSON, "The slice asked for a person to do this, and the fleet is not cruising on its own."
     refused = path_refusal(str(check["path"]), busy, merged)
+    if refused and holder_of(str(check["path"]), busy, merged):
+        return MERGE, f"{refused} It lands once that slice has merged, with nobody asked."
     return (PERSON, refused) if refused else (MENDER, "")
+
+
+def holder_of(path: str, busy: Mapping[str, str] | None, merged: Collection[str]) -> str:
+    """The slice in flight a path is waiting on — its own record's, or the one changing it — or `""`."""
+    folder = SLICE_FOLDER.match(path)
+    if folder:
+        return "" if folder.group(1) in merged else folder.group(1)
+    return (busy or {}).get(path, "") if CODE.search(path) else ""
+
+
+def named_in(why: str, slices: Iterable[str]) -> str:
+    """The first of `slices` a sentence names by its whole id, or `""`: what a mender's decline waits on."""
+    return next((one for one in slices if one and re.search(rf"(?<![\w-]){re.escape(one)}(?![\w-])", why)), "")
 
 
 def tally(harbour: Iterable[Any]) -> dict[tuple[str, str, int], dict[str, Any]]:
@@ -134,6 +149,13 @@ def tally(harbour: Iterable[Any]) -> dict[tuple[str, str, int], dict[str, Any]]:
             for key, one in held.items():
                 if key[:2] == again:
                     one.update(tried=0, declined=False)
+            continue
+        if line.kind == "granted" and fields.get("commit") and fields.get("slice"):
+            # A decline that named a slice still being built is forgotten when that slice merges: the mender
+            # said *this waits on that merge*, and before this nobody tried again until a person pressed it.
+            for one in held.values():
+                if one["declined"] and named_in(one["why"], [str(fields["slice"])]):
+                    one.update(tried=0, declined=False, why="")
             continue
         if fields.get("job") != "need" or line.kind not in ("mend", "mended", "mend-failed"):
             continue

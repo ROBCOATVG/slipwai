@@ -151,7 +151,7 @@ def tally(harbour: Iterable[Any]) -> dict[tuple[str, str, int], dict[str, Any]]:
                     one.update(tried=0, declined=False)
             continue
         if line.kind == "granted" and fields.get("commit") and fields.get("slice"):
-            # A decline that named a slice still being built is forgotten when that slice merges: the mender
+            # A decline that named a slice still being built is forgotten once the slice it named has merged: the mender
             # said *this waits on that merge*, and before this nobody tried again until a person pressed it.
             for one in held.values():
                 if one["declined"] and named_in(one["why"], [str(fields["slice"])]):

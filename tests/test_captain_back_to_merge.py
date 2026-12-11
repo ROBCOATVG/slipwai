@@ -6,7 +6,7 @@ to trunk; then retry*, a need written for a person about something the log says.
 """
 from __future__ import annotations
 
-import importlib.util
+import json
 import subprocess
 import sys
 import unittest
@@ -60,24 +60,23 @@ class BackToItsMergeTest(Fixture):
 
 
 class WaitsOnAMergeTest(Fixture):
-    def captain_module(self):  # type: ignore[no-untyped-def]
-        spec = importlib.util.spec_from_file_location(f"captain_{self.root.name}", self.script)
-        assert spec is not None and spec.loader is not None
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        self.addCleanup(sys.modules.pop, spec.name, None)
-        spec.loader.exec_module(module)
-        return module
+    def person_need(self, said: str) -> dict:
+        """The need the captain would carry, asked of the project's own copy in a process of its own."""
+        asked = ("import json, sys; sys.path.insert(0, 'scripts/agents'); import captain; "
+                 "print(json.dumps(captain.person_need(sys.argv[1])))")
+        done = subprocess.run([sys.executable, "-c", asked, said], capture_output=True, text=True, cwd=self.root,
+                              check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout.strip().splitlines()[-1])
 
     def test_a_need_that_opens_with_a_charted_slice_merging_is_the_fleet_s(self) -> None:
-        need = self.captain_module().person_need("ORD-02 merged to trunk; then retry BIL-01 from its tasks")
-        self.assertEqual((need["by"], need["check"]), ("fleet", {"kind": "merged", "slice": "ORD-02"}))
+        need = self.person_need("ORD-02 merged to trunk; then retry BIL-01 from its tasks")
+        self.assertEqual((need["by"], need.get("check")), ("fleet", {"kind": "merged", "slice": "ORD-02"}))
         self.assertEqual(logs.unplain(str(need["plain"])), "")
 
     def test_any_other_need_stays_a_person_s(self) -> None:
-        captain = self.captain_module()
         for said in ("XYZ-9 merged to trunk; then retry", "Seed the story again on the head, then let it merge"):
-            self.assertEqual(captain.person_need(said)["by"], "person", said)
+            self.assertEqual(self.person_need(said)["by"], "person", said)
 
 
 if __name__ == "__main__":

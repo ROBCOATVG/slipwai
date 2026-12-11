@@ -118,7 +118,8 @@ class AdrNumberTest(unittest.TestCase):
         self.assertEqual(self.ids.reserve(1, "QST26"), ["D1"])
 
     def test_the_command_prints_the_number(self) -> None:
-        done = subprocess.run([sys.executable, str(self.tree / "scripts/agents/ids.py"), "reserve", "adr", "1", "QST26"],
+        ids = str(self.tree / "scripts/agents/ids.py")
+        done = subprocess.run([sys.executable, ids, "reserve", "adr", "1", "QST26"],
                               capture_output=True, text=True, cwd=self.tree, check=False)
         self.assertEqual(done.stdout.strip(), "0006", done.stderr)
 

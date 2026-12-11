@@ -14,7 +14,9 @@ carried `commit`, and `deck_line.py demo` writes it now — and a later commit m
 changes the code or the slice's own story. A commit that only adds records — under `specs/` a demo log, a gates
 record, tasks ticked; the dispatch ledger the captain commits at every run (`RECORDS`) — changes nothing the
 line was evidence of, so it is not asked for again; manda's S116 wrote its gates and its hand-backs after its
-seed and merged on it.
+seed and merged on it. `docs/` is records too: the event model's block marked built, the canvas drawn from
+it, the design guide. poop-acheivment-chart's QST23 and QST32 each committed those after an accepted demo and
+a green seed, and parked for a person with the work done and *only the evidence out of order*.
 
 A line that records no commit — one written before lines carried it, or where the berth's head could not be
 read — and any line where the branch's head cannot be read, is read as each reader read it before: the
@@ -38,7 +40,7 @@ ACCEPTED = "accepted"
 #: Where a project keeps records about its code rather than code: the specifications and the slices' own
 #: records, the fairways' careens, and the run's own ledgers — the captain commits a dispatch line to the
 #: slice branch at every run it starts. A commit that touches only these changes nothing a line was evidence of.
-RECORDS = ("specs", "fairways", ".slipwai")
+RECORDS = ("specs", "fairways", ".slipwai", "docs")
 #: What a writer puts in `commit` where it could not read its head; the same as no commit at all.
 UNRECORDED = "unrecorded"
 

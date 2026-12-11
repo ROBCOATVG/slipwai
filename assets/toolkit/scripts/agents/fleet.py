@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -428,9 +429,18 @@ def deck_of(stream: str) -> Path | None:
 
 #: How a need's check is spelled on the command line: `text:<path>:<has>` or `make:<target>` — or `decide`,
 #: for a need that is a product or model decision (a new slice, an event's name) rather than a change.
-CHECK_SPELLINGS = "text:<path>:<has>, make:<target> or decide"
+CHECK_SPELLINGS = "text:<path>:<has>, make:<target>, merged:<slice> or decide"
 #: The spelling that makes a need a decision.
 DECIDE = "decide"
+#: A need that asks somebody to accept an ADR. Nobody on a run may, so a slice that raised one stopped for a
+#: person and held every slice behind it: poop-acheivment-chart's FAM15 waited three days on *ADR 0005 is
+#: Proposed: accept or reject it*, and two other streams' next slices waited on FAM15.
+ADR_ACCEPTANCE = re.compile(r"\bADRs?\b.{0,160}\b(?:accept|reject|ratify)\b"
+                            r"|\b(?:accept|reject|ratify)\b.{0,80}\bADRs?\b", re.IGNORECASE | re.DOTALL)
+#: What the refusal says to do instead.
+ADR_STAYS = ("an ADR an agent wrote stays `Proposed`, the slice builds on it and merges with it, and a person "
+             "accepts it afterwards from the cruise report's list of proposed ADRs. Leave this need out; where "
+             "the decision itself is open, hand back that question, in the product's words, with `--check decide`")
 
 
 def need_of(what: str, check: str, by: str, plain: str = "") -> dict:
@@ -442,6 +452,9 @@ def need_of(what: str, check: str, by: str, plain: str = "") -> dict:
     found: dict = {"what": what.strip(), "by": by}
     if not found["what"]:
         raise SystemExit("--need says what has to change, in a sentence")
+    if ADR_ACCEPTANCE.search(found["what"]):
+        raise SystemExit(f"--need {found['what'][:80]!r} asks for an ADR to be accepted, and that is not a need: "
+                         f"{ADR_STAYS}")
     refused = logs.unplain(plain)
     if refused:
         raise SystemExit(f"--plain for the need {found['what'][:80]!r} is not plain: {refused}. Give each --need a "
@@ -458,6 +471,8 @@ def need_of(what: str, check: str, by: str, plain: str = "") -> dict:
             found["check"] = {"kind": "text", "path": path, "has": has}
         elif kind == "make" and rest:
             found["check"] = {"kind": "make", "target": rest}
+        elif kind == "merged" and rest:
+            found["check"] = {"kind": "merged", "slice": rest}
         else:
             raise SystemExit(f"--check is {CHECK_SPELLINGS}; {check!r} is neither")
     elif by == "fleet":

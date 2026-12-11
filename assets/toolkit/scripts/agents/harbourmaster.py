@@ -400,6 +400,39 @@ def conflicting() -> list[str]:
     return sorted({line.strip() for line in found.stdout.splitlines() if line.strip()})
 
 
+#: Seconds between a push the forge would not take and the one more try it is given.
+PUSH_AGAIN = 5.0
+
+
+def pushed_to(name: str, commit: str) -> tuple[str, bool]:
+    """Push this commit to trunk on the forge. (what went wrong, trunk moved there in the meantime).
+
+    **A push refused for no reason git names is tried once more.** A dropped connection, a ref the forge
+    held locked for a moment, a five-hundred: none is about the slice, and each came back as *failed to push
+    some refs*, a refusal no berth could fix. poop-acheivment-chart's QST18 had passed its gate, was refused
+    that way once, and waited two days for a person to say *ask again*. So trunk is fetched: where it moved,
+    that is the race `merge` already answers by gating again; where it did not, the push is made again, and
+    only a second refusal is the answer — with every line the forge said, not the last one alone.
+    """
+    ref = f"{commit}:refs/heads/{name}"
+    pushed = git("push", "origin", ref)
+    if pushed.returncode == 0:
+        return "", False
+    if MOVED_UNDER.search(pushed.stderr or ""):
+        return last_line(pushed), True
+    before = git("rev-parse", "--verify", "--quiet", "origin/" + name).stdout.strip()
+    time.sleep(PUSH_AGAIN)
+    git("fetch", "--quiet", "origin", name)
+    if before and git("rev-parse", "--verify", "--quiet", "origin/" + name).stdout.strip() != before:
+        return last_line(pushed), True
+    again = git("push", "origin", ref)
+    if again.returncode == 0:
+        return "", False
+    said = " / ".join(line.strip() for line in (again.stderr or again.stdout or "").splitlines() if line.strip())
+    return (f"{said or last_line(again)} (pushed twice, {PUSH_AGAIN:g}s apart, and refused both times)",
+            bool(MOVED_UNDER.search(again.stderr or "")))
+
+
 def advance(name: str, commit: str) -> tuple[str, str, bool]:
     """Move trunk to this commit. (what went wrong, what was done to the person's checkout, trunk moved).
 
@@ -431,14 +464,12 @@ def advance(name: str, commit: str) -> tuple[str, str, bool]:
     With a remote, trunk has already moved on the forge, so nothing is detached: the checkout stays as it is.
     """
     if git("rev-parse", "--verify", "--quiet", "origin/" + name).returncode == 0:
-        pushed = git("push", "origin", f"{commit}:refs/heads/{name}")
-        if pushed.returncode == 0:
-            return "", level(name, commit), False
-        return last_line(pushed), "", bool(MOVED_UNDER.search(pushed.stderr or ""))
+        fault, raced = pushed_to(name, commit)
+        return (fault, "", raced) if fault else ("", level(name, commit), False)
     if has_origin():
-        pushed = git("push", "origin", f"{commit}:refs/heads/{name}")
-        if pushed.returncode != 0:
-            return last_line(pushed), "", bool(MOVED_UNDER.search(pushed.stderr or ""))
+        fault, raced = pushed_to(name, commit)
+        if fault:
+            return fault, "", raced
     head = git("symbolic-ref", "--quiet", "--short", "HEAD")
     if head.returncode == 0 and head.stdout.strip() == name:
         with kept_untracked(commit):
@@ -2365,6 +2396,9 @@ def needs_met(already: list[logs.Entry]) -> list[logs.Entry]:
                     if e.kind == "question-met" and str(e.fields.get("fairway", "")) == fairway
                     and str(e.fields.get("id", "")) not in decided}
         landed = landed_slices(deck, harbour, fairway)
+        # Whichever stream merged it: every merge is this process's to grant, so the harbour log says them all.
+        anywhere = landed | {str(e.fields.get("slice", "")) for e in harbour
+                             if e.kind == "granted" and e.fields.get("commit")}
         for park in [*logs.open_parks(deck, harbour, fairway), *open_tolds(deck, harbour, fairway)]:
             needs = park.fields.get("needs")
             if not isinstance(needs, list) or not needs or (fairway, park.t) in done:
@@ -2382,6 +2416,13 @@ def needs_met(already: list[logs.Entry]) -> list[logs.Entry]:
                         and (answer := answered_since(f"{need.get('what', '')} {park.fields.get('message', '')}",
                                                       str(park.fields.get("slice") or ""), landed, deck)):
                     how = answer
+                elif isinstance(need, dict) and isinstance(need.get("check"), dict) \
+                        and need["check"].get("kind") == "merged":
+                    # Another slice's merge, which no commit of trunk has to be asked about: the logs say it.
+                    # poop-acheivment-chart's QST19 and QST20 each waited on QST29, which merged that evening,
+                    # and both stood for a day and a half behind a *Done* nobody was there to press.
+                    named = str(need["check"].get("slice", ""))
+                    how = f"{named} has merged" if named and named in anywhere else ""
                 elif commit and (check := (need.get("check") if isinstance(need, dict) and isinstance(
                         need.get("check"), dict) else handed_back(deck, fairway, need, str(park.fields.get("why", "")))
                         if park.kind == "parked" else None)):

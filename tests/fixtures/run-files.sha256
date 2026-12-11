@@ -132,6 +132,7 @@
 # why: 2026-12-09 0a0cd72d35adcb95 the merge keeps a branch's own resolution of trunk, the mender answers a gate that fails on what it settled, a merge refused twice unchanged parks with the session's words, and a control is matched as a path of its own; no change to what runs on a platform
 # why: 2026-12-11 7e8c9d5617a9eac7 stops the fleet can see past clear themselves: a merged check, straight back to a merge, docs as records, a push tried again, ADR numbers reserved, an ADR's acceptance refused as a need
 # why: 2026-12-11 420b038fbc0adbdc a delegate's worktree is cleared once its work is held elsewhere or it has stood untouched, after every merge; a merged berth is not kept for uncommitted records
+# why: 2026-12-11 01c1e985adfee5d4 a delegate's worktree made a moment ago, or writing files git has not been told of, is at work and is left
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -483,10 +484,6 @@ c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  event-modellin
 c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  event-modelling-postgres-toy-serve  scripts/agents/models.py
 c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  standard-memory-none  scripts/agents/models.py
 c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  standard-postgres-toy-serve  scripts/agents/models.py
-c6f74cfa61db5d20226fc10c96b371e185885c87a9882c1f841d5201e8d734c0  event-modelling-memory-none  scripts/agents/moorings.py
-c6f74cfa61db5d20226fc10c96b371e185885c87a9882c1f841d5201e8d734c0  event-modelling-postgres-toy-serve  scripts/agents/moorings.py
-c6f74cfa61db5d20226fc10c96b371e185885c87a9882c1f841d5201e8d734c0  standard-memory-none  scripts/agents/moorings.py
-c6f74cfa61db5d20226fc10c96b371e185885c87a9882c1f841d5201e8d734c0  standard-postgres-toy-serve  scripts/agents/moorings.py
 c8b3ce630fa5a1fcb7ac19b255ec58f8503cd187e6dca13c5b45ee3ef52f7e42  event-modelling-memory-none  scripts/agents/try_it.py
 c8b3ce630fa5a1fcb7ac19b255ec58f8503cd187e6dca13c5b45ee3ef52f7e42  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
 c8b3ce630fa5a1fcb7ac19b255ec58f8503cd187e6dca13c5b45ee3ef52f7e42  standard-memory-none  scripts/agents/try_it.py
@@ -566,6 +563,10 @@ e4a96a53c6e280c95953e9fc91b4edee6bb8ca9f4c735b8364c1f8b05a8f6032  standard-postg
 e9230f685030c27ff248f567a38df7341a28986c6d25c484bf614e2ce72ab9c7  event-modelling-memory-none  scripts/event-model/board-plan.test.ts
 e9230f685030c27ff248f567a38df7341a28986c6d25c484bf614e2ce72ab9c7  event-modelling-postgres-toy-serve  scripts/event-model/board-plan.test.ts
 ed2df7bf95afea8963d13fe6082eaec1171f2085792f272ece3a77de89aa37bb  standard-postgres-toy-serve  .github/workflows/verify.yml
+ee03be8236c44df8e29b8d2f6f125503971575dea426ff83b85984eb0fd8788d  event-modelling-memory-none  scripts/agents/moorings.py
+ee03be8236c44df8e29b8d2f6f125503971575dea426ff83b85984eb0fd8788d  event-modelling-postgres-toy-serve  scripts/agents/moorings.py
+ee03be8236c44df8e29b8d2f6f125503971575dea426ff83b85984eb0fd8788d  standard-memory-none  scripts/agents/moorings.py
+ee03be8236c44df8e29b8d2f6f125503971575dea426ff83b85984eb0fd8788d  standard-postgres-toy-serve  scripts/agents/moorings.py
 f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  event-modelling-memory-none  scripts/extensions/elected.py
 f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  event-modelling-postgres-toy-serve  scripts/extensions/elected.py
 f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  standard-memory-none  scripts/extensions/elected.py

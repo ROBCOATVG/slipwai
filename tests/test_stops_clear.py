@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import checkout_packages  # noqa: F401
 from captain_fixture import CHART
@@ -76,7 +77,7 @@ class RecordsAfterEvidenceTest(unittest.TestCase):
         git(self.root, "init", "--quiet", "--initial-branch=main")
         self.built = commit(self.root, {"apps/chart/src/quest.ts": "export const quest = 1;\n"}, "built")
 
-    def standing(self, head: str) -> object:
+    def standing(self, head: str) -> Any:
         return evidence.standing([demo(self.built), seeded(self.built)], "ORD-01", head, self.root)
 
     def test_a_commit_to_the_docs_alone_leaves_the_demo_and_the_seed_standing(self) -> None:

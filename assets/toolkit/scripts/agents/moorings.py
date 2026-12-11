@@ -765,6 +765,15 @@ def is_delegate(where: Path) -> bool:
 
 #: Seconds a delegate's worktree goes untouched before its folder is removed with its branch kept.
 DELEGATE_IDLE = 6 * 3600
+#: Seconds git must have done nothing in a delegate's worktree before it is removed at all: one just made
+#: is on its slice's own commit, which is held elsewhere by definition, with its agent about to start.
+DELEGATE_SETTLED = 3600
+
+
+def untracked(where: Path) -> bool:
+    """Whether the worktree holds a file git neither tracks nor ignores: what a delegate has written and not
+    yet added."""
+    return bool(git(where, "ls-files", "--others", "--exclude-standard", "--directory").stdout.strip())
 
 
 def held_elsewhere(root: Path, head: str, branch: str, refs: list[str]) -> bool:
@@ -817,8 +826,13 @@ def delegates(root: Path, say: bool = True) -> list[str]:
         if not head or not where.is_dir() or unlanded(where):
             held += 1
             continue
+        idle = untouched_for(where)
+        if idle < DELEGATE_SETTLED or (idle < DELEGATE_IDLE and untracked(where)):
+            # A delegate at work: made a moment ago and still on the commit it was cut from, or writing files
+            # git has not been told of. Its commit being held elsewhere says nothing of what it is doing now.
+            held += 1
+            continue
         if not held_elsewhere(root, head, branch, refs):
-            idle = untouched_for(where)
             if idle < DELEGATE_IDLE:
                 held += 1
                 continue

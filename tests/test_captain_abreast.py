@@ -198,7 +198,9 @@ class ParkTest(Abreast):
         parks = self.kinds("parked")
         self.assertEqual([e.fields.get("slice") for e in parks], ["L03"], done.stdout)
         ran = self.windows()
-        self.assertLess(ran["L03"][0], ran["L02"][1], "L03 did not run beside its siblings")
+        # Its first run, not its last: a slice that stops is given a second look, which may start later.
+        first = min(row["at"] for row in self.notes() if row["slice"] == "L03" and row["event"] == "start")
+        self.assertLess(first, ran["L02"][1], "L03 did not run beside its siblings")
         again = self.turn("--once")
         self.assertNotIn("is parked", again.stdout)
         self.assertIn("nothing to start", again.stdout)

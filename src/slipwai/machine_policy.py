@@ -30,6 +30,9 @@ cannot choose is a row that asks to be chosen.
 comma out would be a policy that held only while nobody touched it. `fault()` is the sentence the settings
 page says instead.
 
+**`installs: false` is the machine's owner installing everything.** No tool from the machine card, and no
+package from the Packages tab: that tab lists only what is here, and its install route refuses.
+
 **`origin` and `preview` are where, not what.** A board behind a gateway is asked for by a name it does not
 bind, and the app Try it starts is on a port of a machine the browser is not on. `origin` is the one other
 address `post_guard.py` takes a POST from; `preview` is what a port on this machine is called from outside,

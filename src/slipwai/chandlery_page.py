@@ -19,13 +19,19 @@ machine has not agreed to, and the terminal's answer to that is `--accept-publis
 flag, and installing without one would be the board quietly deciding the thing the terminal makes a person
 say out loud. So a row whose publisher this machine has not accepted carries a tick-box naming them, and
 the install is refused until it is ticked — the same question, asked where the person already is.
+
+**A machine whose policy turns installs off offers nothing.** On a hosted board the machine's administrator
+decides what is installed (`machine_policy`), so the page lists only what is here — and of the targets, only
+the ones the policy allows — with no Install button, no command to type and no count of what a channel
+offers. A row offered to somebody who cannot have it is a row that asks to be chosen; and the install route
+refuses all the same, because a page is not the only thing that can send a POST.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from . import quickstart
+from . import machine_policy, quickstart
 from .assets import this_command
 from .catalog import reread
 from .cli_language import reach, snapshots
@@ -160,12 +166,15 @@ def sections(offer: Mapping[str, Release]) -> dict[str, list[Row]]:
     listing that dropped it would be a page disagreeing with the directory it is about.
     """
     mine = here()
+    closed = machine_policy.off("installs")
     found: dict[str, list[Row]] = {}
     for kind, _, _ in SECTIONS:
         rows = [installed_row(kind, name, version, what, offer.get(name))
-                for name, (version, what) in sorted(mine[kind].items())]
-        rows += [offered_row(kind, name, release) for name, release in sorted(offer.items())
-                 if release.kind == kind and name not in mine[kind]]
+                for name, (version, what) in sorted(mine[kind].items())
+                if kind != TARGET or machine_policy.allows("targets", name)]
+        if not closed:
+            rows += [offered_row(kind, name, release) for name, release in sorted(offer.items())
+                     if release.kind == kind and name not in mine[kind]]
         found[kind] = rows
     return found
 
@@ -198,6 +207,8 @@ def put(kind: str, name: str, accept: bool) -> list[str]:
     """
     if not name:
         raise GenerationError("an install needs a package to install")
+    if machine_policy.off("installs"):
+        raise GenerationError("this machine's administrator installs its packages; the board installs none")
     place = directory()
     if kind == LANGUAGE:
         said = put_language([name], place, prerelease=snapshots())
@@ -219,7 +230,7 @@ def put(kind: str, name: str, accept: bool) -> list[str]:
 def action(row: Row) -> str:
     """The right-hand cell: what an installed package is, or what it takes to have one that is not."""
     if row.here:
-        return ('<span class="chip">installed</span>' if not row.newer else
+        return ('<span class="chip">installed</span>' if not row.newer or machine_policy.off("installs") else
                 f'<span class="chip" data-state="waiting on you">{esc(row.newer)} available</span>')
     accept = (f'<label class="accept"><input type="checkbox" id="accept-{esc(row.name)}">'
               f"accept {esc(row.publisher)}</label>") if row.asked else ""
@@ -229,6 +240,8 @@ def action(row: Row) -> str:
 
 def nothing_here(kind: str, where: str, found: Index | None) -> str:
     """The sentence an empty table gets: which of the three reasons it is empty for."""
+    if machine_policy.off("installs"):
+        return "Nothing installed. This machine's administrator installs its packages."
     if not where:
         return "Nothing installed here, and no channel could be read."
     total = listed(found, kind)
@@ -250,9 +263,10 @@ def table(rows: list[Row], empty: str) -> str:
 
 
 def card(kind: str, title: str, why: str, rows: list[Row], empty: str) -> str:
-    command = f"{this_command()} {kind} install <name>"
-    return (f'<div class="card"><h2>{esc(title)}</h2><p class="empty">{esc(why)} · <code>'
-            f"{esc(command)}</code></p>{table(rows, empty)}</div>")
+    command = "" if machine_policy.off("installs") else (
+        f" · <code>{esc(f'{this_command()} {kind} install <name>')}</code>")
+    return (f'<div class="card"><h2>{esc(title)}</h2><p class="empty">{esc(why)}{command}</p>'
+            f"{table(rows, empty)}</div>")
 
 
 #: The one thing the page does that a link could not: install without leaving it. A press, the report, and
@@ -304,6 +318,8 @@ def sub(rows: dict[str, list[Row]], where: str, notes: list[str]) -> str:
     every = [row for found in rows.values() for row in found]
     have = len([row for row in every if row.here])
     offered = len(every) - have
+    if machine_policy.off("installs"):
+        return f"{have} installed · this machine's administrator installs packages"
     if not where:
         return f"{have} installed · {notes[0] if notes else 'no channel could be read'}"
     return f"{have} installed · {offered} more offered by {where}"
@@ -315,7 +331,7 @@ def page(offer: Mapping[str, Release], where: str = "", notes: list[str] | None 
     rows = sections(offer)
     said = "".join(f'<p class="empty">{esc(line)}</p>' for line in notes or [])
     unreachable = (f'<div class="card"><h2>A channel could not be read</h2>{said}</div>'
-                   if notes and not where else "")
+                   if notes and not where and not machine_policy.off("installs") else "")
     cards = "".join(card(kind, title_of, why, rows[kind], nothing_here(kind, where, found))
                     for kind, title_of, why in SECTIONS)
     body = (f"<style>{STYLE}</style>{unreachable}{cards}"

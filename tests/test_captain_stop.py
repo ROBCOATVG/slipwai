@@ -178,7 +178,8 @@ exec({WORKS!r})
     def test_attempts_spent_parks_with_the_last_reason_and_the_count(self) -> None:
         self.attempts(1)
         self.captain("ORD", self.sail(counted("import sys\nsys.exit(3)\n")))
-        self.assertEqual((self.root / "runs").read_text(), "2")
+        # Its two runs, and the second look a stopped slice is given before a person is asked.
+        self.assertEqual((self.root / "runs").read_text(), "3")
         parked = [str(e.fields["why"]) for e in self.read("ORD") if e.kind == "parked"]
         self.assertEqual(len(parked), 1)
         self.assertIn("exited 3", parked[0])
@@ -186,8 +187,8 @@ exec({WORKS!r})
 
     def test_a_stage_ended_for_silence_is_retried(self) -> None:
         self.budget(minutes=0.03, attempts=1)
-        self.captain("ORD", self.sail(counted(SILENT)), timeout=120)
-        self.assertEqual((self.root / "runs").read_text(), "2")
+        self.captain("ORD", self.sail(counted(SILENT)), timeout=300)
+        self.assertEqual((self.root / "runs").read_text(), "3", "two runs and the second look")
         parked = [str(e.fields["why"]) for e in self.read("ORD") if e.kind == "parked"]
         self.assertIn("made no progress", parked[0])
 

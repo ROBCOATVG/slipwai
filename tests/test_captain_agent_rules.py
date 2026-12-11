@@ -55,13 +55,13 @@ class RulesTest(AgentBase):
                                         "STAND_IN_CAPTAIN": "stopper"})
         self.addCleanup(captain.kill)
         home = talk.place(logs.run_dir(self.root), "ORD", talk.CAPTAIN)
-        ends = time.monotonic() + 150
+        ends = time.monotonic() + 420  # three slices, each to its own ceiling: a Windows runner took over 150
         while captain.poll() is None and time.monotonic() < ends:
             # Another stream's captain saying something wakes this one, which stops whatever is in flight.
             talk.send(home, "say", "how is it going?", by="captain:BIL")
             self.assertLessEqual(self.most(), 5, "past the ceiling: the captain ran it for ever")
             time.sleep(1)
-        said, _ = captain.communicate(timeout=30)
+        said, _ = captain.communicate(timeout=60)
         self.assertIn(self.most(), (3, 4, 5), said)
         parks = [e for e in self.read("ORD") if e.kind == "parked"]
         self.assertIn("every run `attempts` allows between them", str(parks[0].fields["why"]), said)

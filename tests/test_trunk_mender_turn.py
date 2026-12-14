@@ -66,6 +66,15 @@ class TrunkTurnTest(unittest.TestCase):
         assert wanted is not None
         self.assertIn("park", wanted)
 
+    def test_a_park_holds_the_commit_it_named_and_no_later_one(self) -> None:
+        said = line("park", mend=True, fairway="", why="trunk is red at ef27aec3 (verify) and the trunk mender's "
+                                                        "2 attempt(s) did not clear it")
+        landed = (line("mend", commit=RED, attempt=2), line("mended", commit=FIX, red=RED, attempt=2), said)
+        self.assertIsNone(self.turn(RED, *landed))
+        wanted = self.turn(FIX, *landed)
+        assert wanted is not None
+        self.assertEqual((wanted["commit"], wanted["attempt"]), (FIX, 1))
+
 
 if __name__ == "__main__":
     unittest.main()

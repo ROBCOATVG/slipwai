@@ -485,9 +485,12 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
         return None
     after = since_red(harbour)
     mends = [index for index, e in enumerate(after) if e.kind == "mend" and e.fields.get("job") == TRUNK]
-    if any(e.kind == "park" and e.fields.get("mend") for e in after):
-        return None
     red = str(said.get("commit", ""))
+    # A person holds the commit their park named and no other: trunk red at a later commit is a fix that
+    # landed after the park was written, or one a person pushed, and is looked at like any other.
+    if any(e.kind == "park" and e.fields.get("mend") and f"red at {red[:8]}" in str(e.fields.get("why", ""))
+           for e in after):
+        return None
     before = ""
     attempt = 1
     if mends:

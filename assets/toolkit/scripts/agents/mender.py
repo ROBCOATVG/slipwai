@@ -478,6 +478,13 @@ def since_red(harbour: list[logs.Entry]) -> list[logs.Entry]:
     return []
 
 
+def carries(red: str, landed: str) -> bool:
+    """Whether the commit CI calls red has the mender's landed fix in it: the fix itself, or one after it."""
+    if not red or not landed:
+        return False
+    return red.startswith(landed[:8]) or git("merge-base", "--is-ancestor", landed, red).returncode == 0
+
+
 def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callable[[str], dict]) -> dict | None:
     """What a red trunk needs started now — the attempt's `told` — or None. A `park` line, as `told["park"]`,
     once every attempt is spent."""
@@ -507,6 +514,8 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
             attempt, before = int(last.fields.get("attempt", 1)) + 1, "the last attempt ended with no word"
         elif outcome.kind == "mended" and red.startswith(str(last.fields.get("commit", ""))[:8]):
             return None  # the fix has landed; trunk's CI has not finished with it yet
+        elif outcome.kind == "mended" and not carries(red, str(outcome.fields.get("commit", ""))):
+            return None  # red at a commit pushed before the fix landed; CI has not reached the fix yet
         elif outcome.kind == "mended":
             # Its fix landed and trunk is red at a later commit: another failure, or the same one seen
             # where only CI shows it. That is the mender's too, with its attempts afresh, until

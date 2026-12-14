@@ -16,4 +16,10 @@ mended on its branch by a session told what the gate said, and handed on again, 
 The next idea is not started until the one before it is on trunk, since two modelled side by side took the
 same slice ids.
 
+**A person's feedback records stay on the board while their work is charted.** The session that charted one
+item committed two other records with it, and they left the checkout with its branch: the Feedback card
+listed one item of three. What is kept uncommitted under `docs/feedback/` and `docs/intake/` is put back
+after the stage. A refused chart is mended in a worktree of its branch, so the checkout the board is drawn
+from does not move.
+
 **Catch-up:** `slipwai upgrade`.

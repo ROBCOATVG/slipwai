@@ -51,7 +51,7 @@ TRIES = 3
 LANDING, REFUSED, CHARTED = "landing", "refused", "charted"
 #: What the session that mends a refused chart is asked.
 REPAIR = (
-    "The branch you are on, {branch}, charts more work for specs/{feature} from docs/intake/{slug}/: the slices "
+    "This worktree is on {branch}, which charts more work for specs/{feature} from docs/intake/{slug}/: the slices "
     "it added to the model, the chart and specs/{feature}/story-split.md, and what it amended in the "
     "specification. The harbourmaster ran the full gate on it rebased onto trunk and refused to land it: "
     "{why} Read commands/launch.md and commands/chart.md for the rules of a chart and a split, and run the "
@@ -188,8 +188,41 @@ def step(script: str) -> tuple[int, str]:
     return done.returncode, (said[-1] if said else "")[:400]
 
 
-def session(asked: str) -> int:
-    """One headless session in this checkout, told it is the launch. Its exit status, or 2 where none can run."""
+#: What a person and the board keep here uncommitted: every feedback record, and every idea still waiting.
+KEPT = ("docs/feedback", "docs/intake")
+
+
+def kept(but: str) -> dict[Path, bytes]:
+    """The bytes of every file under `KEPT`, but for the idea being carried, before a stage's session runs.
+
+    A session that commits with everything it finds takes these onto its branch, and they leave this checkout
+    with it when the stage steps back to trunk: two of a person's three feedback records went that way, and
+    the board listed one."""
+    found: dict[Path, bytes] = {}
+    for place in KEPT:
+        for path in sorted((ROOT / place).rglob("*")) if (ROOT / place).is_dir() else []:
+            if path.is_file() and (ROOT / "docs/intake" / but) not in path.parents:
+                try:
+                    found[path] = path.read_bytes()
+                except OSError:
+                    continue
+    return found
+
+
+def put_back(held: dict[Path, bytes]) -> list[str]:
+    """Write back each kept file this checkout no longer has. Never over one that is there."""
+    back = []
+    for path, body in held.items():
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+            back.append(path.relative_to(ROOT).as_posix())
+    return back
+
+
+def session(asked: str, where: Path | None = None) -> int:
+    """One headless session, here or in a worktree, told it is the launch. Its exit status, or 2 where none
+    can run."""
     try:
         chosen, _ = harness.choose()
     except harness.NoHarness as refusal:
@@ -197,25 +230,30 @@ def session(asked: str) -> int:
         return 2
     template, _ = harness.template(chosen)
     line = template.replace("{prompt}", shlex.quote(asked))
-    return harness.run_session(shlex.split(line), ROOT, {**harness.child_environment(chosen), "SLIPWAI_STAGE": "launch"})
+    environment = {**harness.child_environment(chosen), "SLIPWAI_STAGE": "launch"}
+    return harness.run_session(shlex.split(line), where or ROOT, environment)
 
 
 def repair(feature: str, slug: str) -> int:
-    """Mend the chart trunk's gate refused, on the branch it is on, and hand that branch on again."""
+    """Mend the chart trunk's gate refused, in a worktree of its branch, and hand that branch on again.
+
+    A worktree, because this checkout holds a person's uncommitted records, some of which the branch tracks:
+    git will not switch over them, and nothing here should move while the board is drawn from it."""
     import landing  # noqa: PLC0415 — beside this script; asked only by the process that carries
 
     said = state().get(slug, {})
     branch, why = str(said.get("branch", "")), str(said.get("why", ""))
     note(slug, tries=int(said.get("tries", 0)) + 1)
-    left = landing.git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip() or landing.trunk()
     before = landing.git("rev-parse", branch).stdout.strip()
-    switched = landing.git("switch", "--quiet", branch)
-    if switched.returncode:
+    berth = home() / f"more-work-{slug}"
+    landing.git("worktree", "remove", "--force", str(berth))
+    made = landing.git("worktree", "add", "--force", str(berth), branch)
+    if made.returncode:
         note(slug, why=f"{why} — and its branch {branch} could not be checked out to mend it: "
-                       f"{(switched.stderr or switched.stdout).strip()[:300]}")
+                       f"{(made.stderr or made.stdout).strip()[:300]}")
         return 1
     try:
-        code = session(REPAIR.format(branch=branch, feature=feature, slug=slug, why=why))
+        code = session(REPAIR.format(branch=branch, feature=feature, slug=slug, why=why), berth)
         if code or landing.git("rev-parse", branch).stdout.strip() == before:
             note(slug, why=f"{why} — and a session sent to mend it committed nothing")
             return code or 1
@@ -223,7 +261,7 @@ def repair(feature: str, slug: str) -> int:
         print(f"more work: {landing.hand_on(branch, f'More work {slug}')}", flush=True)
         return 0
     finally:
-        landing.git("switch", "--quiet", left)
+        landing.git("worktree", "remove", "--force", str(berth))
 
 
 def carry() -> int:
@@ -240,6 +278,7 @@ def carry() -> int:
     note(slug, tries=tries, feature=feature, why="", at="model")
     # While a fleet runs, nothing is committed on local trunk: the model is written on a stage's branch,
     # which the launch carries on and hands to the harbourmaster with the chart.
+    held = kept(slug)
     aside, left = landing.step_aside("launch", slug)
     try:
         if models() and not feature_stages.extension_modelled(ROOT, slug):
@@ -260,6 +299,8 @@ def carry() -> int:
         head = landing.git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
         if aside and head == aside:
             print(f"more work: {landing.step_back(aside, left, f'More work {slug}')}", flush=True)
+        if back := put_back(held):
+            print(f"more work: put back {', '.join(back)}, which the stage's commit took with it", flush=True)
 
 
 def main(argv: list[str]) -> int:

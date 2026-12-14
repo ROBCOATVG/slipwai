@@ -78,6 +78,20 @@ class MoreWorkTest(unittest.TestCase):
         self.assertEqual(self.more.state()["closing-date"]["at"], "charted", "no fleet: the chart is here")
         self.assertEqual(self.more.waiting(), [], "the chart holds its slice")
 
+    def test_what_a_person_keeps_uncommitted_here_is_put_back_after_a_stage_took_it(self) -> None:
+        """A launch session committed two of a person's three feedback records with its chart. They left the
+        checkout with the branch, and the board listed one."""
+        record = self.root / "docs/feedback/0002-bigger-buttons.md"
+        record.parent.mkdir(parents=True)
+        record.write_text("---\nby: person\n---\nBigger buttons.\n", encoding="utf-8")
+        self.idea("later-idea", feedback="0002")
+        self.stage("launch.py", f"(root / 'specs/ordering/chart.yaml').write_text({CHARTED!r}, encoding='utf-8')\n"
+                                "import shutil\n(root / 'docs/feedback/0002-bigger-buttons.md').unlink()\n"
+                                "shutil.rmtree(root / 'docs/intake/later-idea')")
+        self.assertEqual(self.more.carry(), 0)
+        self.assertIn("Bigger buttons.", record.read_text(encoding="utf-8"))
+        self.assertTrue((self.root / "docs/intake/later-idea/feedback").is_file(), "the idea still waiting")
+
     def handed_on(self, slug: str = "closing-date") -> None:
         """As a fleet leaves it: the idea's folder gone with its chart onto a branch the harbourmaster has."""
         shutil.rmtree(self.root / "docs/intake" / slug)

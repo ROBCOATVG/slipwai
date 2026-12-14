@@ -10,6 +10,7 @@ from __future__ import annotations
 import unittest
 from typing import Any, ClassVar
 
+import checkout_packages  # noqa: F401
 from test_mender_needs import load
 
 from slipwai import logs

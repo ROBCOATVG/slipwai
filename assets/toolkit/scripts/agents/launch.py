@@ -79,12 +79,15 @@ def chart_and_split() -> int:
     # While a fleet is running, a commit on local trunk is one the harbourmaster cannot bring forward: the
     # session works on a branch of its own, which is pushed and landed through the full gate (`landing.py`).
     aside, left = landing.step_aside("launch", feature() or "feature")
+    # Which idea this launch charts, asked before the session: once its slices are charted the stages are
+    # about the next idea waiting, and asking again then said the session had split nothing.
+    charting = extension()
     try:
         exited = harness.run_session(shlex.split(line), ROOT, environment)
         if exited:
             print(f"launch: the session exited {exited}; nothing was cast off", file=sys.stderr)
             return exited
-        if not split():
+        if not (feature_stages.extension_split(ROOT, charting) if charting else split()):
             print(f"launch: the session ended without a split{' of ' + feature() if feature() else ''}, so there "
                   "is nothing to light a captain for; read its "
                   "last lines above — a park there names what a person has to decide", file=sys.stderr)

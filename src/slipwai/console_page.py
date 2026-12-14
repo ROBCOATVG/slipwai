@@ -11,7 +11,8 @@ routes and draws its own turns, with `textContent` throughout — what the agent
 out of a project's files on the way.
 
 **A talk about one waiting thing.** *Talk about this* on a row of the inbox (`waiting_inbox.talk_button`) opens
-the dock on that row: it says which question the talk is about, puts the question to the session, and shows a
+the dock on that row in a conversation of its own: it ends the one before, says which question the talk is
+about, puts the question to the session, and shows a
 box for the answer under the conversation. The session still cannot act, so the answer is the person's: typed,
 or drafted from the talk at a press and then theirs to change, and sent by the board's own `/tell` to the slice
 that asked. What the talk is about is kept in the browser, so the reload a build causes does not lose it.
@@ -145,10 +146,18 @@ SCRIPT = DRAW + """
       input.value = ''; busy = true; drawWaiting(log, true, false); paint(); poll();
       return true;
     };
-    document.addEventListener('click', event => {
+    const afresh = async () => {
+      await post('/console/reset', {});
+      log.querySelectorAll('.turn').forEach(one => one.remove());
+      empty.hidden = false; at = 0; busy = false; last = ''; mine.value = ''; paint();
+    };
+    document.addEventListener('click', async event => {
       const press = event.target.closest('[data-w-talk]');
       if (!press) return;
       const found = JSON.parse(press.dataset.wTalk);
+      // Its own conversation: a talk about this row opened on the end of whatever was last asked read
+      // as one more question in that, and the draft of its answer drew on both.
+      await afresh();
       topicIs(found); show(true);
       const where = [found.fairway, found.slice, found.question].filter(Boolean).join(' · ');
       ask('Talk this through with me before I answer it (' + where + '): "' + (found.asked || found.title) +
@@ -174,11 +183,7 @@ SCRIPT = DRAW + """
     card.querySelector('form').addEventListener('submit', event => { event.preventDefault(); ask(input.value); });
     stop.addEventListener('click', () => post('/console/cancel', {}));
     card.querySelectorAll('[data-ask]').forEach(one => one.addEventListener('click', () => ask(one.dataset.ask)));
-    card.querySelector('[data-clear]').addEventListener('click', async () => {
-      await post('/console/reset', {});
-      log.querySelectorAll('.turn').forEach(one => one.remove());
-      empty.hidden = false; at = 0; busy = false; paint(); poll();
-    });
+    card.querySelector('[data-clear]').addEventListener('click', async () => { await afresh(); poll(); });
     poll();
   }
 }

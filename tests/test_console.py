@@ -159,6 +159,13 @@ class ProtocolTest(BoardTest):
         self.assertIn("data-draft>Draft it for me<", page)
         self.assertIn("post('/tell', {fairway: topic.fairway", page, "sent by the board's own answer route")
 
+    def test_a_talk_about_a_waiting_thing_is_a_conversation_of_its_own(self) -> None:
+        page = self.get("/voyage")[1]
+        press = page[page.index("closest('[data-w-talk]')"):]
+        self.assertLess(press.index("await afresh()"), press.index("ask('Talk this through"),
+                        "the conversation before is ended before the question is put")
+        self.assertIn("await post('/console/reset', {});", page[page.index("const afresh"):])
+
 
 class AgentCommandTest(unittest.TestCase):
     """What the real session is started with, off a stub `claude` on the path."""

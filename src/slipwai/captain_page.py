@@ -123,7 +123,8 @@ function paint() {
     }
     const flag = ['parked', 'park', 'refused', 'question', 'fix-trunk'].includes(l.kind);
     html += `<div class="row${l.kind === 'heartbeat' ? ' quiet' : ''}${flag ? ' flag' : ''}" data-i="${i}">`
-      + `<span class="t">${clock(l.t)}</span><span class="who ${l.who}">${l.who === 'person' ? esc(l.name || 'you') : l.who}</span>`
+      + `<span class="t">${clock(l.t)}</span>`
+      + `<span class="who ${l.who}">${l.who === 'person' ? esc(l.name || 'you') : l.who}</span>`
       + `<span class="what"><span class="k">${esc(l.kind)}</span>${esc(l.what)}<button class="rawbtn">raw</button>`
       + `${spent(l.timing)}</span><span class="raw">${esc(JSON.stringify(l.line))}</span></div>`;
   }

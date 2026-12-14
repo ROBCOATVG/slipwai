@@ -139,7 +139,7 @@
 # why: 2026-12-11 a5cef60e0aa946dd a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots
 # why: 2026-12-11 f216a9c8e34aa1ad a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots; a run that moved the branch does not count against the ceiling
 # why: 2026-12-11 545a4a55d732c809 a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots; a run that moved the branch does not count against the ceiling
-# why: 2026-12-14 79263857f141f43f talk.py keeps the sender's login beside a message, outside its signature, only where the board names one; prepare-commit-msg adds a co-author only where SLIPWAI_PERSON is set, which nothing sets on macOS or Linux at a person's own machine
+# why: 2026-12-14 e8dcb60767213b89 talk.py keeps the sender's login beside a message, outside its signature, only where the board names one; prepare-commit-msg adds a co-author only where SLIPWAI_PERSON is set, which nothing sets on macOS or Linux at a person's own machine
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -167,8 +167,6 @@
 0bb78e2d4ce5a8939a38480d08d12923db024517829a6c8fea6d1b480a242045  event-modelling-postgres-toy-serve  scripts/check-decisions.py
 0bb78e2d4ce5a8939a38480d08d12923db024517829a6c8fea6d1b480a242045  standard-memory-none  scripts/check-decisions.py
 0bb78e2d4ce5a8939a38480d08d12923db024517829a6c8fea6d1b480a242045  standard-postgres-toy-serve  scripts/check-decisions.py
-0d9ff069409fec91bfc296c14bc913cec77904f6dcf736e7c1ac37214018ca88  event-modelling-postgres-toy-serve  scripts/backing-services.py
-0d9ff069409fec91bfc296c14bc913cec77904f6dcf736e7c1ac37214018ca88  standard-postgres-toy-serve  scripts/backing-services.py
 0e5bfd8cc725c921cc5d4e62ac852bd7399eb846886e8a0fb50006e8d9aecec8  event-modelling-memory-none  scripts/event-model/workspace.ts
 0e5bfd8cc725c921cc5d4e62ac852bd7399eb846886e8a0fb50006e8d9aecec8  event-modelling-postgres-toy-serve  scripts/event-model/workspace.ts
 10ad96b14330fc6a15c81b7d8ce7bbb01e90a700af316321800116d0f810b517  event-modelling-memory-none  scripts/event-model/model.ts
@@ -537,6 +535,8 @@ cdab3a94430ae223bcd6d70c4263f8ee60251214f7ecddee4ea406091023f650  event-modellin
 cdab3a94430ae223bcd6d70c4263f8ee60251214f7ecddee4ea406091023f650  event-modelling-postgres-toy-serve  scripts/agents/beside.py
 cdab3a94430ae223bcd6d70c4263f8ee60251214f7ecddee4ea406091023f650  standard-memory-none  scripts/agents/beside.py
 cdab3a94430ae223bcd6d70c4263f8ee60251214f7ecddee4ea406091023f650  standard-postgres-toy-serve  scripts/agents/beside.py
+ce440f2b9aac3cc42a956aa6888224378278bb01bbeaa4c8c7a24d8bd8287a7d  event-modelling-postgres-toy-serve  scripts/backing-services.py
+ce440f2b9aac3cc42a956aa6888224378278bb01bbeaa4c8c7a24d8bd8287a7d  standard-postgres-toy-serve  scripts/backing-services.py
 d02363c6e32a8b8d30ec884f90170d44e622f7e0c79f27d5657fd1cf2a665871  event-modelling-memory-none  scripts/agents/surfaces.py
 d02363c6e32a8b8d30ec884f90170d44e622f7e0c79f27d5657fd1cf2a665871  event-modelling-postgres-toy-serve  scripts/agents/surfaces.py
 d02363c6e32a8b8d30ec884f90170d44e622f7e0c79f27d5657fd1cf2a665871  standard-memory-none  scripts/agents/surfaces.py

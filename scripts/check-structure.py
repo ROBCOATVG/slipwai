@@ -66,6 +66,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
                     "app_version",
                     # What this machine's owner lets a board on it offer, and where a browser reaches it.
                     "machine_policy",
+                    # Who is at a board several people share, on the gateway's word (phase 4 of hosting).
+                    "people",
                     # What every catch-up page shares — its opening section and where a finished one is
                     # archived — here so the command page in `parts` and the writers in `assembly` both reach it.
                     "catch_up_page",

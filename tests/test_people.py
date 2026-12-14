@@ -96,7 +96,7 @@ class PeopleTest(unittest.TestCase):
         self.assertEqual(self.as_("alice", people.stamped, {"person": "bob"}), {"person": "bob"})
 
     def test_a_message_names_its_sender_outside_its_signature(self) -> None:
-        home = Path(tempfile.mkdtemp())
+        home = talk.place(Path(tempfile.mkdtemp()), "api", "S1")
         sent = talk.send(home, "say", "ship it", person="alice")
         self.assertEqual(sent["person"], "alice")
         self.assertTrue(talk.genuine(home, sent))

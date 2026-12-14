@@ -1,0 +1,98 @@
+"""Feedback a person confirmed about merged work reaches the chart with nobody pressing anything.
+
+One project's three confirmed items were sent to the captain of a stream that had finished. No captain was
+running to read them, a captain can chart nothing, and the board said each had been handed on.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+import checkout_packages  # noqa: F401
+
+from slipwai.assets import TOOLKIT_ROOT
+
+CHART = "v: 1\nfeature: ordering\nfairways:\n  ORD:\n    context: ordering\nslices:\n  L01:\n    fairway: ORD\n"
+CHARTED = CHART + "  L02:\n    fairway: ORD\n    feature: ordering\n    intake: closing-date\n"
+#: A stage's script, standing in: it does what the stage is for and says so.
+STAGE = "import pathlib, sys\nroot = pathlib.Path(__file__).resolve().parents[2]\n{does}\nprint('{name} done')\n"
+
+
+class MoreWorkTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        shutil.copytree(TOOLKIT_ROOT / "scripts/agents", self.root / "scripts/agents")
+        (self.root / "project.json").write_text(json.dumps({"layout": {"delivery": "."}}), encoding="utf-8")
+        (self.root / "specs/ordering").mkdir(parents=True)
+        (self.root / "specs/ordering/spec.md").write_text("# Ordering\n", encoding="utf-8")
+        (self.root / "specs/ordering/chart.yaml").write_text(CHART, encoding="utf-8")
+        self.idea("closing-date", feedback="0001")
+        self.stage("model.py", "sys.exit(2)")
+        self.stage("launch.py", f"(root / 'specs/ordering/chart.yaml').write_text({CHARTED!r}, encoding='utf-8')")
+        self.more = self.load()
+
+    def idea(self, slug: str, feedback: str = "") -> None:
+        folder = self.root / "docs/intake" / slug
+        folder.mkdir(parents=True)
+        (folder / "brief.md").write_text("# Closing shows the wrong date\n", encoding="utf-8")
+        (folder / "extends").write_text("ordering\n", encoding="utf-8")
+        if feedback:
+            (folder / "feedback").write_text(f"{feedback}\n", encoding="utf-8")
+
+    def stage(self, script: str, does: str) -> None:
+        (self.root / "scripts/agents" / script).write_text(STAGE.format(does=does, name=script), encoding="utf-8")
+
+    def load(self) -> Any:
+        agents = self.root / "scripts/agents"
+        held = [name for name in sys.modules if name in ("harness", "logs", "feature_stages", "landing", "fleet")]
+        saved = {name: sys.modules.pop(name) for name in held}
+        self.addCleanup(sys.modules.update, saved)
+        sys.path.insert(0, str(agents))
+        self.addCleanup(sys.path.remove, str(agents))
+        spec = importlib.util.spec_from_file_location("more_work_under_test", agents / "more_work.py")
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_an_idea_from_confirmed_feedback_is_due_and_one_a_person_ingested_is_theirs(self) -> None:
+        self.assertEqual(self.more.due(), ("ordering", "closing-date"))
+        (self.root / "docs/intake/closing-date/feedback").unlink()
+        self.assertEqual(self.more.waiting(), [])
+        self.assertEqual(self.more.due(), ("", ""))
+
+    def test_it_is_carried_to_the_chart_and_then_waits_for_nothing(self) -> None:
+        self.assertEqual(self.more.carry(), 0)
+        self.assertEqual(self.more.state()["closing-date"]["at"], "landing")
+        self.assertEqual(self.more.waiting(), [], "the chart holds its slice")
+        self.assertEqual(self.more.start(), "")
+
+    def test_a_chart_on_its_way_to_trunk_is_not_carried_a_second_time(self) -> None:
+        self.more.note("closing-date", tries=1, at="landing")
+        self.assertEqual(self.more.due(), ("", ""))
+
+    def test_one_that_keeps_failing_is_left_for_a_person_with_why_and_never_dropped(self) -> None:
+        self.stage("launch.py", "print('the session ended without a split'); sys.exit(1)")
+        for _ in range(self.more.TRIES):
+            self.assertEqual(self.more.due(), ("ordering", "closing-date"))
+            self.assertEqual(self.more.carry(), 1)
+        self.assertEqual(self.more.due(), ("", ""), "its tries are spent")
+        said = self.more.state()["closing-date"]
+        self.assertEqual(said["tries"], self.more.TRIES)
+        self.assertIn("the session ended without a split", said["why"])
+        self.assertEqual(self.more.waiting(), ["closing-date"], "still owed")
+        with mock.patch.object(self.more, "start", return_value=""):
+            self.more.main(["--again", "closing-date"])
+        self.assertEqual(self.more.state()["closing-date"]["tries"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

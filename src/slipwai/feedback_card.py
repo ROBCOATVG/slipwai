@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .demos import HAND, accept, mark_opened, opened
-from .feedback import HOLDS, ROUTES, Item, capture, confirm, drop, find, items
+from .feedback import HOLDS, ROUTES, Item, capture, carried, confirm, drop, find, items
 from .film import films_of
 from .intake_feedback import WHERE, new_scope
 from .page_shell import esc
@@ -241,7 +241,8 @@ def ledger_html(found: list[Item]) -> str:
     lines = "".join(
         f'<tr><td class="num">{one.number}</td><td>{esc(one.title)}</td>'
         f'<td>{esc(ROUTES.get(one.route, "—") if one.state == "confirmed" else "Dropped")}</td>'
-        f'<td>{esc(one.fields.get("became", ""))}</td><td><code>{esc(one.path.name)}</code></td></tr>'
+        f'<td>{esc(" — ".join(part for part in (one.fields.get("became", ""), carried(one)) if part))}</td>'
+        f'<td><code>{esc(one.path.name)}</code></td></tr>'
         for one in done)
     return (f'<h3>Every item, and what it turned into</h3><div style="overflow-x:auto"><table><tr><th>#</th>'
             f"<th>What you said</th><th>Route</th><th>Became</th><th>Record</th></tr>{lines}</table></div>")

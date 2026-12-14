@@ -1499,6 +1499,21 @@ def data_gone(state: dict, mark: str) -> bool:
     return bool(mark and state.get("data") and state["data"] != mark)
 
 
+def backing(where: Path, env: dict[str, str]) -> bool:
+    """Whether the Compose file has a service a plain `up` starts: one in no profile.
+
+    A project on an embedded store keeps no database and no sign-in server there, only its own apps, each in
+    the `app` profile. `docker compose up` then says *no service selected* and fails, and Try it stopped at
+    *starting the database and sign-in* with nothing to start. True where Docker will not say, so what is
+    wrong is said by the `up` itself."""
+    try:
+        told = subprocess.run(["docker", "compose", "config", "--services"], cwd=where, env=env,
+                              capture_output=True, text=True, check=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return bool(told.stdout.split())
+
+
 def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
     where = workspace()
     commit = git("rev-parse", trunk())
@@ -1517,7 +1532,7 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
         if install and "install" in targets:
             step(state, "installing dependencies")
             run(["make", "install"], where, env, log)
-        if (where / "docker-compose.yml").is_file():
+        if (where / "docker-compose.yml").is_file() and backing(where, env):
             if fresh:
                 run(["docker", "compose", "down", "--volumes"], where, env, log)
             step(state, "starting the database and sign-in")
@@ -1554,8 +1569,7 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
 def down(state: dict, log: Path, forget: bool) -> None:
     stop_apps(state)
     where = workspace()
-    if (where / "docker-compose.yml").is_file():
-        env = environment(where)
+    if (where / "docker-compose.yml").is_file() and backing(where, env := environment(where)):
         run(["docker", "compose", "down", *(["--volumes"] if forget else [])], where, env, log)
     state.update(state="stopped", step="", runner=0, error="")
     write_state(state)

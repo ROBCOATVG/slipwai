@@ -55,7 +55,7 @@ class RulesTest(AgentBase):
                                         "STAND_IN_CAPTAIN": "stopper"})
         self.addCleanup(captain.kill)
         home = talk.place(logs.run_dir(self.root), "ORD", talk.CAPTAIN)
-        ends = time.monotonic() + 150
+        ends = time.monotonic() + 400  # a Windows runner took more than 150 seconds to reach the first stop
         while captain.poll() is None and time.monotonic() < ends:
             # Another stream's captain saying something wakes this one, which stops whatever is in flight.
             talk.send(home, "say", "how is it going?", by="captain:BIL")

@@ -143,6 +143,7 @@
 # why: 2026-12-14 7f8507b30aab6fee the trunk mender reads an attempt by the outcome after it, goes on after a fix that left trunk red, and a park holds only the commit it named
 # why: 2026-12-14 fa57eaf39d459412 talk.py keeps the sender's login beside a message, outside its signature, only where the board names one; prepare-commit-msg adds a co-author only where SLIPWAI_PERSON is set, which nothing sets on macOS or Linux at a person's own machine
 # why: 2026-12-14 dc442ff84ba0e5f8 the trunk mender starts nothing at a red commit that does not carry its landed fix
+# why: 2026-12-14 14e11790d9ba4e3c tell --everyone refuses a need or a slice: a hand-back goes to its own stream
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -373,6 +374,10 @@
 7e177c4d281291f8897bae5e33d4cbea7949e83cda4d48c3837673a9b8ccd518  event-modelling-postgres-toy-serve  scripts/extensions/project.py
 7e177c4d281291f8897bae5e33d4cbea7949e83cda4d48c3837673a9b8ccd518  standard-memory-none  scripts/extensions/project.py
 7e177c4d281291f8897bae5e33d4cbea7949e83cda4d48c3837673a9b8ccd518  standard-postgres-toy-serve  scripts/extensions/project.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  event-modelling-memory-none  scripts/agents/fleet.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  standard-memory-none  scripts/agents/fleet.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  standard-postgres-toy-serve  scripts/agents/fleet.py
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  event-modelling-memory-none  scripts/agents/drawing_budget.py
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  event-modelling-postgres-toy-serve  scripts/agents/drawing_budget.py
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  standard-memory-none  scripts/agents/drawing_budget.py
@@ -408,10 +413,6 @@
 94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  event-modelling-postgres-toy-serve  .githooks/prepare-commit-msg
 94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  standard-memory-none  .githooks/prepare-commit-msg
 94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  standard-postgres-toy-serve  .githooks/prepare-commit-msg
-958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  event-modelling-memory-none  scripts/agents/fleet.py
-958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
-958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  standard-memory-none  scripts/agents/fleet.py
-958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  standard-postgres-toy-serve  scripts/agents/fleet.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  event-modelling-memory-none  scripts/check-crossing.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  event-modelling-postgres-toy-serve  scripts/check-crossing.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  standard-memory-none  scripts/check-crossing.py

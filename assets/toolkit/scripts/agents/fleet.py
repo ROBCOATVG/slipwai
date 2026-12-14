@@ -440,6 +440,12 @@ UNCHECKED = ("every --need a session hands back says how it is proved done, one 
              "`make:<target>`; `merged:<slice>`; `decide` for a product question; or `person` where only a "
              "person can do it — a device in their hand, an account, a secret — and nothing else. A need with "
              "no check waits for a person to tick it")
+#: What a broadcast that carries a need, or names a slice, is told. One slice's session sent its hand-back with
+#: `--everyone` and its stream's name after it: the name became the first word of the message, and every other
+#: stream was given a copy of a question that was not its own, under an id its own log had already used.
+ONE_STREAM = ("`--everyone` carries no `--need` and no `--slice`: a need, and a word about one slice, go to the "
+              "stream that slice is in. Name that stream first — `fleet.py tell <stream> --slice <id> ...` — "
+              "and say it once")
 #: The spelling that makes a need a decision.
 DECIDE = "decide"
 #: A need that asks somebody to accept an ADR. Nobody on a run may, so a slice that raised one stopped for a
@@ -729,6 +735,8 @@ def main(argv: list[str]) -> int:
     if parsed.verb == "tell":
         words = list(parsed.words)
         named = words.pop(0) if words and not parsed.everyone else None
+        if parsed.everyone and (parsed.need or parsed.slice):
+            raise SystemExit(ONE_STREAM)
         checks = list(parsed.check) + [""] * (len(parsed.need) - len(parsed.check))
         if parsed.plain and len(parsed.plain) != len(parsed.need):
             raise SystemExit(f"--plain is one per --need, in order: {len(parsed.need)} need(s) and "

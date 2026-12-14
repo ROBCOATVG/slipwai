@@ -140,6 +140,23 @@ class QuestionNumberTest(unittest.TestCase):
         asked = [e for e in logs.fold(log.read_text(encoding="utf-8").splitlines()) if e.kind == "question"]
         self.assertEqual([str(e.fields["id"]) for e in asked], ["ORD-01-decide-2"])
 
+    def test_a_need_is_not_broadcast_to_every_stream(self) -> None:
+        """One slice's session sent its hand-back with `--everyone`, three times, and four other streams were
+        each given three questions that were not theirs."""
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, True)
+        shutil.copytree(TOOLKIT_ROOT / "scripts/agents", root / "scripts/agents")
+        (root / "project.json").write_text(json.dumps({"layout": {"delivery": "."}}), encoding="utf-8")
+        (root / "specs/ordering").mkdir(parents=True)
+        (root / "specs/ordering/chart.yaml").write_text(CHART, encoding="utf-8")
+        done = subprocess.run(
+            [sys.executable, str(root / "scripts/agents/fleet.py"), "tell", "--everyone", "ORD", "--slice", "ORD-01",
+             "--need", "a follow-up slice", "--check", "decide", "the reminder needs a slice nobody has charted"],
+            capture_output=True, text=True, cwd=root, check=False)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("go to the stream that slice is in", done.stderr)
+        self.assertFalse(list((root / ".slipwai").rglob("*.jsonl")), "nothing was written to any stream")
+
 
 if __name__ == "__main__":
     unittest.main()

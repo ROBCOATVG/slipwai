@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import unittest
 from typing import Any, ClassVar
+from unittest import mock
 
 import checkout_packages  # noqa: F401
 from test_mender_needs import load
@@ -56,7 +57,7 @@ class TrunkTurnTest(unittest.TestCase):
     def test_a_person_is_asked_once_as_many_fixes_as_may_have_landed_and_left_it_red(self) -> None:
         landed = [entry for n in range(self.mender.LANDED_AT_MOST)
                   for entry in (line("mend", commit=RED, attempt=1), line("mended", commit=f"{n}" * 40, red=RED))]
-        wanted = self.turn(FIX, *landed)
+        wanted = self.turn(str(landed[-1].fields["commit"]), *landed)
         assert wanted is not None
         self.assertIn("park", wanted)
 
@@ -75,6 +76,19 @@ class TrunkTurnTest(unittest.TestCase):
         wanted = self.turn(FIX, *landed)
         assert wanted is not None
         self.assertEqual((wanted["commit"], wanted["attempt"]), (FIX, 1))
+
+    def test_red_at_a_commit_pushed_before_the_fix_landed_waits_for_ci_to_reach_the_fix(self) -> None:
+        """A commit pushed while the mender worked went red for the same reason a minute after the fix
+        landed, and a second mender was sent at a trunk its fix was already on."""
+        earlier = "d4941e66" + "0" * 32
+        with mock.patch.object(self.mender, "git", return_value=mock.Mock(returncode=1)):
+            self.assertIsNone(self.turn(earlier, line("mend", commit=RED, attempt=2),
+                                        line("mended", commit=FIX, red=RED, attempt=2)))
+        with mock.patch.object(self.mender, "git", return_value=mock.Mock(returncode=0)):
+            wanted = self.turn(earlier, line("mend", commit=RED, attempt=2),
+                               line("mended", commit=FIX, red=RED, attempt=2))
+        assert wanted is not None
+        self.assertEqual(wanted["attempt"], 1)
 
 
 if __name__ == "__main__":

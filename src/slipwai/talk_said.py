@@ -29,6 +29,7 @@ from typing import Any
 from . import talk
 from .deck import entries, feature_of, streams
 from .logs import run_dir
+from .people import stamped, who
 from .talk_placed import said, slice_named
 
 #: Where the board keeps the little it records about conversations, under the run folder: what a person has
@@ -67,7 +68,8 @@ def say(root: Path, fairway: str, slice_id: str, text: str, mode: str = "wait", 
     known(root, fairway)
     if not text.strip():
         raise ValueError("a message needs something to say")
-    return talk.send(home(root, fairway, slice_id), "say", text, mode, by or teller(), of=of, feature=feature)
+    return talk.send(home(root, fairway, slice_id), "say", text, mode, by or teller(), of=of, feature=feature,
+                     person=who())
 
 
 def steer(root: Path, fairway: str, slice_id: str, kind: str, why: str = "", of: str = "") -> dict[str, Any]:
@@ -77,7 +79,7 @@ def steer(root: Path, fairway: str, slice_id: str, kind: str, why: str = "", of:
     if not slice_id:
         raise ValueError("pause, resume, stop and withdraw name the slice they are for")
     known(root, fairway)
-    return talk.send(home(root, fairway, slice_id), kind, why, by=talk.PERSON, of=of)
+    return talk.send(home(root, fairway, slice_id), kind, why, by=talk.PERSON, of=of, person=who())
 
 
 def receipt_line(root: Path, fairway: str, slice_id: str, message: dict[str, Any]) -> str:
@@ -165,8 +167,9 @@ def tell_every_captain(root: Path, message: str) -> dict[str, Any]:
     every = every_stream(root)
     if not every:
         raise ValueError("no stream has a log here yet, so there is no captain to tell")
-    ids = {fairway: talk.send(home(root, fairway), "say", message, by=talk.PERSON)["id"] for fairway in every}
-    record = {"t": talk.now(), "text": message.strip(), "ids": ids}
+    ids = {fairway: talk.send(home(root, fairway), "say", message, by=talk.PERSON, person=who())["id"]
+           for fairway in every}
+    record = stamped({"t": talk.now(), "text": message.strip(), "ids": ids})
     path = told_all_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     with WRITING:

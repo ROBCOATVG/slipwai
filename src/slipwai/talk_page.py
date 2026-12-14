@@ -21,6 +21,7 @@ from typing import Any
 
 from .board_read import read
 from .page_shell import esc
+from .people import named
 from .talk_fold import person_answers, placed_for, turns
 from .talk_said import home
 from .turn_cards import STYLE as CARDS
@@ -197,6 +198,12 @@ def answered_by(by: str) -> str:
     return {"rule": "the captain's rule", "skipper": "the skipper"}.get(by, by or "someone")
 
 
+def speaker(one: dict[str, Any]) -> str:
+    """Who said it, for this reader: the fold, shared by every window, says "You" for any person."""
+    who = str(one["who"])
+    return named(one.get("person"), "You") + who.removeprefix("You") if who.startswith("You") else who
+
+
 def said_html(one: dict[str, Any], name: str, how: str, extra: str = "") -> str:
     """A person's message, its receipt beneath it, what can still be done with it, and the reply."""
     acts = ""
@@ -212,7 +219,7 @@ def said_html(one: dict[str, Any], name: str, how: str, extra: str = "") -> str:
              if one["reply"] else "")
     bad = " bad" if one["tone"] == "bad" else ""
     return (f'<div class="said" id="m-{esc(one["id"])}"><div class="turn person{bad}"><b class="who">'
-            f'{esc(one["who"])}</b><span>{esc(one["text"])}</span></div>'
+            f'{esc(speaker(one))}</b><span>{esc(one["text"])}</span></div>'
             f'<span class="receipt {esc(one["tone"])}">{line}</span>{acts}</div>{reply}')
 
 

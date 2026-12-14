@@ -23,7 +23,8 @@ directory so the account the board runs as cannot change it.
   "sign_in": false,
   "origin": "https://board.example.org",
   "preview": "https://try-{port}.example.org",
-  "projects": "~/projects"
+  "projects": "~/projects",
+  "person": {"header": "X-Slipwai-User", "from": "10.0.0.5"}
 }
 ```
 
@@ -37,6 +38,7 @@ directory so the account the board runs as cannot change it.
 | `origin` | The address a browser reaches the board at when a gateway stands in front of it. The board takes a POST from this origin and still refuses every other one |
 | `preview` | What a port on this machine is called from a browser elsewhere, with `{port}` where the number goes. Try it gives the app's address in this form and starts the browser app listening on every address, on a port a gateway forwards: see [Ports](#ports) |
 | `projects` | The one folder the board keeps its projects in. With it, nobody at the board is asked for a path on the machine: see [Folders](#folders) |
+| `person` | Who is at the board, where several people share it: the header a gateway names the signed-in person in, and the one address that gateway reaches the board from. See [People](#people) |
 
 A value outside a list is not shown at all. It is not greyed out and no reason is printed beside it.
 
@@ -48,6 +50,32 @@ why.
 The policy is not a security boundary. It decides what slipwai offers. What an agent on the machine can
 reach is decided by the account it runs as and by the network, and a harness has its own managed settings
 for which provider it calls.
+
+## People
+
+A board on a person's own machine has one person at it, and says "you". A hosted board can be shared by a
+team. The gateway in front of it signs each person in and names their login in a header on every request,
+and the policy's `person` says which header and which address it comes from.
+
+The board believes the header only from that address. A request from anywhere else, an agent on the same
+machine included, names nobody, whatever its headers say. The gateway removes the header from what a browser
+sends, so only its own word reaches the board.
+
+With a person named:
+
+- **What they say is theirs.** A message to a slice or a captain, a steer, an answer, a tell to every
+  captain and the board's own log lines (Mark read, a need ticked, Go ahead) record the login beside what
+  they already said, as `"person": "<login>"`.
+- **Each reader is "you".** Threads, the captain's log and the Tell every captain strip say "you" for the
+  person reading and `@<login>` for anybody else. A record that names nobody is "you", as before.
+- **Their commits are theirs.** Whatever an action starts — a cast-off, a stage, an agent — is told whose
+  action it was, in `SLIPWAI_PERSON` and `SLIPWAI_PERSON_EMAIL`, and the project's
+  `.githooks/prepare-commit-msg` adds `Co-Authored-By: <login> <id+login@users.noreply.github.com>` to
+  every commit it makes, `--no-verify` ones included. The address is looked up on GitHub once per login.
+
+A run that several people steer has the person who started it as its co-author. What each of the others did
+is in its threads and log. A repository whose `core.hooksPath` points somewhere else (husky, lefthook) does
+not run the project's hooks, so its commits name nobody.
 
 ## Ports
 

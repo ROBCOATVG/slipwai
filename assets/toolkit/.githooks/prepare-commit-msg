@@ -1,0 +1,23 @@
+#!/bin/sh
+# Name the person a run was started for on every commit it makes, on a board several people share.
+#
+# A hosted board knows who pressed the button that started an agent, and tells it in SLIPWAI_PERSON and
+# SLIPWAI_PERSON_EMAIL (the keel's `people.py`). Each commit it makes then carries that person as a
+# co-author, so GitHub shows whose work it was. Anywhere else nothing is set, and this does nothing: a
+# commit made at a person's own machine is theirs already.
+#
+# prepare-commit-msg runs under `git commit --no-verify` as well, which is how the fleet commits.
+set -eu
+
+[ -n "${SLIPWAI_PERSON:-}" ] || exit 0
+
+case "$SLIPWAI_PERSON" in
+    *[!a-z0-9-]*) exit 0 ;;
+esac
+address=${SLIPWAI_PERSON_EMAIL:-$SLIPWAI_PERSON@users.noreply.github.com}
+case "$address" in
+    *[!A-Za-z0-9+.@-]*) exit 0 ;;
+esac
+
+git interpret-trailers --in-place --if-exists addIfDifferent \
+    --trailer "Co-Authored-By: $SLIPWAI_PERSON <$address>" "$1"

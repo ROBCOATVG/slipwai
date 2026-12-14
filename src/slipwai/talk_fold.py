@@ -174,7 +174,9 @@ def fold(home: Path) -> dict[str, Any]:
                       "id": receipt["id"], "who": who(message) if message else
                       "A file in its inbox", "text": text, "steer": steer, "state": receipt["state"],
                       "line": line, "tone": tone, "reply": receipt["reply"], "of": str(message.get("of", "")),
-                      "held": bool(receipt["why"])})
+                      "held": bool(receipt["why"]),
+                      # The sender's login on a board people share; drawn as the reader sees them (`talk_page`).
+                      "person": str(message.get("person", "")) if message else ""})
     for index, one in enumerate(lines):
         kind = one.get("kind")
         if kind == "ask":

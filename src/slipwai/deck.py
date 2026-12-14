@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .logs import Entry, Unreadable, deck_path, entry, fold, harbour_logs, read, run_dir, stream_lines
 from .logs import streams as stream_files
+from .people import PERSON, named, theirs
 from .session_log import said_plainly
 
 #: How many lines one stream shows by default. Enough to cover a slice; short enough to read.
@@ -130,7 +131,7 @@ def mark_read(root: Path, fairway: str, stamps: list[str]) -> str:
         raise ValueError(f"nothing to mark read: {fairway} has no unread decision at those instants")
     with (deck_path(root, feature, fairway)).open("a", encoding="utf-8") as handle:
         for one in wanted:
-            handle.write(entry("read", fairway=fairway, told=one).line())
+            handle.write(theirs(entry("read", fairway=fairway, told=one)).line())
     return f"marked {len(wanted)} decision(s) read in {fairway}"
 
 
@@ -158,7 +159,7 @@ def tick_need(root: Path, fairway: str, parked: str, need: int) -> str:
         raise ValueError(f"the park at {parked} has no need {need}")
     path = deck_path(root, feature_of(root, fairway), fairway)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(entry("need-done", fairway=fairway, parked=parked, need=need).line())
+        handle.write(theirs(entry("need-done", fairway=fairway, parked=parked, need=need)).line())
     return f"ticked need {need} of {fairway}'s park at {parked}"
 
 
@@ -176,7 +177,7 @@ def mend_again(root: Path, fairway: str, parked: str) -> str:
     if not any(e.kind in ("parked", "told") and e.t == parked and e.fields.get("needs") for e in found):
         raise ValueError(f"{fairway} has no hand-back with needs at {parked}")
     with deck_path(root, feature_of(root, fairway), fairway).open("a", encoding="utf-8") as handle:
-        handle.write(entry("mend-again", fairway=fairway, parked=parked).line())
+        handle.write(theirs(entry("mend-again", fairway=fairway, parked=parked)).line())
     return f"the mender may try {fairway}'s hand-back of {parked} again, on the harbourmaster's next pass"
 
 
@@ -190,8 +191,8 @@ def keep_recommendation(root: Path, fairway: str, question: str) -> str:
     if asked is None:
         raise ValueError(f"{fairway} has no question {question}")
     with deck_path(root, feature_of(root, fairway), fairway).open("a", encoding="utf-8") as handle:
-        handle.write(entry("decision", fairway=fairway, id=question,
-                           what=f"{question}: the recommendation is kept, confirmed by a person on the board.").line())
+        kept = f"{question}: the recommendation is kept, confirmed by a person on the board."
+        handle.write(theirs(entry("decision", fairway=fairway, id=question, what=kept)).line())
     return f"{question} kept as recommended"
 
 
@@ -214,7 +215,7 @@ def dismiss(root: Path, fairway: str, told: str) -> str:
         raise ValueError(f"{fairway} has no message at {told} to dismiss")
     path = deck_path(root, feature_of(root, fairway), fairway)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(entry("read", fairway=fairway, told=told).line())
+        handle.write(theirs(entry("read", fairway=fairway, told=told)).line())
     return f"dismissed {fairway}'s message of {told}"
 
 
@@ -306,7 +307,10 @@ def timeline(root: Path, fairway: str) -> tuple[list[dict], str]:
             working = str(one.fields.get("slice", ""))
         lines.append({
             "t": one.t,
-            "who": "harbour" if from_harbour else "person" if one.kind == "told" else "captain",
+            "who": "harbour" if from_harbour else "person" if one.kind == "told" or PERSON in one.fields
+            else "captain",
+            # Which person, as the reader sees them: `you`, or the login of whoever else it was (`people.py`).
+            "name": named(one.fields.get(PERSON)),
             "kind": one.kind,
             "slice": str(one.fields.get("slice") or working),
             "what": harbour_said(one) if from_harbour else said(one),

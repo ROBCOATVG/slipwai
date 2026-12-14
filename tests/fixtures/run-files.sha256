@@ -141,6 +141,7 @@
 # why: 2026-12-11 545a4a55d732c809 a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots; a run that moved the branch does not count against the ceiling
 # why: 2026-12-14 8d45882272637477 the trunk mender reads an attempt by the outcome after it, and goes on after a fix that left trunk red
 # why: 2026-12-14 7f8507b30aab6fee the trunk mender reads an attempt by the outcome after it, goes on after a fix that left trunk red, and a park holds only the commit it named
+# why: 2026-12-14 fa57eaf39d459412 talk.py keeps the sender's login beside a message, outside its signature, only where the board names one; prepare-commit-msg adds a co-author only where SLIPWAI_PERSON is set, which nothing sets on macOS or Linux at a person's own machine
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -335,10 +336,6 @@
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  standard-postgres-toy-serve  scripts/check-dispatch.py
 71a36f3629c51a371715dc3baaba64291ff4fd15d6c87a70c60869b6d7ff1f7f  event-modelling-memory-none  scripts/event-model/palette.ts
 71a36f3629c51a371715dc3baaba64291ff4fd15d6c87a70c60869b6d7ff1f7f  event-modelling-postgres-toy-serve  scripts/event-model/palette.ts
-71e6c9d7465cda7b5d99a019bd72252120d96e53d4c948c7ee373337d6751b19  event-modelling-memory-none  scripts/agents/talk.py
-71e6c9d7465cda7b5d99a019bd72252120d96e53d4c948c7ee373337d6751b19  event-modelling-postgres-toy-serve  scripts/agents/talk.py
-71e6c9d7465cda7b5d99a019bd72252120d96e53d4c948c7ee373337d6751b19  standard-memory-none  scripts/agents/talk.py
-71e6c9d7465cda7b5d99a019bd72252120d96e53d4c948c7ee373337d6751b19  standard-postgres-toy-serve  scripts/agents/talk.py
 7251998719c9c652a4742cb9e62e827f8aa4b68f4f78e072aa3a6cc3f58e93ee  event-modelling-memory-none  scripts/agents/preflight.py
 7251998719c9c652a4742cb9e62e827f8aa4b68f4f78e072aa3a6cc3f58e93ee  event-modelling-postgres-toy-serve  scripts/agents/preflight.py
 7251998719c9c652a4742cb9e62e827f8aa4b68f4f78e072aa3a6cc3f58e93ee  standard-memory-none  scripts/agents/preflight.py
@@ -410,6 +407,10 @@
 925a71b9e01299e85de73ab15e8cee79a055a68ae686680964ba1b6ab9518e3f  event-modelling-postgres-toy-serve  scripts/check-constitution.py
 925a71b9e01299e85de73ab15e8cee79a055a68ae686680964ba1b6ab9518e3f  standard-memory-none  scripts/check-constitution.py
 925a71b9e01299e85de73ab15e8cee79a055a68ae686680964ba1b6ab9518e3f  standard-postgres-toy-serve  scripts/check-constitution.py
+94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  event-modelling-memory-none  .githooks/prepare-commit-msg
+94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  event-modelling-postgres-toy-serve  .githooks/prepare-commit-msg
+94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  standard-memory-none  .githooks/prepare-commit-msg
+94867bca8dd3ad1c20de4aed40e2e3ffdb3d2d43040fdb9aa429fc93b03be35e  standard-postgres-toy-serve  .githooks/prepare-commit-msg
 958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  event-modelling-memory-none  scripts/agents/fleet.py
 958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
 958c750fb22b71e314c660259c7ba38d970db73e4ee0dade9187d560ce92833d  standard-memory-none  scripts/agents/fleet.py
@@ -451,6 +452,10 @@ aefe80e5934d8f6ff1a8a330d9194eb1083c8f492948176ca9171511e5bc5836  event-modellin
 aefe80e5934d8f6ff1a8a330d9194eb1083c8f492948176ca9171511e5bc5836  event-modelling-postgres-toy-serve  scripts/check-speckit.py
 aefe80e5934d8f6ff1a8a330d9194eb1083c8f492948176ca9171511e5bc5836  standard-memory-none  scripts/check-speckit.py
 aefe80e5934d8f6ff1a8a330d9194eb1083c8f492948176ca9171511e5bc5836  standard-postgres-toy-serve  scripts/check-speckit.py
+b029ac35e9ae9278b28865edb111bf7972e5d6e56f74cd38c0d0f3bbf03f146b  event-modelling-memory-none  scripts/agents/talk.py
+b029ac35e9ae9278b28865edb111bf7972e5d6e56f74cd38c0d0f3bbf03f146b  event-modelling-postgres-toy-serve  scripts/agents/talk.py
+b029ac35e9ae9278b28865edb111bf7972e5d6e56f74cd38c0d0f3bbf03f146b  standard-memory-none  scripts/agents/talk.py
+b029ac35e9ae9278b28865edb111bf7972e5d6e56f74cd38c0d0f3bbf03f146b  standard-postgres-toy-serve  scripts/agents/talk.py
 b3340e721f331793b74ac03cb2c89cc068fb76dd0f94cfc2c2481eb96d2f026c  standard-postgres-toy-serve  Makefile
 b43091588497ec874d6ee5a60323841f01a5fd89b09f64ec78109d280d011136  event-modelling-memory-none  scripts/check-try.py
 b43091588497ec874d6ee5a60323841f01a5fd89b09f64ec78109d280d011136  event-modelling-postgres-toy-serve  scripts/check-try.py

@@ -14,6 +14,11 @@ new feature a person has not finished specifying is theirs, and this waits behin
 `TRIES` times is left for a person, with why, where the board's Feedback card reads it (`STATE`); it is
 never dropped, and Model and Continue the build still take it.
 
+**To trunk, not to a branch.** The chart is handed to the harbourmaster on a branch, and trunk's full gate
+may refuse it. That is read back from the harbour log: a refused chart is mended on its branch by a session
+told what the gate said, and handed on again, as one of its tries. The next idea is not started until the
+one before it is on trunk.
+
     python3 scripts/agents/more_work.py           # start the next one in the background, if one is waiting
     python3 scripts/agents/more_work.py --run     # carry the next one here, to its end
     python3 scripts/agents/more_work.py --again <slug>   # give one that was left its tries afresh
@@ -22,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -40,9 +46,21 @@ INTAKE = ROOT / "docs/intake"
 MARK = "feedback"
 #: How many times one idea is carried before it is left for a person.
 TRIES = 3
-#: Where an idea is once its chart is on a branch handed to the harbourmaster, and how long that is waited for.
-LANDING, LANDS_WITHIN = "landing", 90 * 60
-
+#: Where an idea is: its chart on a branch handed to the harbourmaster, that branch refused by trunk's gate,
+#: or its slices on trunk's chart.
+LANDING, REFUSED, CHARTED = "landing", "refused", "charted"
+#: What the session that mends a refused chart is asked.
+REPAIR = (
+    "The branch you are on, {branch}, charts more work for specs/{feature} from docs/intake/{slug}/: the slices "
+    "it added to the model, the chart and specs/{feature}/story-split.md, and what it amended in the "
+    "specification. The harbourmaster ran the full gate on it rebased onto trunk and refused to land it: "
+    "{why} Read commands/launch.md and commands/chart.md for the rules of a chart and a split, and run the "
+    "check the refusal names to see it fail. Change what this branch added until that check and `make "
+    "check-chart` pass. Never edit a gate or a script, never change a slice that was on trunk before this "
+    "branch, and change nothing this branch did not add or amend. Where the only way through is something a "
+    "person has to draw, approve or decide, say exactly what in your last line and commit nothing. Otherwise "
+    "commit on this branch and stop: do not push, land, chart anything else or cast off."
+)
 
 def home() -> Path:
     return logs.run_dir(ROOT)
@@ -72,34 +90,60 @@ def note(slug: str, **said: object) -> None:
 
 
 def waiting() -> list[str]:
-    """Every idea from confirmed feedback whose slices the chart does not hold yet, oldest first."""
-    if not INTAKE.is_dir():
-        return []
-    return [folder.name for folder in sorted(INTAKE.iterdir())
+    """Every idea from confirmed feedback whose slices trunk's chart does not hold yet, oldest first: those
+    still in `docs/intake/` here, and those whose folder went with their chart onto a branch."""
+    here = [folder.name for folder in sorted(INTAKE.iterdir())
             if (folder / MARK).is_file() and (folder / feature_stages.EXTENDS).is_file()
-            and not feature_stages.extension_split(ROOT, folder.name)]
+            and not feature_stages.extension_split(ROOT, folder.name)] if INTAKE.is_dir() else []
+    away = [slug for slug, said in state().items() if said.get("at") in (LANDING, REFUSED) and slug not in here]
+    return [*away, *here]
 
 
-def landing_now(said: dict) -> bool:
-    """Whether this idea's chart is on a branch the harbourmaster has yet to land: charted, and not long ago.
-    One it refused is carried again once `LANDS_WITHIN` has passed, as a try."""
-    if said.get("at") != LANDING:
-        return False
+def harbour_said(branch: str, since: str) -> tuple[str, str]:
+    """What the harbourmaster last did with a branch handed to it since then: (`landed` or `refused`, why)."""
     try:
-        since = time.time() - time.mktime(time.strptime(str(said.get("t", "")), "%Y-%m-%dT%H:%M:%SZ")) + time.timezone
-    except ValueError:
-        return False
-    return since < LANDS_WITHIN
+        lines = logs.harbour_fold(ROOT)
+    except Exception:  # noqa: BLE001 — a harbour log that cannot be read says nothing yet
+        return "", ""
+    for line in reversed(lines):
+        if line.kind in ("landed", "land-refused") and str(line.fields.get("branch", "")) == branch and line.t >= since:
+            return ("landed", "") if line.kind == "landed" else (REFUSED, str(line.fields.get("why", "")))
+    return "", ""
 
 
-def due() -> tuple[str, str]:
-    """(the feature, the idea) to carry now, or ("", "") — nothing waiting, its tries spent, or the stages
-    above the chart are about something else first."""
+def settle() -> None:
+    """Bring each idea whose chart was handed on up to what became of it: landed, or refused and why."""
+    for slug, said in state().items():
+        if said.get("at") != LANDING:
+            continue
+        if not said.get("branch"):  # no fleet was moving trunk, so the chart was committed where it stood
+            if feature_stages.extension_split(ROOT, slug):
+                note(slug, at=CHARTED, why="")
+            continue
+        what, why = harbour_said(str(said["branch"]), str(said.get("handed", "")))
+        if what == "landed":
+            note(slug, at=CHARTED, why="")
+        elif what == REFUSED:
+            note(slug, at=REFUSED, why=f"trunk's gate refused its chart: {why[:900]}")
+
+
+def due() -> tuple[str, str, str]:
+    """(the feature, the idea, `carry` or `repair`) to do now, or three empty strings — nothing waiting, its
+    tries spent, the stages above the chart about something else first, or a chart still on its way to trunk.
+
+    **One idea at a time, all the way to trunk.** The next is modelled on a trunk that holds the one before
+    it: two modelled side by side took the same slice ids, each unaware of the other's."""
+    settle()
     held = state()
+    if any(said.get("at") == LANDING for said in held.values()):
+        return "", "", ""
+    for slug, said in held.items():
+        if said.get("at") == REFUSED and said.get("branch") and int(said.get("tries", 0)) < TRIES:
+            return str(said.get("feature", "")), slug, "repair"
     owed = [slug for slug in waiting()
-            if int(held.get(slug, {}).get("tries", 0)) < TRIES and not landing_now(held.get(slug, {}))]
+            if int(held.get(slug, {}).get("tries", 0)) < TRIES and held.get(slug, {}).get("at") != REFUSED]
     feature, slug = feature_stages.work_in_hand(ROOT)
-    return (feature, slug) if slug and slug in owed else ("", "")
+    return (feature, slug, "carry") if slug and slug in owed else ("", "", "")
 
 
 def running() -> bool:
@@ -116,7 +160,7 @@ def running() -> bool:
 
 def start() -> str:
     """Start the next idea in the background where one is due and none is being carried. What was done."""
-    _, slug = due()
+    _, slug, what = due()
     if not slug or running():
         return ""
     home().mkdir(parents=True, exist_ok=True)
@@ -124,7 +168,8 @@ def start() -> str:
         child = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--run"], cwd=ROOT, stdout=out,
                                  stderr=subprocess.STDOUT, start_new_session=True)
     pid_path().write_text(f"{child.pid}\n", encoding="utf-8")
-    return f"more work: carrying docs/intake/{slug} to the chart, pid {child.pid}"
+    doing = "mending the chart trunk's gate refused for" if what == "repair" else "carrying to the chart"
+    return f"more work: {doing} docs/intake/{slug}, pid {child.pid}"
 
 
 def models() -> bool:
@@ -143,13 +188,54 @@ def step(script: str) -> tuple[int, str]:
     return done.returncode, (said[-1] if said else "")[:400]
 
 
-def carry() -> int:
-    """Carry the idea that is due through the model and the chart. 0 where its slices are charted."""
+def session(asked: str) -> int:
+    """One headless session in this checkout, told it is the launch. Its exit status, or 2 where none can run."""
+    try:
+        chosen, _ = harness.choose()
+    except harness.NoHarness as refusal:
+        print(f"more work: {refusal}", file=sys.stderr)
+        return 2
+    template, _ = harness.template(chosen)
+    line = template.replace("{prompt}", shlex.quote(asked))
+    return harness.run_session(shlex.split(line), ROOT, {**harness.child_environment(chosen), "SLIPWAI_STAGE": "launch"})
+
+
+def repair(feature: str, slug: str) -> int:
+    """Mend the chart trunk's gate refused, on the branch it is on, and hand that branch on again."""
     import landing  # noqa: PLC0415 — beside this script; asked only by the process that carries
 
-    feature, slug = due()
+    said = state().get(slug, {})
+    branch, why = str(said.get("branch", "")), str(said.get("why", ""))
+    note(slug, tries=int(said.get("tries", 0)) + 1)
+    left = landing.git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip() or landing.trunk()
+    before = landing.git("rev-parse", branch).stdout.strip()
+    switched = landing.git("switch", "--quiet", branch)
+    if switched.returncode:
+        note(slug, why=f"{why} — and its branch {branch} could not be checked out to mend it: "
+                       f"{(switched.stderr or switched.stdout).strip()[:300]}")
+        return 1
+    try:
+        code = session(REPAIR.format(branch=branch, feature=feature, slug=slug, why=why))
+        if code or landing.git("rev-parse", branch).stdout.strip() == before:
+            note(slug, why=f"{why} — and a session sent to mend it committed nothing")
+            return code or 1
+        note(slug, at=LANDING, why="", handed=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        print(f"more work: {landing.hand_on(branch, f'More work {slug}')}", flush=True)
+        return 0
+    finally:
+        landing.git("switch", "--quiet", left)
+
+
+def carry() -> int:
+    """Carry the idea that is due through the model and the chart, or mend the one trunk refused. 0 where its
+    chart is handed on, or on trunk."""
+    import landing  # noqa: PLC0415 — beside this script; asked only by the process that carries
+
+    feature, slug, what = due()
     if not slug:
         return 0
+    if what == "repair":
+        return repair(feature, slug)
     tries = int(state().get(slug, {}).get("tries", 0)) + 1
     note(slug, tries=tries, feature=feature, why="", at="model")
     # While a fleet runs, nothing is committed on local trunk: the model is written on a stage's branch,
@@ -168,7 +254,7 @@ def carry() -> int:
         if code:
             note(slug, why=f"charting it did not add a slice: {said}")
             return code
-        note(slug, at=LANDING, why="")
+        note(slug, at=LANDING, why="", branch=aside, handed=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
         return 0
     finally:
         head = landing.git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()

@@ -147,6 +147,7 @@
 # why: 2026-12-14 7eb9a3cb2af31fed more_work.py carries confirmed feedback about merged work to the chart, and the harbourmaster starts it
 # why: 2026-12-14 713bc8572afb6fb8 launch.py and model.py answer --help and refuse to run from inside their own session
 # why: 2026-12-14 9f31b03956696287 launch.py and model.py answer --help and refuse to run from inside their own session, and a launch is judged by the idea it charted
+# why: 2026-12-14 ee2cb04a6e8a1f68 launch.py and model.py answer --help and refuse to run from inside their own session, a launch is judged by the idea it charted, and more_work.py follows its chart onto trunk
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -327,10 +328,6 @@
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  event-modelling-postgres-toy-serve  scripts/check-dispatch.py
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  standard-memory-none  scripts/check-dispatch.py
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  standard-postgres-toy-serve  scripts/check-dispatch.py
-704a54068f27ba9dc567e9c788e1cc8ee72192a5bae0d59617805d7aeaec0daa  event-modelling-memory-none  scripts/agents/more_work.py
-704a54068f27ba9dc567e9c788e1cc8ee72192a5bae0d59617805d7aeaec0daa  event-modelling-postgres-toy-serve  scripts/agents/more_work.py
-704a54068f27ba9dc567e9c788e1cc8ee72192a5bae0d59617805d7aeaec0daa  standard-memory-none  scripts/agents/more_work.py
-704a54068f27ba9dc567e9c788e1cc8ee72192a5bae0d59617805d7aeaec0daa  standard-postgres-toy-serve  scripts/agents/more_work.py
 71a36f3629c51a371715dc3baaba64291ff4fd15d6c87a70c60869b6d7ff1f7f  event-modelling-memory-none  scripts/event-model/palette.ts
 71a36f3629c51a371715dc3baaba64291ff4fd15d6c87a70c60869b6d7ff1f7f  event-modelling-postgres-toy-serve  scripts/event-model/palette.ts
 7251998719c9c652a4742cb9e62e827f8aa4b68f4f78e072aa3a6cc3f58e93ee  event-modelling-memory-none  scripts/agents/preflight.py
@@ -412,6 +409,10 @@
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  event-modelling-postgres-toy-serve  scripts/check-crossing.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  standard-memory-none  scripts/check-crossing.py
 991b5ca33eb8a1ccd4e8570c238034b11b87442c9cd0c49ec03c0f0e00c72168  standard-postgres-toy-serve  scripts/check-crossing.py
+9995444790a12120400f1985fc55793e5ea6a1c7373168a77f5e4ed5d35e4cdb  event-modelling-memory-none  scripts/agents/more_work.py
+9995444790a12120400f1985fc55793e5ea6a1c7373168a77f5e4ed5d35e4cdb  event-modelling-postgres-toy-serve  scripts/agents/more_work.py
+9995444790a12120400f1985fc55793e5ea6a1c7373168a77f5e4ed5d35e4cdb  standard-memory-none  scripts/agents/more_work.py
+9995444790a12120400f1985fc55793e5ea6a1c7373168a77f5e4ed5d35e4cdb  standard-postgres-toy-serve  scripts/agents/more_work.py
 9b1b06d938a25e8ff6218840129ea97778ba581e6b568105e5b5234577728c94  event-modelling-postgres-toy-serve  init
 9b1b06d938a25e8ff6218840129ea97778ba581e6b568105e5b5234577728c94  standard-postgres-toy-serve  init
 9ce73c202122e2488f85415b31f74d2975b84109bab87cced74e45300e1e78fa  event-modelling-postgres-toy-serve  .github/PULL_REQUEST_TEMPLATE.md

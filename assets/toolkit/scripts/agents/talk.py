@@ -210,11 +210,13 @@ def fresh_id(home: Path, t: str) -> str:
 
 
 def send(home: Path, kind: str, text: str = "", mode: str = "wait", by: str = PERSON, of: str = "",
-         via: str = "", quote: str = "", quote_from: str = "", feature: str = "") -> dict[str, Any]:
+         via: str = "", quote: str = "", quote_from: str = "", feature: str = "", person: str = "") -> dict[str, Any]:
     """Drop one thing into a conversation's inbox, signed and whole: written aside and renamed into place.
     `quote` is another's words carried unaltered beside the sender's own, `quote_from` whose they are: what a
     captain routes stays the captain's message, `from` the captain, with the words quoted in it. `feature` is
     the one the person was looking at, which the captain records on the line it writes for the message.
+    `person` is the login of who sent it, on a board several people share; it is outside the signature, which
+    holds a message against what an agent could forge, and the login is the gateway's word, not an agent's.
     `ValueError` with what to do where it cannot be."""
     if kind not in KINDS:
         raise ValueError(f"{kind!r} is not something a conversation takes: {', '.join(KINDS)}")
@@ -239,6 +241,8 @@ def send(home: Path, kind: str, text: str = "", mode: str = "wait", by: str = PE
     if feature:
         message["feature"] = feature
     message["sig"] = signature(key(home, make=True), message, home)
+    if person:
+        message["person"] = person
     whole = json.dumps(message, ensure_ascii=False) + "\n"
     if len(whole.encode("utf-8")) > LARGEST:
         raise ValueError(f"this message is {len(whole.encode('utf-8')):,} bytes, and a message may be "

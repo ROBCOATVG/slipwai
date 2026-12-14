@@ -17,6 +17,7 @@ from . import talk
 from .captain_decisions import status
 from .captain_files import routed, said_to_you
 from .page_shell import esc
+from .people import PERSON, named
 from .talk_card import SCRIPT as CARD_SCRIPT
 from .talk_card import STYLE as CARD_STYLE
 from .talk_fold import heard as thread_heard
@@ -119,7 +120,8 @@ def told_lines(root: Path, record: dict[str, Any], live: bool) -> str:
         if went:
             said, tone = f"{said} · went to {', '.join(went)}", "good"
         lines += f'<span class="{esc(tone)}">Captain · {esc(fairway)} · {esc(said)}</span>'
-    return (f'<div class="told"><b>You told every captain:</b> {esc(record.get("text", ""))}{lines}</div>')
+    teller = named(record.get(PERSON), "You")  # the reader, or whoever else told them: `people.py`
+    return (f'<div class="told"><b>{esc(teller)} told every captain:</b> {esc(record.get("text", ""))}{lines}</div>')
 
 
 def strip_html(root: Path, rows: list[dict[str, str]], held: set[str]) -> str:

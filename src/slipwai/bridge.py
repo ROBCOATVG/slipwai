@@ -113,6 +113,7 @@ from .passage import (
     storyboards,
     surfaces,
 )
+from .people import acted, at, heard
 from .post_guard import refusal as cross_site
 from .seats import Bench, Outfit, Seat, parameter
 from .settings_page import route_get as settings_get
@@ -320,6 +321,7 @@ class Bridge(BaseHTTPRequestHandler):
         without a word, and a browser shows that as the board being broken. Every page this serves is a
         render of something read off disk, and anything on disk can be unreadable.
         """
+        at(heard(self.headers, self.client_address[0]))  # who is reading, on a board people share: `people.py`
         try:
             self.answer()
         except GenerationError as refused:
@@ -703,6 +705,8 @@ class Bridge(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 — http.server's own spelling
         """A person's action, and then the project's kept read dropped, so the next poll shows it done."""
+        at(heard(self.headers, self.client_address[0]))  # whose action, on a board people share: `people.py`
+        acted(self.root)  # before it is taken: what it starts on a thread of its own asks who as it starts
         try:
             self.act()
         finally:

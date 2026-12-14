@@ -18,7 +18,8 @@ as cannot edit it:
       "sign_in": false,
       "origin": "https://board.example.org",
       "preview": "https://try-{port}.example.org",
-      "projects": "~/projects"
+      "projects": "~/projects",
+      "person": {"header": "X-Slipwai-User", "from": "10.77.0.1"}
     }
 
 **A missing key is no limit, and a missing file is no policy.** A machine without the file behaves exactly
@@ -40,6 +41,11 @@ with `{port}` where the number goes. `projects` is the one folder a hosted board
 with it, nobody at the board is asked for a path on a machine they cannot see (`hosted_folders.py`). The
 project's own `scripts/agents/machine.py` reads the same file,
 because those scripts cannot import the keel.
+
+**`person` is who is at the board, where a gateway in front of it has checked.** Several people share a
+hosted board, and the gateway that signed them in passes the login on in `header`. The board believes it
+only from `from`, the one address that gateway reaches it from; from anywhere else, an agent on the same
+machine included, the header is nobody (`people.py`).
 """
 from __future__ import annotations
 
@@ -154,3 +160,13 @@ def projects() -> Path | None:
 def hosted() -> bool:
     """Whether a browser reaches this machine's ports by another name: the policy carries a `preview`."""
     return preview(1) != "http://localhost:1"
+
+
+def person() -> tuple[str, str] | None:
+    """The header a gateway names the signed-in person in and the address it alone sends it from, or `None`
+    where the policy names no gateway — every machine a person sits at."""
+    held = read()[0].get("person")
+    if not isinstance(held, dict):
+        return None
+    header, sender = str(held.get("header") or "").strip(), str(held.get("from") or "").strip()
+    return (header, sender) if header and sender else None

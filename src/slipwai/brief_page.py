@@ -12,7 +12,7 @@ page and the surface pages' stylesheets load from there, and nothing else does.
 """
 from __future__ import annotations
 
-# budget: 400 — the first page's two faces, the listing and a sketch, their routes, the files a sketch serves,
+# budget: 420 — the first page's two faces, the listing and a sketch, their routes, the files a sketch serves,
 # and the brief read as a document; the conversation itself is brief_session.py's.
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import parse_qs, quote
 
 from . import brief_faults, page_copy
-from .brief_session import BRIEF, BROUGHT, PROTOTYPE, for_slug, sketches, slug_of, started, workspace
+from .brief_session import BRIEF, BROUGHT, PROTOTYPE, discarded, for_slug, sketches, slug_of, started, workspace
 from .errors import Busy
 from .page_shell import document, esc
 from .spec_page import page as read_page
@@ -68,7 +68,11 @@ STYLE = """
 #sketches label.file input{position:absolute;width:1px;height:1px;opacity:0}
 #sketches .pick,#sketches ul.had a{display:inline-block;font-size:.84rem;padding:6px 12px;border-radius:8px;
   border:1px solid var(--rule);background:var(--paper);color:var(--ink-2);text-decoration:none}
-#sketches ul.had a{color:var(--teal)}
+#sketches ul.had a{color:var(--teal);border-radius:8px 0 0 8px}
+#sketches ul.had li{display:flex}
+#sketches .drop{font:inherit;font-size:.84rem;padding:6px 10px;border:1px solid var(--rule);border-left:0;
+  border-radius:0 8px 8px 0;background:var(--paper);color:var(--ink-3);cursor:pointer}
+#sketches .drop:hover,#sketches .drop:focus-visible{color:var(--brass)}
 #sketches label.file:focus-within .pick{outline:2px solid var(--teal);outline-offset:1px}
 #sketches h3{margin-top:18px}
 #sketches ul.had{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
@@ -184,7 +188,9 @@ def chosen(query: str) -> str | None:
 def listing() -> str:
     """The page with no sketch: the ones this machine has, a field for a new one's name, and a document a
     person already has, pasted or chosen, which the session reads first."""
-    had = "".join(f'<li><a href="/brief?sketch={quote(one)}">{esc(one)}</a></li>' for one in sketches())
+    had = "".join(f'<li><a href="/brief?sketch={quote(one)}">{esc(one)}</a><button type="button" class="drop" '
+                  f'data-drop="{esc(one)}" aria-label="Delete {esc(one)}" title="Delete">×</button></li>'
+                  for one in sketches())
     kept = f'<h3>Pick up where you left off</h3><ul class="had">{had}</ul>' if had else ""
     return (f'<div id="sketches" class="card"><h2>Start from an idea</h2>'
             f'<p>Say what it is, in your words, and it is drawn as a thing you can tap through. What you decide '
@@ -226,6 +232,17 @@ BEGIN = """
       if (!answer.ok) { said.textContent = await answer.text(); said.hidden = false; return; }
       location.href = '/brief?sketch=' + encodeURIComponent(await answer.text());
     });
+    card.querySelectorAll('[data-drop]').forEach(drop => drop.addEventListener('click', async () => {
+      const one = drop.dataset.drop;
+      if (!confirm(`Delete "${one}"? Its conversation, brief and prototype go with it. A project already ` +
+                   'started from it keeps its own copy of the brief.')) return;
+      const answer = await fetch('/brief/delete', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                   body: JSON.stringify({sketch: one})});
+      if (!answer.ok) { said.textContent = await answer.text(); said.hidden = false; return; }
+      const list = drop.closest('ul');
+      drop.closest('li').remove();
+      if (!list.children.length) { list.previousElementSibling.remove(); list.remove(); }
+    }));
   }
 }
 """
@@ -360,7 +377,7 @@ def route_get(bridge: Any, where: str, query: str) -> bool:
 def route_post(bridge: Any, where: str, held: dict) -> bool:
     """Answer a POST of this page's — a turn, or a new conversation, begun with what the person typed or with
     a document they chose — or say it was not one."""
-    if where not in ("/brief/ask", "/brief/reset", "/brief/new", "/brief/answer", "/brief/cancel"):
+    if where not in ("/brief/ask", "/brief/reset", "/brief/new", "/brief/answer", "/brief/cancel", "/brief/delete"):
         return False
     try:
         if where == "/brief/new":
@@ -372,6 +389,9 @@ def route_post(bridge: Any, where: str, held: dict) -> bool:
             elif said.strip():
                 for_slug(slug).ask(said)
             bridge.send(200, slug, "text/plain; charset=utf-8")
+            return True
+        if where == "/brief/delete":  # before for_slug, which would make the conversation it removes
+            bridge.send(200, discarded(str(held.get("sketch") or "")), "text/plain; charset=utf-8")
             return True
         sketch = for_slug(str(held.get("sketch") or ""))
         if where == "/brief/answer":

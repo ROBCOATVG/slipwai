@@ -73,6 +73,26 @@ class FirstPageTest(BoardTest):
         self.assertIn('name="name"', said)
         self.assertIn("starts a project from the next tab as before", said)
 
+    def test_an_idea_is_deleted_from_the_list_with_its_folder_and_its_conversation(self) -> None:
+        older = self.area / "sketches" / "older"
+        (older / "brief").mkdir(parents=True)
+        (older / "brief" / "prd.md").write_text("# Requirements\n", encoding="utf-8")
+        self.assertIn('data-drop="older" aria-label="Delete older"', self.get("/brief")[1])
+        brief_session.for_slug("older")
+        self.assertEqual(self.post("/brief/delete", {"sketch": "older"}), (200, "deleted"))
+        self.assertFalse(older.exists())
+        self.assertNotIn("older", brief_session.SKETCHED)
+        self.assertNotIn("Pick up where you left off", self.get("/brief")[1], "nothing left to pick up")
+
+    def test_an_idea_answering_or_named_outside_the_folder_is_not_deleted(self) -> None:
+        (self.area / "sketches" / "club-boats").mkdir(parents=True)
+        brief_session.SKETCHED["club-boats"].busy = True
+        self.addCleanup(setattr, brief_session.SKETCHED["club-boats"], "busy", False)
+        self.assertEqual(self.post("/brief/delete", {"sketch": "club-boats"})[0], 409)
+        self.assertTrue((self.area / "sketches" / "club-boats").is_dir())
+        self.assertEqual(self.post("/brief/delete", {"sketch": "../sketches"})[0], 400)
+        self.assertTrue((self.area / "sketches").is_dir())
+
     def test_a_name_opens_a_sketch_with_the_four_steps_and_the_first_marked(self) -> None:
         self.assertEqual(chosen("name=Club+Boat+Bookings"), "club-boat-bookings")
         self.assertEqual(chosen("sketch=club-boats"), "club-boats")

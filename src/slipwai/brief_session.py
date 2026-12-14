@@ -21,7 +21,7 @@ opinion.
 """
 from __future__ import annotations
 
-# budget: 400 — one conversation run two ways: the protocol session, and the legacy `claude -p` child kept as
+# budget: 420 — one conversation run two ways: the protocol session, and the legacy `claude -p` child kept as
 # the fallback for a machine with nothing the board can launch; the child goes when every machine has one.
 import json
 import re
@@ -395,3 +395,18 @@ def for_slug(slug: str) -> Sketch:
 def sketches() -> list[str]:
     """Every sketch this machine has, by slug."""
     return sorted(one.name for one in SKETCHES.iterdir() if one.is_dir()) if SKETCHES.is_dir() else []
+
+
+def discarded(slug: str) -> str:
+    """A sketch gone: its conversation ended and its folder, the brief and the prototype, removed. A project
+    started from it keeps the copy of the brief it took. One with an answer under way is refused, not cut off."""
+    home = workspace(slug)
+    with _HELD:
+        sketch = SKETCHED.get(slug)
+        if sketch is not None and sketch.busy:
+            raise Busy("an answer is being written in that idea: stop it, then delete it")
+        SKETCHED.pop(slug, None)
+    if sketch is not None:
+        sketch.reset()
+    shutil.rmtree(home, ignore_errors=True)
+    return "deleted"

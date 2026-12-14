@@ -17,11 +17,15 @@ confirms here, and confirming adds `confirmed` and `became`: what it was handed 
   that is the hand-over's conversation, started from the item's words (`intake_feedback.py`), and the item is
   confirmed when its idea is captured: `became` is the link from one to the other, either way;
 - *note* goes under `## From feedback` in `docs/design.md`, which every slice with a screen reads first;
-- *defect*, *change* and *planned* are a message in that slice's inbox, `from: feedback`, which its driver
-  delivers and receipts. Addressed, so it is not a note under *Waiting on you*; not a person's, so it
-  clears no park — a confirmed defect in L18 must not read as the answer to L10's question. A change to a
-  slice in flight says which a person chose: park it now with the change as the reason, or leave it alone
-  until it has merged.
+- *defect* or *change* in a slice that has **merged** is more work for that slice's feature: an intake idea
+  with `extends`, which **Model** and **Continue the build** add to the chart as slices. It was a message to
+  the captain, who can chart nothing, and on a stream that had finished there was no captain: one project's
+  three confirmed items sat in an inbox nothing read;
+- *defect* and *change* in a slice not yet merged, and *planned*, are a message in that slice's inbox,
+  `from: feedback`, which its driver delivers and receipts. Addressed, so it is not a note under *Waiting
+  on you*; not a person's, so it clears no park — a confirmed defect in L18 must not read as the answer to
+  L10's question. A change to a slice in flight says which a person chose: park it now with the change as
+  the reason, or leave it alone until it has merged.
 """
 from __future__ import annotations
 
@@ -184,6 +188,52 @@ def chart_fairway(root: Path, feature: str, slice_id: str) -> str:
     return ""
 
 
+def chart_feature(root: Path, slice_id: str) -> str:
+    """The feature whose chart names this slice and whose specification is here, or ""."""
+    for chart in sorted((root / "specs").glob("*/chart.yaml")):
+        text = chart.read_text(encoding="utf-8", errors="replace")
+        if re.search(rf"^\s{{2}}{re.escape(slice_id)}:\s*$", text, re.M) and (chart.parent / "spec.md").is_file():
+            return chart.parent.name
+    return ""
+
+
+def more_work(item: Item, route: str) -> str:
+    """The brief of the idea a defect or a change in merged work becomes: what to add, then the person's words."""
+    slice_id = item.fields.get("slice", "")
+    kind = "A defect in" if route == "defect" else "A change to what was specified for"
+    about = one_line(item.fields.get("about", "") or item.said, 80).rstrip(".")
+    why = one_line(item.fields.get("becomes", ""), 300)
+    return (f"{about} (feedback {item.number}). {kind} {slice_id}, which has merged, so this is new slices after "
+            f"it. {why} A person said: {one_line(item.said, 600)} The record and triage's reasons are in "
+            f"{PLACE}/{item.path.name}.")
+
+
+def carried(item: Item) -> str:
+    """Where feedback that became more work has got to on its way to the chart, for the board to say beside
+    what it became; "" for anything else. Read from the chart, and from what `more_work.py` last wrote."""
+    import json  # noqa: PLC0415
+
+    from .feature_stages import extension_split  # noqa: PLC0415
+    from .logs import run_dir  # noqa: PLC0415
+
+    found = re.match(r"docs/intake/(\S+) \(more work", item.fields.get("became", ""))
+    if not found:
+        return ""
+    root, slug = item.path.parents[2], found.group(1)
+    if extension_split(root, slug):
+        return "its slices are on the chart"
+    try:
+        said = json.loads((run_dir(root) / "more-work.json").read_text(encoding="utf-8")).get(slug, {})
+    except (OSError, ValueError, AttributeError):
+        said = {}
+    if said.get("why"):
+        return (f"not on the chart yet, after {said.get('tries', 1)} of 3 tries: {one_line(str(said['why']), 200)} "
+                "Model and Continue the build take it by hand")
+    if said.get("at") == "landing":
+        return "charted, and waiting to land on trunk"
+    return "the fleet models and charts it while it runs; Cast off where it is not running"
+
+
 def told_message(item: Item, route: str, state: str, hold: str) -> str:
     """What the slice's captain is told, addressed to it so the board does not show it as a note for a person."""
     slice_id = item.fields.get("slice", "")
@@ -261,9 +311,15 @@ def confirm(root: Path, number: str, rows: list[dict[str, str]], route: str = ""
         # To the slice while it has a session to come, to its captain once it has merged: a merged slice's
         # inbox is answered "merged" and nothing more, and what it says then is the captain's to carry.
         merged = row.get("state") == "done"
-        tell(root, fairway, told_message(item, chosen, row.get("state", ""), hold), "" if merged else named,
-             by="feedback")
-        became = f"told {fairway} about {named}" + (f" ({hold})" if hold else "")
+        feature = chart_feature(root, named) if merged and chosen in ("defect", "change") else ""
+        if feature:
+            folder = intake(root, more_work(item, chosen), extends=feature)[0]
+            (folder / "feedback").write_text(f"{item.number}\n", encoding="utf-8")  # `more_work.py` carries it
+            became = f"{folder.relative_to(root).as_posix()} (more work for {feature}, after {named})"
+        else:
+            tell(root, fairway, told_message(item, chosen, row.get("state", ""), hold), "" if merged else named,
+                 by="feedback")
+            became = f"told {fairway} about {named}" + (f" ({hold})" if hold else "")
     if route and route != item.fields.get("route"):
         item.fields["routed"] = route
     if hold:

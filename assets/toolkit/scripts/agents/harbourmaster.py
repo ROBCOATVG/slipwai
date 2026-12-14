@@ -1422,6 +1422,18 @@ def reverting(commit: str) -> list[str]:
     return [line for line in git("diff", "--name-only", onto, commit).stdout.splitlines() if line]
 
 
+def carry_more_work() -> None:
+    """Start the model and the chart for feedback a person confirmed about merged work (`more_work.py`), where
+    one is waiting and none is being carried. Never the pass's failure: what it could not start is said."""
+    try:
+        import more_work  # noqa: PLC0415 — beside this script; a toolkit from before it has none
+        said = more_work.start()
+    except Exception as fault:  # noqa: BLE001 — feedback's work must not stop a merge
+        said = f"more work could not be started: {fault}"
+    if said:
+        print(f"harbourmaster: {said}", flush=True)
+
+
 def mend_land(branch: str) -> tuple[str, str]:
     """Land the mender's branch: the same rebase, gate and advance as a slice's. (trunk now, why not)."""
     commit, fault, _resolvable, note = merge_branch(branch)
@@ -1845,6 +1857,7 @@ def once() -> int:
         append(written)
     write_cursors(cursors)
     fill_free_berths()
+    carry_more_work()
     return len(written)
 
 

@@ -131,6 +131,33 @@ class ConfirmTest(Project):
         self.assertIn("docs/feedback/0001-", told.fields["message"])
         self.assertEqual(feedback.find(self.root, item.number).fields["became"], "told ORD about L01")
 
+    def test_a_defect_in_merged_work_becomes_more_work_for_its_feature(self) -> None:
+        """One project's three confirmed items were told to the captain of a stream that had finished, which
+        had no captain, and no slice came of any of them."""
+        (self.root / "specs/ordering/spec.md").write_text("# Ordering\n", encoding="utf-8")
+        item = self.proposed("Closing shows the wrong date.", "defect")
+        said = feedback.confirm(self.root, item.number, [{"slice": "L01", "fairway": "ORD", "state": "done"}])
+        self.assertEqual(self.told(), [], "nobody is told what only a chart can carry")
+        [folder] = [one for one in (self.root / "docs/intake").iterdir() if one.is_dir()]
+        self.assertEqual((folder / "extends").read_text(encoding="utf-8").strip(), "ordering")
+        brief = (folder / "brief.md").read_text(encoding="utf-8")
+        self.assertIn("A defect in L01, which has merged", brief)
+        self.assertIn("Closing shows the wrong date.", brief)
+        self.assertIn("docs/feedback/0001-", brief)
+        self.assertIn(f"docs/intake/{folder.name} (more work for ordering, after L01)", said)
+        self.assertEqual((folder / "feedback").read_text(encoding="utf-8").strip(), item.number,
+                         "marked as a person's go, so the fleet models and charts it with nobody pressing")
+        handed = feedback.find(self.root, item.number)
+        self.assertIn("the fleet models and charts it", feedback.carried(handed))
+        state = logs.run_dir(self.root) / "more-work.json"
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({folder.name: {"tries": 3, "why": "the session ended without a split"}}),
+                         encoding="utf-8")
+        self.assertIn("after 3 of 3 tries: the session ended without a split", feedback.carried(handed))
+        chart = self.root / "specs/ordering/chart.yaml"
+        chart.write_text(CHART + f"  L03:\n    fairway: ORD\n    intake: {folder.name}\n", encoding="utf-8")
+        self.assertEqual(feedback.carried(handed), "its slices are on the chart")
+
     def test_a_defect_in_a_slice_in_flight_goes_to_that_slice_s_inbox(self) -> None:
         item = self.proposed("Closed before it was resigned.", "defect")
         feedback.confirm(self.root, item.number, [{"slice": "L01", "fairway": "ORD", "state": "working"}])

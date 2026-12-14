@@ -80,6 +80,12 @@ def said(entry: Entry) -> str:
     return f"{kind}" + (f" ({rest})" if rest else "")
 
 
+def theirs(one: Entry) -> Entry:
+    """A line a person's action writes, with that person on it where a board people share names one."""
+    one.fields.update(mark())
+    return one
+
+
 def stopped_said(at: dict) -> str:
     """A `stopped` line as what it is. With no `by` it is the fleet being stopped mid-slice, as it always was;
     with one it is a slice paused or stopped through its conversation (`captain.let_go`), by a person or a
@@ -131,7 +137,7 @@ def mark_read(root: Path, fairway: str, stamps: list[str]) -> str:
         raise ValueError(f"nothing to mark read: {fairway} has no unread decision at those instants")
     with (deck_path(root, feature, fairway)).open("a", encoding="utf-8") as handle:
         for one in wanted:
-            handle.write(entry("read", fairway=fairway, told=one, **mark()).line())
+            handle.write(theirs(entry("read", fairway=fairway, told=one)).line())
     return f"marked {len(wanted)} decision(s) read in {fairway}"
 
 
@@ -159,7 +165,7 @@ def tick_need(root: Path, fairway: str, parked: str, need: int) -> str:
         raise ValueError(f"the park at {parked} has no need {need}")
     path = deck_path(root, feature_of(root, fairway), fairway)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(entry("need-done", fairway=fairway, parked=parked, need=need, **mark()).line())
+        handle.write(theirs(entry("need-done", fairway=fairway, parked=parked, need=need)).line())
     return f"ticked need {need} of {fairway}'s park at {parked}"
 
 
@@ -177,7 +183,7 @@ def mend_again(root: Path, fairway: str, parked: str) -> str:
     if not any(e.kind in ("parked", "told") and e.t == parked and e.fields.get("needs") for e in found):
         raise ValueError(f"{fairway} has no hand-back with needs at {parked}")
     with deck_path(root, feature_of(root, fairway), fairway).open("a", encoding="utf-8") as handle:
-        handle.write(entry("mend-again", fairway=fairway, parked=parked, **mark()).line())
+        handle.write(theirs(entry("mend-again", fairway=fairway, parked=parked)).line())
     return f"the mender may try {fairway}'s hand-back of {parked} again, on the harbourmaster's next pass"
 
 
@@ -191,9 +197,8 @@ def keep_recommendation(root: Path, fairway: str, question: str) -> str:
     if asked is None:
         raise ValueError(f"{fairway} has no question {question}")
     with deck_path(root, feature_of(root, fairway), fairway).open("a", encoding="utf-8") as handle:
-        handle.write(entry("decision", fairway=fairway, id=question,
-                           what=f"{question}: the recommendation is kept, confirmed by a person on the board.",
-                           **mark()).line())
+        kept = f"{question}: the recommendation is kept, confirmed by a person on the board."
+        handle.write(theirs(entry("decision", fairway=fairway, id=question, what=kept)).line())
     return f"{question} kept as recommended"
 
 
@@ -216,7 +221,7 @@ def dismiss(root: Path, fairway: str, told: str) -> str:
         raise ValueError(f"{fairway} has no message at {told} to dismiss")
     path = deck_path(root, feature_of(root, fairway), fairway)
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(entry("read", fairway=fairway, told=told, **mark()).line())
+        handle.write(theirs(entry("read", fairway=fairway, told=told)).line())
     return f"dismissed {fairway}'s message of {told}"
 
 

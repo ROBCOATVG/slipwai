@@ -215,8 +215,7 @@ def send(home: Path, kind: str, text: str = "", mode: str = "wait", by: str = PE
     `quote` is another's words carried unaltered beside the sender's own, `quote_from` whose they are: what a
     captain routes stays the captain's message, `from` the captain, with the words quoted in it. `feature` is
     the one the person was looking at, which the captain records on the line it writes for the message.
-    `person` is the login of who sent it, on a board several people share; it is outside the signature, which
-    holds a message against what an agent could forge, and the login is the gateway's word, not an agent's.
+    `person`, a shared board's login for who sent it, is the gateway's word and so is left out of the signature.
     `ValueError` with what to do where it cannot be."""
     if kind not in KINDS:
         raise ValueError(f"{kind!r} is not something a conversation takes: {', '.join(KINDS)}")

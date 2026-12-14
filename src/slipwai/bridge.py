@@ -113,7 +113,7 @@ from .passage import (
     storyboards,
     surfaces,
 )
-from .people import acted, at, heard
+from .people import hear
 from .post_guard import refusal as cross_site
 from .seats import Bench, Outfit, Seat, parameter
 from .settings_page import route_get as settings_get
@@ -152,7 +152,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 961 — a hosted board's uploads; Try it's Open as route;
+# budget: 964 — a hosted board's uploads and who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
@@ -321,7 +321,7 @@ class Bridge(BaseHTTPRequestHandler):
         without a word, and a browser shows that as the board being broken. Every page this serves is a
         render of something read off disk, and anything on disk can be unreadable.
         """
-        at(heard(self.headers, self.client_address[0]))  # who is reading, on a board people share: `people.py`
+        hear(self)  # who is reading, on a board people share: `people.py`
         try:
             self.answer()
         except GenerationError as refused:
@@ -705,8 +705,7 @@ class Bridge(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802 — http.server's own spelling
         """A person's action, and then the project's kept read dropped, so the next poll shows it done."""
-        at(heard(self.headers, self.client_address[0]))  # whose action, on a board people share: `people.py`
-        acted(self.root)  # before it is taken: what it starts on a thread of its own asks who as it starts
+        hear(self, self.root)  # whose action, on a board people share, kept before it is taken: `people.py`
         try:
             self.act()
         finally:

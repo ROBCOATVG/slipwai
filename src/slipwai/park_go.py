@@ -15,7 +15,7 @@ from . import go_ahead, logs
 from .deck import feature_of
 from .fleet import ceiling_of, fairways, harbour_log
 from .need_owner import cruising
-from .people import mark
+from .people import theirs
 
 
 def harbour_settings(root: Path) -> dict:
@@ -41,5 +41,5 @@ def give(root: Path, fairway: str, slice_id: str = "", note: str = "", read_deci
         raise ValueError(go_ahead.said(done, fairway, slice_id))
     with logs.deck_path(root, feature_of(root, fairway), fairway).open("a", encoding="utf-8") as handle:
         for line in done.lines:
-            handle.write(logs.Entry(line.kind, {**line.fields, **mark()}, line.t, line.v).line())
+            handle.write(theirs(line).line())
     return go_ahead.said(done, fairway, slice_id)

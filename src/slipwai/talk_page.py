@@ -199,8 +199,7 @@ def answered_by(by: str) -> str:
 
 
 def speaker(one: dict[str, Any]) -> str:
-    """Who said it, as the reader sees them. A thread is folded once for every window on it, so "You" is
-    the fold's word for any person, and which person is decided here, per reader (`people.named`)."""
+    """Who said it, for this reader: the fold, shared by every window, says "You" for any person."""
     who = str(one["who"])
     return named(one.get("person"), "You") + who.removeprefix("You") if who.startswith("You") else who
 

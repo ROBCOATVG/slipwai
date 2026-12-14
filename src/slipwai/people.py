@@ -23,6 +23,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
+from .logs import Entry
 from .machine_policy import person as gateway
 
 #: The field a record carries the login in, beside what it already said (`by`, `from`).
@@ -46,6 +47,14 @@ def heard(headers: Any, peer: str) -> str:
         return ""
     login = str(headers.get(named[0]) or "").strip().lower()
     return login if LOGIN.fullmatch(login) else ""
+
+
+def hear(handler: Any, root: Path | None = None) -> None:
+    """Who the request `handler` answers is from, kept for as long as it is answered; with the project it
+    acts in, remembered there too, before the action is taken: what it starts asks who as it starts."""
+    at(heard(handler.headers, handler.client_address[0]))
+    if root is not None:
+        acted(root)
 
 
 def at(login: str) -> None:
@@ -86,6 +95,12 @@ def mark() -> dict[str, str]:
     """The field a record carries the person this request is from in, or nothing where nobody is named."""
     login = who()
     return {PERSON: login} if login else {}
+
+
+def theirs(one: Entry) -> Entry:
+    """A line a person's action writes, with that person on it where a board people share names one."""
+    one.fields.update(mark())
+    return one
 
 
 def named(login: object, you: str = "you") -> str:

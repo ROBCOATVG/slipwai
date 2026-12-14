@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .logs import Entry, Unreadable, deck_path, entry, fold, harbour_logs, read, run_dir, stream_lines
 from .logs import streams as stream_files
-from .people import PERSON, mark, named
+from .people import PERSON, named, theirs
 from .session_log import said_plainly
 
 #: How many lines one stream shows by default. Enough to cover a slice; short enough to read.
@@ -78,12 +78,6 @@ def said(entry: Entry) -> str:
         return f"ran {at.get('slice')}" + (", at no attempt's cost" if at.get("free") else "")
     rest = ", ".join(f"{name}={value}" for name, value in at.items())
     return f"{kind}" + (f" ({rest})" if rest else "")
-
-
-def theirs(one: Entry) -> Entry:
-    """A line a person's action writes, with that person on it where a board people share names one."""
-    one.fields.update(mark())
-    return one
 
 
 def stopped_said(at: dict) -> str:

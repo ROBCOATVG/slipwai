@@ -154,6 +154,15 @@ def slices_named(text: str) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    if set(argv) & {"--help", "-h"}:
+        print((__doc__ or "").strip())
+        return 0
+    if os.environ.get("SLIPWAI_STAGE") == "model":
+        # The session this script started asked the script what it takes, and was given another session
+        # that asked the same: one inside the other until they were ended by hand.
+        print("model: this session is the model itself; it does the stage's work and starts no other",
+              file=sys.stderr)
+        return 2
     if argv == ["--prompt"]:
         print(prompt())
         return 0

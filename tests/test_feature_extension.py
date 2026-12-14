@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import checkout_packages  # noqa: F401
 
@@ -116,6 +117,30 @@ class ExtensionTest(unittest.TestCase):
         (self.root / "specs" / FIRST / "chart.yaml").write_text(CHART + f"  S117:\n    intake: {SLUG}\n",
                                                                 encoding="utf-8")
         self.assertTrue(launch.split())
+
+    def test_a_launch_is_judged_by_the_idea_it_charted_and_not_the_next_one_waiting(self) -> None:
+        """Three ideas waited. The first was charted, the stages were then about the second, and the launch
+        said its session had split nothing."""
+        self.extend()
+        later = self.root / "docs/intake/zz-later"
+        later.mkdir()
+        (later / "extends").write_text(f"{FIRST}\n", encoding="utf-8")
+        self.model.write_text(MODEL + f"  - id: S117\n    name: x\n    intake: {SLUG}\n", encoding="utf-8")
+        launch = toolkit("launch", self.root)
+        chart = self.root / "specs" / FIRST / "chart.yaml"
+
+        def session(*_: object) -> int:
+            chart.write_text(CHART + f"  S117:\n    intake: {SLUG}\n", encoding="utf-8")
+            return 0
+
+        with mock.patch.object(launch.harness, "choose", return_value=({}, "a stand-in")), \
+                mock.patch.object(launch.harness, "template", return_value=("true {prompt}", "")), \
+                mock.patch.object(launch.harness, "prompt_for", return_value="/launch"), \
+                mock.patch.object(launch.harness, "child_environment", return_value={}), \
+                mock.patch.object(launch.harness, "run_session", side_effect=session), \
+                mock.patch.object(launch.landing, "step_aside", return_value=("", "")):
+            self.assertEqual(launch.chart_and_split(), 0)
+        self.assertEqual(launch.extension(), "zz-later", "the stages are about the next idea now")
 
     def test_the_chart_carries_the_idea_a_slice_was_added_for(self) -> None:
         found = importlib.util.spec_from_file_location("extension_chart", ROOT / "assets/toolkit/scripts/event-model"

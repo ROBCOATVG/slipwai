@@ -1,0 +1,71 @@
+"""A red trunk stays the mender's while its fixes land, and each attempt is read by its own outcome.
+
+One project's trunk went red and stayed red for three days with every stream waiting on it. The first
+attempt failed and the second began in the same second; the second was given the first one's failure, counted
+as spent while it was at work, and its fix landed a minute after trunk had been handed to a person. That fix
+left one test failing in CI that passed where the fix was made, and nothing looked again.
+"""
+from __future__ import annotations
+
+import unittest
+from typing import Any, ClassVar
+
+from test_mender_needs import load
+
+from slipwai import logs
+
+RED, FIX = "ef27aec3" + "0" * 32, "5200ab87" + "0" * 32
+AT = "2026-12-11T19:35:06Z"
+
+
+def line(kind: str, t: str = AT, **fields: Any) -> logs.Entry:
+    return logs.Entry(kind, {"job": "trunk", **fields}, t=t)
+
+
+def broke(_commit: str) -> dict:
+    return {}
+
+
+class TrunkTurnTest(unittest.TestCase):
+    mender: ClassVar[Any]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.mender = load()
+
+    def turn(self, red: str, *harbour: logs.Entry) -> dict | None:
+        seen = [logs.Entry("trunk-red", {"commit": RED}, t="2026-12-11T19:32:30Z"), *harbour]
+        return self.mender.trunk_turn("red", {"commit": red, "job": "verify"}, seen, broke)
+
+    def test_an_attempt_started_in_the_second_the_last_one_failed_is_still_at_work(self) -> None:
+        wanted = self.turn(RED, line("mend", commit=RED, attempt=1, t="2026-12-11T19:32:30Z"),
+                           line("mend-failed", commit=RED, attempt=1, why="the full gate failed"),
+                           line("mend", commit=RED, attempt=2),
+                           line("mended", commit=FIX, red=RED, attempt=2, t="2026-12-11T19:36:54Z"))
+        self.assertIsNone(wanted, "its fix has landed and CI has not said anything of it yet")
+
+    def test_a_fix_that_landed_and_left_trunk_red_is_followed_by_another_attempt(self) -> None:
+        wanted = self.turn(FIX, line("mend", commit=RED, attempt=3),
+                           line("mended", commit=FIX, red=RED, attempt=3, t="2026-12-11T19:36:54Z"))
+        assert wanted is not None
+        self.assertNotIn("park", wanted)
+        self.assertEqual((wanted["commit"], wanted["attempt"]), (FIX, 1))
+        self.assertIn("landed as 5200ab87", wanted["before"])
+
+    def test_a_person_is_asked_once_as_many_fixes_as_may_have_landed_and_left_it_red(self) -> None:
+        landed = [entry for n in range(self.mender.LANDED_AT_MOST)
+                  for entry in (line("mend", commit=RED, attempt=1), line("mended", commit=f"{n}" * 40, red=RED))]
+        wanted = self.turn(FIX, *landed)
+        assert wanted is not None
+        self.assertIn("park", wanted)
+
+    def test_attempts_that_failed_are_still_counted_and_spent(self) -> None:
+        spent = self.mender.attempts()
+        wanted = self.turn(RED, line("mend", commit=RED, attempt=spent),
+                           line("mend-failed", commit=RED, attempt=spent, why="the full gate failed"))
+        assert wanted is not None
+        self.assertIn("park", wanted)
+
+
+if __name__ == "__main__":
+    unittest.main()

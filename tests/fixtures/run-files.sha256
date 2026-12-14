@@ -139,6 +139,7 @@
 # why: 2026-12-11 a5cef60e0aa946dd a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots
 # why: 2026-12-11 f216a9c8e34aa1ad a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots; a run that moved the branch does not count against the ceiling
 # why: 2026-12-11 545a4a55d732c809 a stopped slice gets a second look before a person is asked and holds no other slice; a need that waits on a slice is the fleet's; a session says how its need is proved; breadth before depth in slots; a run that moved the branch does not count against the ceiling
+# why: 2026-12-14 8d45882272637477 the trunk mender reads an attempt by the outcome after it, and goes on after a fix that left trunk red
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -198,6 +199,10 @@
 2318e7ab3d0b11990dc4248f2b51a56a420e2f6d0f3d609a55431cdb91af1185  standard-postgres-toy-serve  scripts/extensions/guard_offer.py
 24632096c09f55d4ec1cf1b39ee6e9ae5f8466b172fc6f088f09fa821bdccc40  event-modelling-memory-none  scripts/event-model/check.py
 24632096c09f55d4ec1cf1b39ee6e9ae5f8466b172fc6f088f09fa821bdccc40  event-modelling-postgres-toy-serve  scripts/event-model/check.py
+263b356c0256d178ef6b01006114a8e3189a79a1aafe4bdc62abe8d74f572966  event-modelling-memory-none  scripts/agents/mender.py
+263b356c0256d178ef6b01006114a8e3189a79a1aafe4bdc62abe8d74f572966  event-modelling-postgres-toy-serve  scripts/agents/mender.py
+263b356c0256d178ef6b01006114a8e3189a79a1aafe4bdc62abe8d74f572966  standard-memory-none  scripts/agents/mender.py
+263b356c0256d178ef6b01006114a8e3189a79a1aafe4bdc62abe8d74f572966  standard-postgres-toy-serve  scripts/agents/mender.py
 27b254a9a4d438848771249e9cd02bd569e92eb42812ac7d1b94faa4b983dfbb  event-modelling-memory-none  scripts/check-surfaces.py
 27b254a9a4d438848771249e9cd02bd569e92eb42812ac7d1b94faa4b983dfbb  event-modelling-postgres-toy-serve  scripts/check-surfaces.py
 27b254a9a4d438848771249e9cd02bd569e92eb42812ac7d1b94faa4b983dfbb  standard-memory-none  scripts/check-surfaces.py
@@ -207,10 +212,6 @@
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  standard-memory-none  scripts/extensions/guard_harness.py
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  standard-postgres-toy-serve  scripts/extensions/guard_harness.py
 280b5705fed75cc40bc03299bba57f4751faeebca026cd738af623ff3d009597  event-modelling-memory-none  .github/PULL_REQUEST_TEMPLATE.md
-2a468f7d069943bb9412d6d6ee9ea3a4b1dfd2c166a28e524b6f8889b552b8dc  event-modelling-memory-none  scripts/agents/mender.py
-2a468f7d069943bb9412d6d6ee9ea3a4b1dfd2c166a28e524b6f8889b552b8dc  event-modelling-postgres-toy-serve  scripts/agents/mender.py
-2a468f7d069943bb9412d6d6ee9ea3a4b1dfd2c166a28e524b6f8889b552b8dc  standard-memory-none  scripts/agents/mender.py
-2a468f7d069943bb9412d6d6ee9ea3a4b1dfd2c166a28e524b6f8889b552b8dc  standard-postgres-toy-serve  scripts/agents/mender.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-memory-none  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-postgres-toy-serve  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  standard-memory-none  scripts/agents/draft.py

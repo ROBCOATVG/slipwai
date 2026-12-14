@@ -84,6 +84,7 @@ RECORD = logs.run_dir(ROOT) / "running/mender.json"
 BRANCH = "mend/{job}-{key}"
 #: Used where `harbour.json` names neither.
 DEFAULT_ATTEMPTS, DEFAULT_MINUTES = 3, 60
+LANDED_AT_MOST = 3  # fixes of the mender's own that may land and leave trunk red before a person is asked
 #: Never the mender's, whatever the job. A gate passes on its own merits, so nothing that is a gate, runs
 #: one, or decides what an agent may do is a file it may edit. Held in `need_owner`, which the board asks too.
 NEVER = need_owner.NEVER
@@ -483,15 +484,19 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
     if state != "red":
         return None
     after = since_red(harbour)
-    mends = [e for e in after if e.kind == "mend" and e.fields.get("job") == TRUNK]
+    mends = [index for index, e in enumerate(after) if e.kind == "mend" and e.fields.get("job") == TRUNK]
     if any(e.kind == "park" and e.fields.get("mend") for e in after):
         return None
     red = str(said.get("commit", ""))
     before = ""
     attempt = 1
     if mends:
-        last = mends[-1]
-        outcome = next((e for e in after if e.kind in ("mended", "mend-failed") and e.t >= last.t
+        # The attempt's outcome is the first one written after it, by its place in the log. Lines carry
+        # the second they were written in, and one attempt's failure and the next one's start share a
+        # second, so reading by time gave the second attempt the first one's failure: it was counted as
+        # spent while it was still at work, and its fix landed onto a trunk already handed to a person.
+        last = after[mends[-1]]
+        outcome = next((e for e in after[mends[-1] + 1:] if e.kind in ("mended", "mend-failed")
                         and e.fields.get("job") == TRUNK), None)
         if outcome is None:
             # Nothing is in flight by now (`turn` finishes one first), so an attempt with no word is one that
@@ -499,10 +504,16 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
             attempt, before = int(last.fields.get("attempt", 1)) + 1, "the last attempt ended with no word"
         elif outcome.kind == "mended" and red.startswith(str(last.fields.get("commit", ""))[:8]):
             return None  # the fix has landed; trunk's CI has not finished with it yet
+        elif outcome.kind == "mended":
+            # Its fix landed and trunk is red at a later commit: another failure, or the same one seen
+            # where only CI shows it. That is the mender's too, with its attempts afresh, until
+            # `LANDED_AT_MOST` fixes have landed and left trunk red.
+            landed = [e for e in after if e.kind == "mended" and e.fields.get("job") == TRUNK]
+            before = f"its fix landed as {str(outcome.fields.get('commit', ''))[:8]} and trunk is still red"
+            attempt = 1 if len(landed) < LANDED_AT_MOST else attempts() + 1
         else:
             attempt = int(last.fields.get("attempt", 1)) + 1
-            before = (str(outcome.fields.get("why", "")) if outcome.kind == "mend-failed"
-                      else f"its fix landed as {str(outcome.fields.get('commit', ''))[:8]} and trunk is still red")
+            before = str(outcome.fields.get("why", ""))
     if attempt > attempts():
         return {"park": logs.entry("park", harbour=True, fairway="", mend=True,
                                    why=f"trunk is red at {red[:8]} ({said.get('job', 'a job')}) and the trunk "

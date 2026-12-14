@@ -12,6 +12,7 @@ way a captain tells a `/sail` session, because the page it reads has two faces.
 """
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import sys
@@ -95,6 +96,15 @@ def chart_and_split() -> int:
 
 
 def main(argv: list[str]) -> int:
+    if set(argv) & {"--help", "-h"}:
+        print((__doc__ or "").strip())
+        return 0
+    if os.environ.get("SLIPWAI_STAGE") == "launch":
+        # The session this script started asked the script what it takes, and was given another session
+        # that asked the same: one inside the other until they were ended by hand.
+        print("launch: this session is the launch itself; it does the stage's work and starts no other",
+              file=sys.stderr)
+        return 2
     if not specified():
         print("launch: no specs/<feature>/spec.md to build from. `/draft docs/prd.md` writes one from a product "
               "requirements document, and `/speckit-specify` writes one with you", file=sys.stderr)

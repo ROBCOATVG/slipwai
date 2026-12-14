@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -92,6 +94,38 @@ class MoreWorkTest(unittest.TestCase):
         with mock.patch.object(self.more, "start", return_value=""):
             self.more.main(["--again", "closing-date"])
         self.assertEqual(self.more.state()["closing-date"]["tries"], 0)
+
+
+class StageStartsNoOtherTest(unittest.TestCase):
+    """One launch session asked `launch.py --help` what it takes. The script took `--help` for the fleet's
+    flags and launched: a second session, which asked the same, and a third inside that."""
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        shutil.copytree(TOOLKIT_ROOT / "scripts/agents", self.root / "scripts/agents")
+        (self.root / "project.json").write_text(json.dumps({"profile": "event-modelling"}), encoding="utf-8")
+        (self.root / "specs/ordering").mkdir(parents=True)
+        (self.root / "specs/ordering/spec.md").write_text("# Ordering\n", encoding="utf-8")
+
+    def run_stage(self, script: str, *argv: str, stage: str = "") -> subprocess.CompletedProcess[str]:
+        clean = {key: value for key, value in os.environ.items() if key != "SLIPWAI_STAGE"}
+        return subprocess.run([sys.executable, str(self.root / "scripts/agents" / script), *argv], cwd=self.root,
+                              capture_output=True, text=True, check=False, timeout=60,
+                              env={**clean, **({"SLIPWAI_STAGE": stage} if stage else {})})
+
+    def test_help_says_what_the_script_is_and_starts_nothing(self) -> None:
+        for script in ("launch.py", "model.py"):
+            done = self.run_stage(script, "--help")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("scripts/agents/" + script, done.stdout)
+            self.assertNotIn("+ ", done.stdout, "no session was started")
+
+    def test_the_stage_s_own_session_cannot_start_the_stage(self) -> None:
+        for script, stage in (("launch.py", "launch"), ("model.py", "model")):
+            done = self.run_stage(script, stage=stage)
+            self.assertEqual(done.returncode, 2, done.stdout)
+            self.assertIn("starts no other", done.stderr)
 
 
 if __name__ == "__main__":

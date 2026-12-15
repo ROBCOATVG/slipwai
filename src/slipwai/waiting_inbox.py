@@ -56,21 +56,12 @@ STYLE = ASK_STYLE + """
 .w-section{display:grid;gap:8px;margin:14px 0}
 .w-section>header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
 .w-section h3{margin:0;font-size:1rem}.w-section header p{margin:0;color:var(--ink-3);font-size:.84rem;flex:1 1 320px}
-.w-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:10px 12px;border-radius:10px;
-  background:var(--paper);border:1px solid var(--rule)}
-.w-text{display:grid;gap:2px;min-width:0}.w-text b{font-size:.95rem;overflow-wrap:anywhere}
-.w-text span{color:var(--ink-2);font-size:.86rem}.w-text small{color:var(--ink-3);font-size:.78rem}
-.w-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
-.w-row details{grid-column:1/-1}.w-row details>summary{cursor:pointer;color:var(--ink-3);font-size:.8rem}
-@media (max-width:640px){.w-row{grid-template-columns:1fr}.w-act{justify-content:flex-start}}
+.w-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 """
 
 #: One handler for every button here: `data-w-post` is a list of [route, body], posted in order, then one reload.
 SCRIPT = """
 document.addEventListener('click', async event => {
-  const open = event.target.closest('[data-w-open]');
-  if (open) { const more = open.closest('.w-row').querySelector('details'); if (more) { more.open = true;
-    more.scrollIntoView({block: 'nearest'}); } return; }
   const press = event.target.closest('[data-w-post]');
   if (!press) return;
   press.disabled = true;
@@ -111,7 +102,8 @@ def talk_button(title: str, asked: str, fairway: str, slice_id: str, of: str, qu
 
 
 def opener(face: str, primary: bool = True) -> str:
-    return f'<button type="button" class="{"go" if primary else "install"}" data-w-open>{esc(face)}</button>'
+    """A button whose answer is in the agent view: it opens it, on the ask it sits in (`ask_card.SCRIPT`)."""
+    return f'<button type="button" class="{"go" if primary else "install"}" data-ask-no="">{esc(face)}</button>'
 
 
 def ticks(group: dict) -> list[tuple[str, dict]]:

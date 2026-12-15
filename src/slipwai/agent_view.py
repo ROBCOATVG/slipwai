@@ -1,0 +1,91 @@
+"""The agent view: one panel on the board where a person reads what an agent asked and talks to it.
+
+The board asked in cards that carried everything: the question, the evidence, the stream's own lines, a box.
+With every agent one press away, a card needs the question and its buttons, and the rest belongs where the
+conversation is. So anything on the board carrying `data-agent-open` opens this panel: who it is and how soon
+it hears, what it asked in full (the ask's own `<template>`, moved here whole, buttons and box working as
+they did on the card), and under that its conversation.
+
+**The conversation is the window that already exists**, in a frame: a slice's (`/slice`), a captain's
+(`/captain-window`). Each already carries the thread, the receipts, Send and Interrupt, Pause and Stop
+(`talk_card`, `captain_window`); a second drawing of them here would be a second thing to keep right.
+An agent with no conversation says so in a line: `none` on the opener is that line.
+
+Remembered across the reload a press makes, so answering from the panel does not close it.
+"""
+from __future__ import annotations
+
+import json
+
+from .page_shell import esc
+
+STYLE = """
+#agent-view{position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(30rem,100vw);display:flex;
+  flex-direction:column;background:var(--paper);border-left:1px solid var(--rule);
+  box-shadow:-8px 0 24px rgb(0 0 0 / 14%)}
+#agent-view[hidden]{display:none}
+#agent-view header{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--rule)}
+#agent-view header div{flex:1;min-width:0;display:grid;gap:1px}
+#agent-view header b{font-weight:600}
+#agent-view header small{color:var(--ink-3);font-size:.78rem}
+#agent-view header a,#agent-view header button{font:inherit;font-size:.8rem;color:var(--ink-3);background:none;
+  border:0;cursor:pointer;text-decoration:underline;padding:4px}
+#agent-view .about{display:grid;gap:8px;padding:12px 14px;border-bottom:1px solid var(--rule);overflow:auto;
+  max-height:50vh}
+#agent-view .about:empty{display:none}
+#agent-view .none{padding:14px;color:var(--ink-2);font-size:.9rem;margin:0}
+#agent-view iframe{flex:1;min-height:12rem;width:100%;border:0;background:var(--ground)}
+"""
+
+SCRIPT = """
+// The agent view: opened by anything carrying data-agent-open, which says who, how it hears and where its
+// conversation is; an ask's own template is moved in above the conversation.
+(function(){
+  const view = document.getElementById('agent-view');
+  if (!view) return;
+  const who = view.querySelector('header b'), hears = view.querySelector('header small');
+  const about = view.querySelector('.about'), frame = view.querySelector('iframe'), none = view.querySelector('.none');
+  const own = view.querySelector('header a');
+  const keep = said => { try { sessionStorage.setItem('agent-view', JSON.stringify(said)); } catch (fault) {} };
+  const show = (said, full) => {
+    who.textContent = said.who || 'This project';
+    hears.textContent = said.hears || '';
+    about.replaceChildren(); if (full) about.appendChild(full.content.cloneNode(true));
+    frame.hidden = !said.src; none.hidden = !!said.src; own.hidden = !said.src;
+    none.textContent = said.none || '';
+    if (said.src && frame.getAttribute('src') !== said.src) frame.setAttribute('src', said.src);
+    if (said.src) own.setAttribute('href', said.src);
+    view.hidden = false;
+  };
+  const asked = key => key && [...document.querySelectorAll('.ask-card')].find(one => one.dataset.askKey === key);
+  window.openAgent = (opener, focus) => {
+    const said = JSON.parse(opener.dataset.agentOpen), card = opener.closest('.ask-card');
+    show(said, card && card.querySelector('template'));
+    keep({...said, key: card ? card.dataset.askKey : ''});
+    if (focus) { const box = about.querySelector('.ask-say input'); if (box) { box.placeholder = focus; box.focus(); } }
+  };
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-agent-close]')) { view.hidden = true; keep(null); return; }
+    const opener = event.target.closest('[data-agent-open]');
+    if (opener) openAgent(opener);
+  });
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem('agent-view') || 'null'); } catch (fault) {}
+  if (kept) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
+})();
+"""
+
+
+def opener(who: str, src: str = "", hears: str = "", none: str = "") -> str:
+    """The attribute that makes anything open the agent view on this agent: who it is, where its conversation
+    is, how soon it hears what a person types, and the line said where it has no conversation."""
+    said = {"who": who, "src": src, "hears": hears, "none": none}
+    return f"data-agent-open='{esc(json.dumps(said))}'"
+
+
+def panel() -> str:
+    """The panel, closed, once on the page."""
+    return ('<aside id="agent-view" hidden aria-label="Agent"><header><div><b></b><small></small></div>'
+            '<a target="_blank" rel="noopener">Open in a window</a>'
+            '<button type="button" data-agent-close>Close</button></header><div class="about"></div>'
+            '<p class="none" hidden></p><iframe title="Conversation" hidden></iframe></aside>')

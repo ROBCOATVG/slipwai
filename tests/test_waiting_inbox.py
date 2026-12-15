@@ -136,8 +136,19 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(json.loads(html.unescape(found.group(1))),
                          {"fairway": "intake", "slice": "S102", "of": "question:S102-decide-1",
                           "question": "S102-decide-1"})
-        self.assertIn("<b>Intake stream</b>", drawn)
-        self.assertIn('placeholder="Or say anything to the intake stream"', drawn)
+        self.assertIn("<b>Captain · intake</b>", drawn)
+        self.assertIn('placeholder="Say anything to S102"', drawn)
+
+    def test_a_card_is_short_and_the_rest_is_in_what_the_agent_view_opens(self) -> None:
+        """The owner: with the agent one press away, the card does not need the text as well."""
+        card = self.drawn.split('id="w-tidy"')[1].split('<p class="ask-q">Is this done now?</p>')[1]
+        short, full = card.split("<template>")[0], card.split("<template>")[1].split("</template>")[0]
+        self.assertIn("Yes, clear it", short)
+        self.assertIn("&quot;src&quot;: &quot;/slice?fairway=intake&amp;slice=S61&quot;", short, "Open: its slice")
+        self.assertNotIn("ask-found", short)
+        self.assertNotIn("ask-say", short)
+        for kept in ("ask-found", "ask-say", "Show its own lines"):
+            self.assertIn(kept, full)
 
 
 if __name__ == "__main__":

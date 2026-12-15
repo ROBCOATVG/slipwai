@@ -162,7 +162,7 @@ def live_json(board: Any, query: str = "") -> str:
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
              "streams": streams_card(fleet),
-             "captains": strip_html(board.root, kept.rows, set(listed["slices"])),
+             "captains": strip_html(board.root, kept.rows, set(listed["slices"]), kept.trunk),
              "expect": expect_card(found),
              "fleet": machinery(kept, rows, flags["stoppable"])}
     if cards:  # the tab exists only once there is a decision; the first one is a change of the page's shape
@@ -213,7 +213,7 @@ def voyage(board: Any, query: str = "") -> str:
                        decided, points=kept.points, adopting=adopting,
                        dates="" if adopting else remote_card(root) + strategy_dates(root),
                        draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
-                       captains=strip_html(root, kept.rows, set(listed["slices"])), stage=now,
+                       captains=strip_html(root, kept.rows, set(listed["slices"]), kept.trunk), stage=now,
                        trunk=halt_card(root, kept.rows) + trunk_band(kept.trunk), locked=flags["held"],
                        unlocking=unlock(root, flags["held"], seat), scoped=scoped)
 

@@ -154,6 +154,7 @@
 # why: 2026-12-15 c959a41997c64ec7 ideas from feedback are planned in the order a person asked for; the feedback reader is told how to write an order
 # why: 2026-12-15 61c1f387a9948b58 a person's Fix it restarts the trunk mender with what they said
 # why: 2026-12-15 3bcbc477580ef908 Try it steps up to free ports where another project's holds the usual ones, and keeps where it moved
+# why: 2026-12-15 dd27bbe1590650b7 fleet.py tell is as it was
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -181,10 +182,6 @@
 0bb78e2d4ce5a8939a38480d08d12923db024517829a6c8fea6d1b480a242045  event-modelling-postgres-toy-serve  scripts/check-decisions.py
 0bb78e2d4ce5a8939a38480d08d12923db024517829a6c8fea6d1b480a242045  standard-memory-none  scripts/check-decisions.py
 0bb78e2d4ce5a8939a38480d08d12923db024517829a6c8fea6d1b480a242045  standard-postgres-toy-serve  scripts/check-decisions.py
-0bd420c720a30c30eb76a9fda969fe27720bc1075e02bdbeb1e7b6addc7d3550  event-modelling-memory-none  scripts/agents/fleet.py
-0bd420c720a30c30eb76a9fda969fe27720bc1075e02bdbeb1e7b6addc7d3550  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
-0bd420c720a30c30eb76a9fda969fe27720bc1075e02bdbeb1e7b6addc7d3550  standard-memory-none  scripts/agents/fleet.py
-0bd420c720a30c30eb76a9fda969fe27720bc1075e02bdbeb1e7b6addc7d3550  standard-postgres-toy-serve  scripts/agents/fleet.py
 0e5bfd8cc725c921cc5d4e62ac852bd7399eb846886e8a0fb50006e8d9aecec8  event-modelling-memory-none  scripts/event-model/workspace.ts
 0e5bfd8cc725c921cc5d4e62ac852bd7399eb846886e8a0fb50006e8d9aecec8  event-modelling-postgres-toy-serve  scripts/event-model/workspace.ts
 10ad96b14330fc6a15c81b7d8ce7bbb01e90a700af316321800116d0f810b517  event-modelling-memory-none  scripts/event-model/model.ts
@@ -384,6 +381,10 @@
 7e177c4d281291f8897bae5e33d4cbea7949e83cda4d48c3837673a9b8ccd518  event-modelling-postgres-toy-serve  scripts/extensions/project.py
 7e177c4d281291f8897bae5e33d4cbea7949e83cda4d48c3837673a9b8ccd518  standard-memory-none  scripts/extensions/project.py
 7e177c4d281291f8897bae5e33d4cbea7949e83cda4d48c3837673a9b8ccd518  standard-postgres-toy-serve  scripts/extensions/project.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  event-modelling-memory-none  scripts/agents/fleet.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  event-modelling-postgres-toy-serve  scripts/agents/fleet.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  standard-memory-none  scripts/agents/fleet.py
+7ef38d673fb1cfcf0226750caed36bfa8b6bbdab98e5231f85da2b81a2f41f8b  standard-postgres-toy-serve  scripts/agents/fleet.py
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  event-modelling-memory-none  scripts/agents/drawing_budget.py
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  event-modelling-postgres-toy-serve  scripts/agents/drawing_budget.py
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  standard-memory-none  scripts/agents/drawing_budget.py

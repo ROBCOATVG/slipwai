@@ -30,8 +30,6 @@ meant, and otherwise type a `fleet.py tell` command. The plan is `docs/agent-fir
   used to say to run `landing.py`.
 - **The feedback reader can be answered,** from a box under its log, and a record may say `after: NNNN`:
   feedback is then planned in the order you asked for.
-- **`fleet.py tell` from a person goes through the inbox,** as the board's own messages do, so it is
-  delivered with a receipt. A hand-back with needs is the line it was.
 - **A captain's agent is handed the conversation so far** with each new message.
 - **Try it makes room.** Where another project's Try it holds the usual ports, this one steps up to free
   ones, says so, and keeps them.

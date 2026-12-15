@@ -304,3 +304,21 @@ Still open, with what this plan assumes until told otherwise:
 - The prototype's *Try it* replied to typed words. Try it is a script; words go to *The project*.
 - The prototype had no *The project* row and no *how it hears* label on the roster. Both are in 27.5.
 - The prototype's reorder was instant. Real reordering is the reader's reply plus the `after:` field.
+
+## 10. What was built, and what was not (2026-12-15)
+
+Built in one pull request, in the order of section 4.
+
+| Step | Built | Not built, or built differently |
+|---|---|---|
+| A | Asks for every row of *Waiting on you* (`ask_card`, `waiting_inbox`); no numbered steps on the board (`block_card.action_html`) | The guard is on the waiting list, not on every page the server draws. Stage descriptions and agents' own quoted words still name commands |
+| B | The agent view (`agent_view`): a panel that opens on whoever asked, the ask's detail above their conversation window in a frame. Cards are short. The row of agents (`captains_strip`), a column in the left margin on a wide screen | Not the three-column screen of the prototype: the board's own layout is kept, with the panel over it |
+| C | The check (`ask_check`): one read-only session a row, proven rows ticked by `checker`, *Cleared by the check* with *Put it back* | Settings are `ask_check` and `ask_clear_proven` in `harbour.json`, with no control on the Settings tab. Its tokens are not reported on the Fleet tab. *Put it back* tells the stream; it does not un-tick the need |
+| D | A person's `fleet.py tell` through the inbox; the captain agent's `facts.earlier` | `assets/cruise/cruise.md` keeps "read the inbox at every stage boundary": a session's own `tell` still writes a `told` |
+| E | The feedback reader answered from a box under its log (`/feedback/say`); `after:` on a record, carried to the idea, kept by `feature_stages.extension_in_hand` | No registry for concurrent talks: a kept stage is still refused while another stage runs. The planner has a row and takes no words |
+| F | *Fix it* (`/mender/fix`, `harbourmaster.fixes_asked`, `mender.trunk_turn`); *Land it again* (`/merge/land`); the merge agent and the mender as conversations of their own (`console_agents`) | Those conversations read and answer; neither can give an order. Everything that changes anything is a button a person presses |
+| G | Try it steps up to free ports and keeps them (`try_it.make_room`) | No *Stop that one* button, since moving needs no question. *Check it in Try it* (27.8) |
+| H | The console's *to* line: the project, the merge agent, the mender | The console does not draft a message to hand on. Captains and slices are opened from the row of agents and from an ask's *Open* |
+
+Still drawn as they were, and not yet asks: decisions to confirm, the storyboard's verdict, a capability
+ready for a demo, a log that cannot be read (which has no repair from the board yet).

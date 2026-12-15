@@ -153,6 +153,7 @@
 # why: 2026-12-15 7198bf81e243ed75 a person's command-line message goes through the inbox as the board's does; the captain agent is handed the conversation so far
 # why: 2026-12-15 c959a41997c64ec7 ideas from feedback are planned in the order a person asked for; the feedback reader is told how to write an order
 # why: 2026-12-15 61c1f387a9948b58 a person's Fix it restarts the trunk mender with what they said
+# why: 2026-12-15 3bcbc477580ef908 Try it steps up to free ports where another project's holds the usual ones, and keeps where it moved
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -317,6 +318,10 @@
 58942d41fb145b2f344c804eac8d5105ec5feb6a09c03e94c8354ea8ca85b705  event-modelling-postgres-toy-serve  scripts/agents/command_text.py
 58942d41fb145b2f344c804eac8d5105ec5feb6a09c03e94c8354ea8ca85b705  standard-memory-none  scripts/agents/command_text.py
 58942d41fb145b2f344c804eac8d5105ec5feb6a09c03e94c8354ea8ca85b705  standard-postgres-toy-serve  scripts/agents/command_text.py
+59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  event-modelling-memory-none  scripts/agents/try_it.py
+59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
+59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  standard-memory-none  scripts/agents/try_it.py
+59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  standard-postgres-toy-serve  scripts/agents/try_it.py
 5de00168cc2904860376d0aa6bda1632f17205154987599eca4ae76f70926de1  event-modelling-memory-none  scripts/event-model/validate.ts
 5de00168cc2904860376d0aa6bda1632f17205154987599eca4ae76f70926de1  event-modelling-postgres-toy-serve  scripts/event-model/validate.ts
 61eb8f3f623fd00b81d623356791e43e001001dfefb2ed35631c200e858d969a  event-modelling-memory-none  scripts/agents/harbourmaster.py
@@ -333,10 +338,6 @@
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-postgres-toy-serve  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  standard-memory-none  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  standard-postgres-toy-serve  scripts/test_benchmark.py
-6ebf8f8b0c47a4bca806e6c51e2c675f57953def4cc111f175625ca3c6073ef7  event-modelling-memory-none  scripts/agents/try_it.py
-6ebf8f8b0c47a4bca806e6c51e2c675f57953def4cc111f175625ca3c6073ef7  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
-6ebf8f8b0c47a4bca806e6c51e2c675f57953def4cc111f175625ca3c6073ef7  standard-memory-none  scripts/agents/try_it.py
-6ebf8f8b0c47a4bca806e6c51e2c675f57953def4cc111f175625ca3c6073ef7  standard-postgres-toy-serve  scripts/agents/try_it.py
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  event-modelling-memory-none  scripts/check-dispatch.py
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  event-modelling-postgres-toy-serve  scripts/check-dispatch.py
 70165bbbf431cd353290a1df76b450d0ec8964867b2f0ab9b8aab5c80c4946b3  standard-memory-none  scripts/check-dispatch.py

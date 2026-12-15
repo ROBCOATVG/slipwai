@@ -301,6 +301,9 @@ def prompt(job: str, worktree: Path, branch: str, told: dict) -> str:
             said += " No merge the harbour granted accounts for it, so fix forward; revert nothing."
         if told.get("before"):
             said += f" The last attempt did not clear it: {told['before']}."
+        if told.get("note"):
+            said += (f" A person who knows this project asked for it to be fixed and said: \"{told['note']}\". "
+                     f"Take it as what they know, not as leave to do what your brief forbids.")
         return head + said
     plain = f" In plain words: {told['plain']}" if told.get("plain") else ""
     return head + (f"\n\nSlice work on fairway {told['fairway']} handed this back to the host: "
@@ -491,6 +494,12 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
     if state != "red":
         return None
     after = since_red(harbour)
+    # A person's *Fix it* (`harbourmaster.fixes_asked`): the attempts count from it, the park that stood before
+    # it holds nothing, and what the person said goes to the session. They asked for it fixed, not for a
+    # choice of how: whether to fix forward or revert is the mender's, as its brief says.
+    asked = [index for index, e in enumerate(after) if e.kind == "mend-again" and e.fields.get("parked") == TRUNK]
+    note = str(after[asked[-1]].fields.get("note") or "") if asked else ""
+    after = after[asked[-1] + 1:] if asked else after
     mends = [index for index, e in enumerate(after) if e.kind == "mend" and e.fields.get("job") == TRUNK]
     red = str(said.get("commit", ""))
     # A person holds the commit their park named and no other: trunk red at a later commit is a fix that
@@ -498,7 +507,7 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
     if any(e.kind == "park" and e.fields.get("mend") and f"red at {red[:8]}" in str(e.fields.get("why", ""))
            for e in after):
         return None
-    before = ""
+    before = "a person asked for it to be fixed" if asked else ""
     attempt = 1
     if mends:
         # The attempt's outcome is the first one written after it, by its place in the log. Lines carry
@@ -532,7 +541,7 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
                                        f"mender's {attempts()} attempt(s) did not clear it; the last: {before}. "
                                        f"A person decides what happens; no merge is granted until trunk is green")}
     return {"commit": red, "job": said.get("job", ""), "url": said.get("url", ""), "attempt": attempt,
-            "before": before, **broke(red)}
+            "before": before, **({"note": note} if note else {}), **broke(red)}
 
 
 def stamp(instant: str) -> str:

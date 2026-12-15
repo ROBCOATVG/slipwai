@@ -344,7 +344,7 @@ class Bridge(BaseHTTPRequestHandler):
             self.send(200, json.dumps(self.receipt(since(query))), "application/json; charset=utf-8")
             return
         if where == "/console.json" and self.controls:
-            self.send(200, json.dumps(console_for(self.root).said(since(query))), "application/json; charset=utf-8")
+            self.send(200, console_for(self.root, query).polled(since(query)), "application/json; charset=utf-8")
             return
         if self.controls and brief_get(self, where, query):  # the first page's own routes: `brief_page.py`
             return
@@ -892,11 +892,11 @@ class Bridge(BaseHTTPRequestHandler):
             # The console: a question for the harbourmaster, answered by a read-only session in the background
             # and polled for at `/console.json`; `console.py` says why it can read and cannot do.
             elif where == "/console/ask":
-                said = console_for(self.root).ask(str(held.get("message", "")))
+                said = console_for(self.root, held.get("to")).ask(str(held.get("message", "")))
             elif where == "/console/reset":
-                said = console_for(self.root).reset()
+                said = console_for(self.root, held.get("to")).reset()
             elif where in ("/console/answer", "/console/cancel"):
-                said = console_answer(console_for(self.root), where, held)
+                said = console_answer(console_for(self.root, held.get("to")), where, held)
             # The receipt the decision ceiling counts, for the decisions a person has read on this page.
             elif where == "/read":
                 stamps = held.get("decisions")

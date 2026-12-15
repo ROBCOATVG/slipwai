@@ -82,9 +82,10 @@ STYLE = CARD_STYLE + """
 SCRIPT = CARD_SCRIPT + """
 // Tell every captain, and the console opened from the strip: no reload, so the board does not jump.
 document.addEventListener('click', async event => {
-  if (event.target.closest('[data-open-console]')) {
-    const launch = document.querySelector('#console .launch'), panel = document.querySelector('#console .panel');
-    if (launch && panel && panel.hidden) launch.click();
+  const talk = event.target.closest('[data-open-console]');
+  if (talk) {
+    // The project, or the agent the button names (`console_agents`): the panel opens on that conversation.
+    if (window.consoleTo) consoleTo(talk.dataset.openConsole || '');
     return;
   }
   const go = event.target.closest('[data-tell-all]');
@@ -176,11 +177,6 @@ def planning(root: Path) -> str:
     return "nothing to plan" if not said else "everything confirmed is planned"
 
 
-#: Said in the agent view for an agent nobody can type to yet.
-NO_TALK = ("Nothing can be typed to this agent yet. What it needs from you is asked under Waiting on you, and "
-           "answered with the buttons there.")
-
-
 def others(root: Path, trunk: dict[str, Any]) -> str:
     """The agents that are not captains: the merge agent, the mender and Try it, each with what it is doing."""
     halt = halted(root).get("state")
@@ -189,9 +185,9 @@ def others(root: Path, trunk: dict[str, Any]) -> str:
     red = trunk.get("state") == "red"
     asked = sum(1 for one in items(root) if one.state == "proposed")
     mend = "trunk is red" if red else "trunk is green, nothing to mend"
-    return (f'<button type="button" class="cap" {opener("Merge agent", none=NO_TALK)}><b>Merge agent</b>'
+    return (f'<button type="button" class="cap" data-open-console="merge"><b>Merge agent</b>'
             f"<span>{esc(merge)}</span></button>"
-            f'<button type="button" class="cap{" new" if red else ""}" {opener("Mender", none=NO_TALK)}><b>Mender</b>'
+            f'<button type="button" class="cap{" new" if red else ""}" data-open-console="mender"><b>Mender</b>'
             f"<span>{esc(mend)}</span></button>"
             f'<a class="cap{" new" if asked else ""}" href="#feedback"><b>Feedback reader</b><span>'
             f'{f"{asked} proposal(s) for you" if asked else "nothing waiting to be confirmed"}</span></a>'

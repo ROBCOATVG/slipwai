@@ -62,6 +62,17 @@ document.addEventListener('click', event => {
   const card = no.closest('.ask-card'), open = card && card.querySelector('[data-agent-open]');
   if (open && window.openAgent) openAgent(open, no.dataset.askNo);
 });
+// Fix it, on a red trunk the mender gave up on (`trunk_card`): the note goes with it, and the band repaints.
+document.addEventListener('submit', async event => {
+  const fix = event.target.closest('[data-fix-it]');
+  if (!fix) return;
+  event.preventDefault();
+  const press = fix.querySelector('button');
+  press.disabled = true;
+  const answer = await fetch('/mender/fix', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                             body: JSON.stringify({note: fix.querySelector('input').value.trim()})});
+  if (answer.ok) location.reload(); else { press.disabled = false; alert(await answer.text()); }
+});
 document.addEventListener('submit', async event => {
   const form = event.target.closest('.ask-say');
   if (!form) return;

@@ -1847,6 +1847,7 @@ def once() -> int:
     written += needs_met(written)
     written += questions_met(written)
     written += mends_again(written)
+    written += fixes_asked()
     written += landings()
     if mending():
         # Last, so a need this pass ticked is not offered, and after the trunk lines so a red this pass found
@@ -2476,6 +2477,32 @@ def mends_again(already: list[logs.Entry]) -> list[logs.Entry]:
             if e.kind == "mend-again" and key not in seen:
                 seen.add(key)
                 found.append(logs.entry("mend-again", harbour=True, fairway=key[0], parked=key[1], at=key[2]))
+    return found
+
+
+#: Where a person's *Fix it* for a red trunk is placed: the mender's own inbox, under a name no stream has.
+HARBOUR_TALK, MENDER_TALK = "_harbour", "_mender"
+
+
+def fixes_asked() -> list[logs.Entry]:
+    """The receipt of each *Fix it* a person pressed for a red trunk, once: a `mend-again` naming `trunk`, with
+    what they said. The mender's attempts count from it (`mender.trunk_turn`), so a trunk it had given up on is
+    tried again without a person choosing how. The message is read from the mender's inbox and settled, so a
+    press is answered once whatever the pass after it finds."""
+    if talk is None:
+        return []
+    try:
+        home = talk.place(logs.run_dir(ROOT), HARBOUR_TALK, MENDER_TALK)
+        waiting = talk.queued(home)
+    except (OSError, ValueError):
+        return []
+    found: list[logs.Entry] = []
+    for message in waiting:
+        ident = str(message["id"])
+        found.append(logs.entry("mend-again", harbour=True, fairway="", parked=mender.TRUNK,
+                                at=str(message.get("t") or ""), note=str(message.get("text") or "")[:1000]))
+        talk.note(home, "delivered", id=ident, mode="wait")
+        talk.settle(home, ident)
     return found
 
 

@@ -23,6 +23,7 @@ Every word that came from the log or the agent is escaped here; none of it reach
 """
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 from typing import Any
@@ -60,6 +61,12 @@ STYLE = DOC_STYLE + """
 #checkout h2{margin:0;font-size:1.05rem}
 #checkout p{margin:0;font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
 #checkout code{font-family:var(--mono);font-size:.82rem}
+#unlanded{display:grid;gap:8px}#unlanded h2,#unlanded p{margin:0}
+#unlanded .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+#unlanded .row span{flex:1 1 20rem;min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.fix-it{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.fix-it input{flex:1 1 16rem;min-width:0;font:inherit;font-size:.9rem;padding:7px 10px;border-radius:8px;
+  border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
 @media (max-width:640px){#trunk-mend .mend-row{grid-template-columns:1fr 1fr}#trunk-mend .mend-row .why{
   grid-column:1 / -1}}
 """
@@ -82,15 +89,16 @@ def doing(trunk: dict[str, Any], now: datetime | None = None) -> str:
     """What is being done about a red trunk, in one or two sentences."""
     tried, of = trunk.get("attempts") or [], trunk.get("of") or 3
     parked = trunk.get("parked") or {}
-    clears = ("Nothing on the board clears it but trunk going green: fix trunk on main, and merges resume once "
-              "its CI passes.")
+    if trunk.get("asked"):
+        return "You asked for it to be fixed: the trunk mender starts afresh on the harbour's next pass."
+    clears = "Press Fix it and the trunk mender is sent, with whatever you say it should know."
     if parked:
         if not parked.get("mend"):
-            return f"Nobody is sent to fix it: a person decides. {clears}"
+            return f"Nobody is sent to fix it yet. {clears}"
         spent = len(tried)
         last = next((one["why"] for one in reversed(tried) if one["why"]), "")
-        return (f"The trunk mender could not clear it: {spent} attempt{'s' if spent != 1 else ''} spent. A person "
-                f"decides what happens. {clears}" + (f" The last attempt: {last}." if last else ""))
+        return (f"The trunk mender could not clear it: {spent} attempt{'s' if spent != 1 else ''} spent. "
+                f"{clears} It starts afresh." + (f" The last attempt: {last}." if last else ""))
     if not tried:
         return ("The mender is off for this project, so a person fixes trunk." if trunk.get("off")
                 else "The trunk mender has not started yet: the harbour sends it on its next pass.")
@@ -132,13 +140,21 @@ def band_html(trunk: dict[str, Any], now: datetime | None = None) -> str:
             + (f"<p>Failed: <code>{esc(jobs)}</code></p>" if jobs else "")
             + "<p>No merge is granted until trunk is green: a slice that reaches its merge waits there.</p>"
             f'<p class="doing">{esc(doing(trunk, now))}</p>'
-            '<a href="#trunk-mend">What the mender did and said</a></div>')
+            + (FIX_IT if trunk.get("parked") and not trunk.get("asked") else "")
+            + '<a href="#trunk-mend">What the mender did and said</a></div>')
+
+
+#: The one thing a person does about a trunk the mender gave up on: say fix it, and what they know. How it is
+#: fixed is the mender's to work out, so there is no choice here between trying again and undoing.
+FIX_IT = ('<form class="fix-it" data-fix-it><input id="fix-it-note" autocomplete="off" aria-label="What the mender '
+          'should know" placeholder="Anything you know that would help (optional)"><button type="submit" '
+          'class="go">Fix it</button></form>')
 
 
 def held_item(trunk: dict[str, Any]) -> list[dict[str, Any]]:
     """The harbour's park as an item under *Waiting on you*, while trunk is red and it stands."""
     parked = trunk.get("parked") or {}
-    if trunk.get("state") != "red" or not parked:
+    if trunk.get("state") != "red" or not parked or trunk.get("asked"):
         return []
     why = first_sentence(str(parked.get("why") or "trunk is red and nobody is sent to fix it"), 170)
     return [{"n": 1, "href": "#trunk", "text": f"Trunk: {why}"}]
@@ -172,10 +188,24 @@ def checkout_band(trunk: dict[str, Any]) -> str:
 def unlanded_item(trunk: dict[str, Any]) -> list[dict[str, Any]]:
     """A stage branch the harbourmaster would not land, as one item under *Waiting on you* each: the work is on
     the forge only as that branch, and nothing tries it again by itself."""
-    return [{"n": 1, "href": "#checkout",
-             "text": f"{one['branch']} was not landed on trunk: {first_sentence(one['why'], 170)} Fix it on that "
-                     f"branch and run `python3 scripts/agents/landing.py` again, or open a pull request from it"}
+    return [{"n": 1, "href": "#unlanded",
+             "text": f"Finished work is not on trunk: {first_sentence(one['why'], 170)}"}
             for one in trunk.get("unlanded") or []]
+
+
+def unlanded_band(trunk: dict[str, Any]) -> str:
+    """Each branch the harbourmaster refused, with the one thing to press: *Land it again*, which queues it for
+    the full gate once more (`/merge/land`). It said to run `landing.py` in a terminal; nothing here does."""
+    rows = "".join(
+        f'<div class="row"><span><b>{esc(one["branch"])}</b> was not landed: {esc(first_sentence(one["why"], 240))}'
+        f"</span><button type=\"button\" class=\"go\" data-w-primary=\"yes\" data-w-post='"
+        f'{esc(json.dumps([["/merge/land", {"branch": one["branch"]}]]))}\'>Land it again</button></div>'
+        for one in trunk.get("unlanded") or [])
+    if not rows:
+        return ""
+    return (f'<div class="card" id="unlanded" role="status"><h2>Finished work that is not on trunk</h2><p>The '
+            f"merge agent ran the full gate on each and it did not pass. Landing it again runs the gate again, on "
+            f"trunk as it is now.</p>{rows}</div>")
 
 
 def stranded_item(trunk: dict[str, Any]) -> list[dict[str, Any]]:

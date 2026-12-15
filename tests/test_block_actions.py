@@ -303,7 +303,7 @@ class CardTest(unittest.TestCase):
         drawn = self.card(ready=False)
         self.assertIn('<span class="lbl">Why:</span> S97 cannot start', drawn)
         self.assertIn("is HELD: 34 unread decisions, ceiling 12", drawn)
-        self.assertIn("<li>First: Read 22 of the 34 unread decisions", drawn)
+        self.assertNotIn("<li>", drawn, "the numbered steps name commands, and are the terminal's")
         self.assertNotIn("data-park-verdict", drawn)
         self.assertIn("Approve and Reject appear here once a drawing under specs/002-prd-v4-gap-closure", drawn)
 

@@ -93,8 +93,9 @@ def action_html(action: dict[str, Any] | None, controls: bool, fairway: str = ""
     if not action:
         return ""
     held = f'<p class="held">{esc(action["held"])}</p>' if action.get("held") else ""
-    steps = "".join(f"<li>{esc(step)}</li>" for step in action.get("do") or [])
+    # No steps: `block_actions` writes those for the terminal, and each names a command. On the board what a
+    # person does is the button here, or the box under the ask (`ask_card`).
     verdict = verdict_html(action, fairway, slice_id, of) if controls and "verdict" in action else ""
     go = go_html(action.get("go"), [{"fairway": fairway, "slice": slice_id}]) if controls else ""
     return (f'<div class="act"><p><span class="lbl">Why:</span> {esc(action.get("why", ""))}</p>{held}{go}'
-            f'<p class="lbl">Do:</p><ol>{steps}</ol>{verdict}</div>')
+            f"{verdict}</div>")

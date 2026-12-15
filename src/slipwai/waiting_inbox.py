@@ -28,6 +28,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .ask_card import SCRIPT as ASK_SCRIPT
+from .ask_card import STYLE as ASK_STYLE
+from .ask_card import card as ask
+from .ask_card import no_button, who_of
+from .block_card import go_html, verdict_html
 from .bridge_page import inbox_rows
 from .fleet_page import first_sentence, group_card, needs_title, when
 from .page_shell import esc
@@ -42,7 +47,7 @@ SECTIONS = (
     ("tidy", "Tidy up", "Nothing waits on these. Clear them so the real ones stand out.", "Clear all", False),
 )
 
-STYLE = """
+STYLE = ASK_STYLE + """
 .w-head{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
 .w-count{display:inline-flex;gap:6px;align-items:baseline;padding:6px 12px;border-radius:999px;background:var(--rule-2);
   color:var(--ink-2);font-size:.86rem}
@@ -80,7 +85,7 @@ document.addEventListener('click', async event => {
   }
   location.reload();
 });
-"""
+""" + ASK_SCRIPT
 
 
 def button(face: str, calls: list[tuple[str, dict]], primary: bool = True) -> str:
@@ -118,30 +123,45 @@ def ticks(group: dict) -> list[tuple[str, dict]]:
 
 #: Said under a row whose needs carry no plain line: written before there was one, in the agent's words.
 OWN_WORDS = "In the agent's own words: the session that raised it wrote no plain line."
+#: What *No* asks for in the box, by what the row is.
+NOT_YET = "Say what is still wrong, then press Send"
 
 
 def group_row(group: dict, controls: bool, answers: str = "") -> tuple[str, dict[str, Any]]:
-    """Which section a park or hand-back goes in, and its row; `answers` is the box a hand-back is answered in."""
+    """Which section a park or hand-back goes in, and its ask; `answers` is the box a hand-back is answered in."""
     needs = group.get("needs") or []
     action = group.get("action") or {}
     kind = str(action.get("kind") or "")
     parks = group.get("parks") or []
-    title = first_sentence(needs_title(needs) or str(group.get("plain") or group.get("what") or ""), 110) or "A park"
+    said = needs_title(needs) or str(group.get("plain") or group.get("what") or "")
+    title = first_sentence(said, 110) or "A park"
     met = sum(1 for need in needs if need.get("met") == "yes")
-    meta = " · ".join(bit for bit in (", ".join(dict.fromkeys(group.get("slices") or [])), f"since {when(group['t'])}",
+    slices = list(dict.fromkeys(group.get("slices") or []))
+    meta = " · ".join(bit for bit in (", ".join(slices), f"since {when(group['t'])}",
                                       f"{met} of {len(needs)} done" if needs else "") if bit)
     unmet = [need for need in needs if need.get("met") != "yes"]
     # Why it is the person's, where a need says (`need_who`), before the steps' first sentence.
     whose = next((str(need["whose"]) for need in unmet if need.get("whose")), "")
     own = OWN_WORDS if unmet and not any(need.get("plain") for need in unmet) else ""
-    row = {"title": title, "detail": first_sentence(whose or str(action.get("why") or ""), 160), "meta": meta,
-           "more": group_card(group, controls) + answers, "buttons": "", "own": own}
+    newest = max(parks or [{}], key=lambda park: str(park.get("t", "")))
+    fairway, aim = str(newest.get("fairway") or ""), str(newest.get("aim") or newest.get("slice") or "")
+    row: dict[str, Any] = {
+        "title": title, "question": title, "detail": first_sentence(whose or str(action.get("why") or ""), 160),
+        "meta": meta, "more": group_card(group, controls) + answers, "buttons": "", "own": own,
+        "who": who_of(fairway), "to": {"fairway": fairway, "slice": aim, "of": str(newest.get("key") or "")},
+        "found": [str(need.get("plain") or need.get("what")) for need in needs if need.get("met") == "yes"][:3],
+        "unproven": [], "tag": "", "holds": False, "done": (met, len(needs))}
     if group.get("obsolete"):
-        row["buttons"] = button("Dismiss", [("/dismiss", {"fairway": park["fairway"], "told": park["t"]})
-                                            for park in parks])
+        row.update(question="An older version of slipwai left this note, and nothing acts on it now. Clear it?",
+                   detail=title, tag="left over", to={})
+        row["buttons"] = button("Clear it", [("/dismiss", {"fairway": park["fairway"], "told": park["t"]})
+                                             for park in parks])
         return "tidy", row
     if group.get("probably"):
-        row["buttons"] = button("Confirm it landed", ticks(group))
+        row.update(question="Is this done now?", detail=first_sentence(said, 400), tag="probably done",
+                   found=[f"{', '.join(slices) or 'Its slice'} has merged.", *row["found"]],
+                   unproven=["Nothing on trunk can show it is done, so only you can say."])
+        row["buttons"] = button("Yes, clear it", ticks(group)) + no_button("No, not yet", NOT_YET)
         return "tidy", row
     if group.get("acts") == "fleet":
         return "mender", row
@@ -149,79 +169,91 @@ def group_row(group: dict, controls: bool, answers: str = "") -> tuple[str, dict
         if any(need.get("who") == "spent" for need in unmet):
             # Only where the mender would take it and has spent its attempts: anywhere else `mend-again` is a
             # line nothing reads, and the button did nothing on five of manda's seven cards (#172).
-            row["buttons"] = (button("Have the mender try again",
-                                     [("/mend-again", {"fairway": park["fairway"], "parked": park["t"]})
-                                      for park in parks])
-                              + button("Mark done", ticks(group), primary=False))
+            row.update(who="Mender", question="I tried this and could not land it. Shall I fix it?", detail=title,
+                       tag="the mender tried")
+            row["buttons"] = (button("Fix it", [("/mend-again", {"fairway": park["fairway"], "parked": park["t"]})
+                                                for park in parks])
+                              + button("It is done already", ticks(group), primary=False))
             return "harness", row
-        row["buttons"] = opener("Show what to do") + button("Mark done", ticks(group), primary=False)
+        row.update(tag="needs your hands", holds=True)
+        row["buttons"] = button("I have done it", ticks(group), primary=False) + opener("Show what it needs", False)
         return "hands", row
     if kind == "machine":
-        row["buttons"] = opener("Show what to do")
+        row.update(tag="it stopped", holds=True, question=f"{aim or fairway} stopped. Run it again?", detail=title)
+        row["buttons"] = go_html(action.get("go"), parks) + opener("Show what it said", False)
         return "hands", row
     if kind in ("ceiling", "decisions"):
+        row.update(tag="to read")
         row["buttons"] = opener("Read them")
         return "tidy", row
-    newest = max(parks or [{}], key=lambda park: str(park.get("t", "")))
     asked = " ".join(bit for bit in (str(group.get("plain") or group.get("what") or ""),
                                      *(str(need.get("what") or "") for need in unmet)) if bit)
-    row["buttons"] = talk_button(title, asked, str(newest.get("fairway") or ""),
-                                 str(newest.get("aim") or newest.get("slice") or ""), str(newest.get("key") or ""))
+    row.update(tag="your answer", holds=True)
+    verdict = verdict_html(action, fairway, aim, str(newest.get("key") or "")) if "verdict" in action else ""
+    row["buttons"] = (verdict or go_html(action.get("go"), parks)) + talk_button(
+        title, asked, fairway, aim, str(newest.get("key") or ""), primary=not (verdict or action.get("go")))
     return "judgement", row
 
 
 def inbox_row(row: dict, controls: bool, streams: dict | None) -> tuple[str, dict[str, Any]] | None:
-    """A question, a note, the unread decisions or an unreadable log, as a row."""
+    """A question, a note, the unread decisions or an unreadable log, as an ask."""
     kind = row.get("kind")
     more = inbox_rows([row], controls, streams)
     text = str(row.get("asked") or row.get("what") or "")
+    fairway = str(row.get("fairway") or "")
     # A question's title is the question: what is taken meanwhile is said under it, not run on after it.
     said = first_sentence(text[:text.index("?") + 1] if kind == "question" and "?" in text else text, 110)
-    meta = " · ".join(bit for bit in (str(row.get("slice") or row.get("fairway") or ""),
+    meta = " · ".join(bit for bit in (str(row.get("slice") or fairway),
                                       f"since {when(str(row.get('t') or ''))}" if row.get("t") else "") if bit)
-    found = {"title": said, "detail": "", "meta": meta, "more": more, "buttons": "", "own": ""}
+    found: dict[str, Any] = {
+        "title": said, "question": said, "detail": "", "meta": meta, "more": more, "buttons": "", "own": "",
+        "who": who_of(fairway, str(row.get("slice") or "")), "to": {}, "found": [], "unproven": [], "tag": "",
+        "holds": False}
     if kind == "question" and row.get("slice") != "chart":
-        # Its plain line first, where the session wrote one; the question as asked stays under Details.
-        found["title"] = first_sentence(str(row["plain"]), 160) if row.get("plain") else said
+        # Its plain line first, where the session wrote one; the question as asked stays under its own lines.
+        found["title"] = found["question"] = first_sentence(str(row["plain"]), 160) if row.get("plain") else said
         found["own"] = "" if row.get("plain") else OWN_WORDS
     if kind == "question":
+        aim = str(row.get("aim") or row.get("slice") or "")
+        found.update(tag="your answer", holds=row.get("slice") != "chart",
+                     to={"fairway": fairway, "slice": aim, "of": str(row.get("key") or ""),
+                         "question": str(row.get("id") or "")})
         if row.get("slice") == "chart":
             found["detail"] = "Nothing waits on this: the chart went ahead on the recommendation it names."
-            found["buttons"] = (button("Keep the recommendation", [("/keep", {"fairway": row["fairway"],
+            found["buttons"] = (button("Keep the recommendation", [("/keep", {"fairway": fairway,
                                                                              "id": str(row.get("id") or "")})])
-                                + talk_button(found["title"], text, str(row["fairway"]), "chart",
+                                + talk_button(found["title"], text, fairway, "chart",
                                               str(row.get("key") or ""), str(row.get("id") or ""), primary=False))
             return "judgement", found
-        found["buttons"] = talk_button(found["title"], text, str(row["fairway"]),
-                                       str(row.get("aim") or row.get("slice") or ""), str(row.get("key") or ""),
+        found["buttons"] = talk_button(found["title"], text, fairway, aim, str(row.get("key") or ""),
                                        str(row.get("id") or ""))
         return "judgement", found
     if kind == "unreadable":
-        found["buttons"] = opener("Repair it")
+        found.update(who="Merge agent", tag="a log cannot be read", holds=True,
+                     question=f"One line of the {fairway} log cannot be read, so that stream stops at every start.",
+                     unproven=["Nothing here can repair the line yet; what it says is under its own lines."])
+        found["buttons"] = opener("Show the line")
         return "judgement", found
     if kind == "decisions":
         stamps = [str(one.get("t") if isinstance(one, dict) else one) for one in row.get("decisions") or []]
-        found["title"] = f"{len(stamps)} decision(s) in {row.get('fairway')} to read"
+        found["title"] = found["question"] = f"{len(stamps)} decision(s) in {fairway} were taken for you. Read them?"
         found["detail"] = ("The stream is over its limit of unread decisions and parks until they are read."
                            if row.get("blocking") == "yes" else "Nothing is held up by them yet.")
-        found["buttons"] = button("Mark all read", [("/read", {"fairway": row["fairway"], "decisions": stamps})])
+        found.update(tag="to read", holds=row.get("blocking") == "yes")
+        found["buttons"] = button("Mark all read", [("/read", {"fairway": fairway, "decisions": stamps})])
         if row.get("blocking") == "yes":
             found["buttons"] += button(f"Raise the limit to {len(stamps)}",
                                        [("/set", {"pairs": [f"decision_ceiling={len(stamps)}"]})], primary=False)
         return "tidy", found
     if kind == "told":
-        found["buttons"] = button("Done", [("/dismiss", {"fairway": row["fairway"], "told": row["t"]})])
+        found.update(tag="a note", to={"fairway": fairway, "slice": str(row.get("slice") or "")})
+        found["buttons"] = button("Done", [("/dismiss", {"fairway": fairway, "told": row["t"]})])
         return "tidy", found
     return None
 
 
 def row_html(row: dict[str, Any], controls: bool) -> str:
-    return (f'<div class="w-row"><div class="w-text"><b>{esc(row["title"])}</b>'
-            + (f'<span>{esc(row["detail"])}</span>' if row["detail"] else "")
-            + (f'<small>{esc(row["own"])}</small>' if row.get("own") else "")
-            + (f'<small>{esc(row["meta"])}</small>' if row["meta"] else "")
-            + f'</div><div class="w-act">{row["buttons"] if controls else ""}</div>'
-            + f'<details><summary>Details</summary>{row["more"]}</details></div>')
+    return ask(row, controls)
 
 
 def placed_rows(fleet: dict[str, Any], controls: bool = True) -> dict[str, list[dict[str, Any]]]:

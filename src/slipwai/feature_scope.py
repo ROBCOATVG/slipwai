@@ -60,7 +60,7 @@ SCRIPT = """
   const plain = window.fetch.bind(window);
   window.fetch = (where, how) => {
     const path = typeof where === 'string' ? where.split('?')[0] : '';
-    if (FEATURE && path === '/live.json') {
+    if (FEATURE && (path === '/live.json' || path === '/voyage.json')) {
       const url = new URL(where, location.href);
       if (!url.searchParams.has('feature')) url.searchParams.set('feature', FEATURE);
       where = url.pathname + url.search;

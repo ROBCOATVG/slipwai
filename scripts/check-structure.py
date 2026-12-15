@@ -280,7 +280,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # feature a window shows, in its address; and the Screens card, drawn for whichever is in view.
               "feature_fold", "feature_scope", "screens_card",
               # And the rail beside a project of several features, All features' overview, and its swimlanes.
-              "feature_rail", "feature_overview", "feature_swimlanes", "feature_view",
+              "feature_rail", "feature_passage", "feature_owed",
+              "feature_overview", "feature_swimlanes", "feature_view",
               # And closing a built feature: the record and its receipts, the dialog, and the Carried over list.
               "feature_closed", "feature_close", "carried_over",
               # And trunk on it: what the trunk mender did about a red trunk, folded, and drawn as a band,

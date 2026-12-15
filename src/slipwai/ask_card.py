@@ -154,5 +154,6 @@ def card(row: dict[str, Any], controls: bool) -> str:
             + (f'<div class="ask-prog" title="{int(done[0])} of {int(done[1])} done">'
                f'<i style="width:{round(100 * done[0] / done[1])}%"></i></div>' if done and done[1] > 1 else "")
             + f'<div class="ask-act w-act">{(row.get("buttons") or "") if controls else ""}'
-            + f'<button type="button" class="install open" {view_of(row)}>Open</button></div>'
-            + f"<template>{full}</template></div>")
+            + ("</div></div>" if row.get("plain") else
+               f'<button type="button" class="install open" {view_of(row)}>Open</button></div>'
+               f"<template>{full}</template></div>"))

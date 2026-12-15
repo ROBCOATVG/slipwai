@@ -34,8 +34,9 @@ def waiting_of(features: list[Feature], slices: list[str] | set[str]) -> dict[st
 
 
 def entry_html(feature: Feature, scope: str, waits: int) -> str:
-    """One feature on the rail, a link to its own window; an idea's goes to where it is being shaped."""
-    href = address(feature.name) if not feature.idea else address(ALL, "next")
+    """One feature on the rail, a link to its own window. An idea has one too, from the moment it is handed in:
+    it went to the tab where every idea is listed, so the one being assessed could not be followed."""
+    href = address(feature.name)
     current = ' aria-current="page"' if feature.name == scope else ""
     tag = f'<span class="tag">{esc(feature.tag)}</span>' if feature.tag else ""
     said = f'<span class="waits">{waits} waiting</span>' if waits else ""

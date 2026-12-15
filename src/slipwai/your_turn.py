@@ -29,6 +29,11 @@ STEPS = {
     "chart": ("Look at why the build stopped", "Continue the build"),
     "slices": ("Answer what the fleet is waiting on", "Cast off the fleet"),
     "accepted": ("Watch the demos and give a verdict", "Take each capability to its demo"),
+    # A feature's own strip (`feature_passage`): an idea being assessed, a feature not split yet, and a built
+    # one with something still owed.
+    "assessed": ("Say whether this idea is worth building", "Have the idea assessed"),
+    "split": ("Look at why its split stopped", "Split it into slices"),
+    "owed": ("Read what it still owes, then close the feature", "Read what it still owes, then close the feature"),
 }
 
 STYLE = """

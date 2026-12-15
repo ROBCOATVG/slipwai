@@ -24,7 +24,8 @@ from .board_read import Read, read
 from .captains_strip import strip_html
 from .decision_cards import polled as decisions_polled
 from .decision_cards import tab as decision_tab
-from .feature_scope import ALL, multi, rows_in
+from .feature_passage import flags_for, stages_of
+from .feature_scope import ALL, multi, rows_in, scope_of
 from .feature_view import kept_for, scoped_count, scoped_view, shown_of
 from .feedback_card import card as feedback_card
 from .feedback_card import payload as feedback_payload
@@ -134,7 +135,9 @@ def made_of(board: Any, rows: list[dict[str, str]], fleet: dict, kept: Read) -> 
 
 
 def passage(board: Any, found: list, rows: list[dict[str, str]], fleet: dict, flags: dict[str, Any],
-            listed: dict[str, Any], decided: bool, kept: Read | None = None) -> str:
+            listed: dict[str, Any], decided: bool, kept: Read | None = None, scope: str = "") -> str:
+    if kept is not None and scope:  # the strip of the feature in view, wherever the poll came from
+        found, flags = in_view(board, kept, scope, found, flags, listed)
     return voyage_payload(found, flags["launchable"], any(one.state == "working" for one in found),
                           flags["castable"], flags["stoppable"], flags["drawable"],
                           shaped(made_of(board, rows, fleet, kept) if kept is not None
@@ -153,11 +156,12 @@ def writing(board: Any) -> bool:
     return outside_session(board.root) is not None
 
 
-def voyage_json(board: Any) -> str:
+def voyage_json(board: Any, query: str = "") -> str:
     found, rows, _, fleet, _, kept = parts(board)
     flags = able(board, rows, fleet)
-    return passage(board, found, rows, fleet, flags, waiting(board, fleet, flags, rows, trunk=kept.trunk),
-                   bool(decisions_polled(board.root)[0]), kept)
+    listed = waiting(board, fleet, flags, rows, trunk=kept.trunk)
+    scope = scope_of(query, kept.features) if multi(kept.features) else ""
+    return passage(board, found, rows, fleet, flags, listed, bool(decisions_polled(board.root)[0]), kept, scope)
 
 
 def lit_rows(board: Any, kept: Read) -> list[dict[str, str]]:
@@ -194,9 +198,24 @@ def live_json(board: Any, query: str = "") -> str:
         drawn.update({"rail": scoped.rail, "head": scoped.head, **scoped.bands})
     more = {"waiting_count": scoped_count(listed, shown, scoped)} if scoped is not None else {}
     decided = bool(cards or decisions_polled(board.root)[0]) if scoped is not None else bool(cards)
-    return json.dumps({"passage": json.loads(passage(board, found, kept.rows, fleet, flags, listed, decided, kept)),
+    scope = scoped.scope if scoped else ""
+    return json.dumps({"passage": json.loads(passage(board, found, kept.rows, fleet, flags, listed, decided, kept,
+                                                     scope)),
                        "waiting": listed, "decisions": unread, "model": model_said(shown), **more,
                        "bands": {name: {"said": signature(html), "html": html} for name, html in drawn.items()}})
+
+
+def in_view(board: Any, kept: Read, scope: str, found: list, flags: dict[str, Any],
+            listed: dict[str, Any]) -> tuple[list, dict[str, Any]]:
+    """The strip and its buttons for the feature in view (`feature_passage`): that feature's own steps, and
+    the project's buttons only where they act on it. The project's, as they were, on All features and on a
+    project with one feature."""
+    one = next((each for each in kept.features if each.name == scope), None) if scope and scope != ALL else None
+    if one is None:
+        return found, flags
+    receipt = board.receipt() if board.fitting else None
+    steps = stages_of(board.root, one, kept.rows, set(listed.get("slices") or []), receipt, mends(board.root))
+    return steps, flags_for(board.root, one, flags)
 
 
 def voyage(board: Any, query: str = "") -> str:
@@ -212,6 +231,9 @@ def voyage(board: Any, query: str = "") -> str:
     scope = scoped.scope if scoped else ""
     shown = rows_in(rows, scope)
     feature = board.made_of(rows, fleet)[0]
+    found, flags = in_view(board, kept, scope, found, flags, listed)
+    if scope and scope != ALL:  # the spec to open is the feature in view's, and an idea has none yet
+        feature = scope if (root / "specs" / scope / "spec.md").is_file() else ""
     decided = decision_tab(root, band, **kept_for(scoped, kept))
     # The shape says whether any decision exists, whichever feature is in view, so the poll agrees with it.
     any_decided = bool(decided[0]) if scoped is None else bool(decisions_polled(root)[0])
@@ -248,7 +270,7 @@ def route_get(board: Any, where: str, query: str) -> bool:
     if where == "/voyage":
         board.send(200, voyage(board, query))
     elif where == "/voyage.json":
-        board.send(200, voyage_json(board), JSON)
+        board.send(200, voyage_json(board, query), JSON)
     elif where == "/live.json":
         board.send(200, live_json(board, query), JSON)
     elif where in ("/slice", "/slice.json"):

@@ -84,6 +84,13 @@ class RekeyTest(unittest.TestCase):
 
     def test_a_signed_message_copied_in_after_the_key_is_still_a_forgery(self) -> None:
         other = talk.place(self.folder, "ORD", "ORD-02")
+        # The key is made, and dated well before the message, before anything is sent. Made by the send itself,
+        # its file could be stamped a second after the message's own instant, which reads as a key made again
+        # since: a Windows runner crossed that second and the forgery was called a message to send again.
+        talk.ready(self.folder)
+        key = self.folder / "talk" / ".key"
+        earlier = time.time() - 60
+        os.utime(key, (earlier, earlier))
         sent = talk.send(other, "say", "hello")
         (self.home / "inbox").mkdir(parents=True, exist_ok=True)
         (self.home / "inbox" / f"{sent['id']}.json").write_text(

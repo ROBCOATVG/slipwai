@@ -39,7 +39,7 @@ from pathlib import Path
 from .acp import AGENT_TEXT
 from .board_agent import BoardAgent
 from .board_settings import Launch, chosen, read
-from .console_agents import known
+from .console_agents import known, settle
 from .console_agents import system as agent_system
 from .errors import Busy
 from .fleet import board
@@ -236,6 +236,7 @@ class Console:
             self.say("harbourmaster", f"The session could not be started: {fault}", "error")
             self.agent = None
         finally:
+            settle(self)  # an order the agent gave is checked and carried out, and said (`console_agents`)
             with self.lock:
                 self.busy = False
 
@@ -275,6 +276,7 @@ class Console:
         except Exception as fault:  # noqa: BLE001 — whatever ended the hearing is said, not left as a silence
             self.say("harbourmaster", unheard(fault), "error")
         finally:
+            settle(self)
             with self.lock:
                 self.busy = False
                 self.child = None

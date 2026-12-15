@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
 import checkout_packages  # noqa: F401
 
-from slipwai import console, console_agents
+from slipwai import agent_routes, console, console_agents, logs, talk, trunk_story
 from slipwai.captains_strip import SCRIPT as STRIP_SCRIPT
 from slipwai.console_page import SCRIPT, console_card
 
@@ -36,8 +37,9 @@ class AgentsTest(unittest.TestCase):
         self.assertIn("You mend a red trunk.", said)
         self.assertNotIn("name: m", said, "the brief's front matter is not said")
         self.assertIn("as its trunk mender", said)
-        self.assertIn("You cannot change anything", said)
-        self.assertIn("**Fix it**", said, "what a person wants done is a button, and it names it")
+        self.assertIn("you cannot change anything or run anything", said)
+        self.assertIn("`ORDER: fix <", said, "the one thing it may ask the board to do")
+        self.assertNotIn("land-again", said, "another agent's order is not offered to it")
         self.assertIn("as its merge agent", console_agents.system(self.root, "merge"), "with no brief to read")
         self.assertNotIn("merge agent", console.system(self.root), "the project's own conversation is as it was")
 
@@ -49,6 +51,87 @@ class AgentsTest(unittest.TestCase):
         self.assertIn("where.startsWith('/console') ? {...body, to} : body", SCRIPT)
         self.assertIn("window.consoleTo", SCRIPT)
         self.assertIn("consoleTo(talk.dataset.openConsole || '')", STRIP_SCRIPT)
+
+
+class Talking:
+    """A conversation as `settle` reads it: its turns, who it is with, and what is said into it."""
+
+    def __init__(self, root: Path, to: str, *turns: tuple[str, str, str]) -> None:
+        self.root, self.to, self.lock = root, to, threading.Lock()
+        self.turns = [{"role": role, "kind": kind, "text": text} for role, kind, text in turns]
+
+    def say(self, role: str, text: str, kind: str = "text", more: dict | None = None) -> None:
+        self.turns.append({"role": role, "kind": kind, "text": text})
+
+
+class OrdersTest(unittest.TestCase):
+    """The owner: an agent, preferably — one that does what it is asked, with the program checking it."""
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp())
+        self.harbour = logs.harbour_path(self.root, "m1")
+        self.harbour.parent.mkdir(parents=True, exist_ok=True)
+        self.harbour.write_text(
+            logs.entry("land-refused", harbour=True, branch="launch/redraw-hero", why="check-surfaces").line()
+            + logs.entry("trunk-red", harbour=True, commit="c0ffee00", job="verify", why="red").line(),
+            encoding="utf-8")
+        self.assertIs(console_agents.CARRY, agent_routes.carry_out)
+
+    def settled(self, to: str, reply: str, asked: str = "please do it") -> list[str]:
+        talking = Talking(self.root, to, ("person", "text", asked), ("harbourmaster", "text", reply))
+        console_agents.settle(talking)
+        return [turn["text"] for turn in talking.turns if turn["kind"] == "did"]
+
+    def test_an_order_is_the_last_line_of_a_reply_and_nothing_else_is(self) -> None:
+        self.assertEqual(console_agents.order_in("Queuing it.\nORDER: land-again launch/redraw-hero\n"),
+                         ("land-again", "launch/redraw-hero"))
+        self.assertEqual(console_agents.order_in("I will.\n`ORDER: fix the server runs in UTC`"),
+                         ("fix", "the server runs in UTC"))
+        for text in ("ORDER: land-again x\nand then some more words", "I could ORDER: fix it", "", "Done."):
+            self.assertIsNone(console_agents.order_in(text), text)
+
+    def test_the_merge_agent_s_order_queues_a_refused_branch_for_the_gate_and_says_so(self) -> None:
+        said = self.settled("merge", "I am asking the board to queue it again.\nORDER: land-again launch/redraw-hero")
+        self.assertEqual(len(said), 1)
+        self.assertIn("Done: launch/redraw-hero is queued", said[0])
+        self.assertTrue((logs.run_dir(self.root) / "landing/launch__redraw-hero.json").is_file())
+
+    def test_an_order_for_anything_the_harbour_did_not_refuse_is_refused_and_does_nothing(self) -> None:
+        for branch in ("main", "launch/never-refused", "slice/QST40"):
+            said = self.settled("merge", f"Queuing.\nORDER: land-again {branch}")
+            self.assertIn("Not done:", said[0], branch)
+        self.assertFalse((logs.run_dir(self.root) / "landing").exists())
+
+    def test_the_mender_s_order_sends_it_again_with_what_the_person_said_only_while_trunk_is_red(self) -> None:
+        said = self.settled("mender", "I will try again knowing that.\nORDER: fix the build server runs in UTC")
+        self.assertIn("Done: the trunk mender is sent again", said[0])
+        waiting = talk.queued(talk.place(logs.run_dir(self.root), *trunk_story.MENDER))
+        self.assertEqual([one["text"] for one in waiting], ["the build server runs in UTC"])
+        with self.harbour.open("a", encoding="utf-8") as handle:
+            handle.write(logs.entry("trunk-green", harbour=True, commit="c0ffee01").line())
+        self.assertIn("Not done: trunk is not red", self.settled("mender", "Trying.\nORDER: fix it")[0])
+
+    def test_an_agent_cannot_give_another_s_order_or_one_nobody_wrote_down(self) -> None:
+        self.assertIn("Not done:", self.settled("mender", "Sure.\nORDER: land-again launch/redraw-hero")[0])
+        self.assertIn("Not done:", self.settled("merge", "Sure.\nORDER: delete-everything now")[0])
+        self.assertFalse((logs.run_dir(self.root) / "landing").exists())
+
+    def test_the_project_s_own_conversation_gives_no_orders_and_an_order_is_acted_on_once(self) -> None:
+        self.assertEqual(self.settled("", "ORDER: land-again launch/redraw-hero"), [])
+        talking = Talking(self.root, "merge", ("person", "text", "land it"),
+                          ("harbourmaster", "text", "Queuing.\nORDER: land-again launch/redraw-hero"))
+        console_agents.settle(talking)
+        console_agents.settle(talking)
+        self.assertEqual(sum(1 for turn in talking.turns if turn["kind"] == "did"), 1)
+
+    def test_a_reply_nobody_asked_for_or_one_that_was_stopped_carries_no_order(self) -> None:
+        unasked = Talking(self.root, "merge", ("harbourmaster", "text", "ORDER: land-again launch/redraw-hero"))
+        console_agents.settle(unasked)
+        stopped = Talking(self.root, "merge", ("person", "text", "land it"),
+                          ("harbourmaster", "text", "ORDER: land-again launch/redraw-hero"),
+                          ("harbourmaster", "error", "Stopped."))
+        console_agents.settle(stopped)
+        self.assertFalse((logs.run_dir(self.root) / "landing").exists())
 
 
 if __name__ == "__main__":

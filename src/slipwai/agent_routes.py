@@ -13,8 +13,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from . import console_agents
 from .ask_check import route_post as check_post
-from .board_read import unlanded
+from .board_read import trunk_of, unlanded
 from .feedback_reading import COMMAND as READER
 from .fleet import harbour_log
 from .logs import run_dir
@@ -40,6 +41,22 @@ def land_again(root: Path, branch: str) -> str:
             "t": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
     (place / f"{branch.replace('/', '__')}.json").write_text(json.dumps(held), encoding="utf-8")
     return f"{branch} is queued: the merge agent runs the full gate on it at its next pass"
+
+
+def carry_out(root: Path, to: str, verb: str, argument: str) -> str:
+    """An order one of the fleet's agents gave at the end of a reply (`console_agents.settle`), carried out as
+    the button that does the same thing would be, with the same checks; `ValueError` says why it was not."""
+    if (to, verb) == ("merge", "land-again"):
+        return land_again(root, argument)
+    if (to, verb) == ("mender", "fix"):
+        if trunk_of(harbour_log(root)).get("state") != "red":
+            raise ValueError("trunk is not red, so there is nothing for the mender to fix")
+        fix_asked(root, argument[:1000])
+        return "the trunk mender is sent again, with what you said, on the merge agent's next pass"
+    raise ValueError(f"{verb!r} is not an order the board carries out for the {to or 'project'}")
+
+
+console_agents.CARRY = carry_out
 
 
 def route_post(board: Any, where: str, held: dict) -> bool:

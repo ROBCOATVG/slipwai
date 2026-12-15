@@ -58,6 +58,8 @@ STYLE = """
   border:1px solid var(--rule);background:var(--paper);color:var(--ink-2)}
 #console .to button.on{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
 #console.as-agent .starters{display:none}
+#console .turn.did{justify-self:start;border:1px dashed var(--teal);color:var(--teal);font-size:.84rem;
+  background:transparent}
 #console .note{color:var(--ink-3);font-size:.78rem;margin:2px 0 10px}
 #console .panel{max-height:calc(100vh - 80px);overflow:auto}
 #console .about{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0 0 10px;padding:8px 10px;
@@ -169,8 +171,8 @@ SCRIPT = DRAW + """
       tos.querySelectorAll('button').forEach(one => one.classList.toggle('on', one.dataset.to === to));
       const named = to && tos.querySelector('[data-to="' + to + '"]').textContent;
       title.textContent = to ? 'Talk to the ' + named.toLowerCase() : TITLE;
-      note.textContent = to ? 'It answers for itself, from the logs. It cannot change anything from here: it names '
-        + 'the button that does.' : NOTE;
+      note.textContent = to ? 'It answers for itself, from the logs. Ask it for what it does — land refused work '
+        + 'again, fix a red trunk — and the board checks that and does it, and says so here.' : NOTE;
       input.placeholder = to ? 'Ask the ' + named.toLowerCase() + '…' : ASK;
       card.classList.toggle('as-agent', !!to);
       paint(); poll();

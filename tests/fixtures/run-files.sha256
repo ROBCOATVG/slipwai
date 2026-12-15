@@ -155,6 +155,7 @@
 # why: 2026-12-15 61c1f387a9948b58 a person's Fix it restarts the trunk mender with what they said
 # why: 2026-12-15 3bcbc477580ef908 Try it steps up to free ports where another project's holds the usual ones, and keeps where it moved
 # why: 2026-12-15 dd27bbe1590650b7 fleet.py tell is as it was
+# why: 2026-12-15 a7d995577e384695 landing.py answers the board's two calls round a stage it runs
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -186,6 +187,10 @@
 0e5bfd8cc725c921cc5d4e62ac852bd7399eb846886e8a0fb50006e8d9aecec8  event-modelling-postgres-toy-serve  scripts/event-model/workspace.ts
 10ad96b14330fc6a15c81b7d8ce7bbb01e90a700af316321800116d0f810b517  event-modelling-memory-none  scripts/event-model/model.ts
 10ad96b14330fc6a15c81b7d8ce7bbb01e90a700af316321800116d0f810b517  event-modelling-postgres-toy-serve  scripts/event-model/model.ts
+133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  event-modelling-memory-none  scripts/agents/landing.py
+133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  event-modelling-postgres-toy-serve  scripts/agents/landing.py
+133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  standard-memory-none  scripts/agents/landing.py
+133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  standard-postgres-toy-serve  scripts/agents/landing.py
 17dc97f2c6ef9bb331bc601288f6cb1a4721f3c66482d62db23ca8a1cccb81a0  event-modelling-memory-none  .github/workflows/event-model.yml
 17dc97f2c6ef9bb331bc601288f6cb1a4721f3c66482d62db23ca8a1cccb81a0  event-modelling-postgres-toy-serve  .github/workflows/event-model.yml
 18a9d55eea86fbd523234ed28dc37bfca50dde0138ec14e258ae33d557c62037  event-modelling-memory-none  scripts/agents/forge_ci.py
@@ -499,10 +504,6 @@ c389dd65cf3e982893714b23f514d927f0e2aba78f7c6b69ef397daf0015c76b  event-modellin
 c389dd65cf3e982893714b23f514d927f0e2aba78f7c6b69ef397daf0015c76b  event-modelling-postgres-toy-serve  scripts/agents/cruise.py
 c389dd65cf3e982893714b23f514d927f0e2aba78f7c6b69ef397daf0015c76b  standard-memory-none  scripts/agents/cruise.py
 c389dd65cf3e982893714b23f514d927f0e2aba78f7c6b69ef397daf0015c76b  standard-postgres-toy-serve  scripts/agents/cruise.py
-c393331bd32548105696778210090b80595f31ae5ea1ed54d822816f547ca255  event-modelling-memory-none  scripts/agents/landing.py
-c393331bd32548105696778210090b80595f31ae5ea1ed54d822816f547ca255  event-modelling-postgres-toy-serve  scripts/agents/landing.py
-c393331bd32548105696778210090b80595f31ae5ea1ed54d822816f547ca255  standard-memory-none  scripts/agents/landing.py
-c393331bd32548105696778210090b80595f31ae5ea1ed54d822816f547ca255  standard-postgres-toy-serve  scripts/agents/landing.py
 c43e1d8c42e74b7f84e4d5b6c8ba443d9de466b91f9dcc342f6505d73ceb169a  event-modelling-memory-none  scripts/event-model/example-model.ts
 c43e1d8c42e74b7f84e4d5b6c8ba443d9de466b91f9dcc342f6505d73ceb169a  event-modelling-postgres-toy-serve  scripts/event-model/example-model.ts
 c532fd4294ef02ed492579382a279a55d607ba0ca360c397631a2c01c6042459  event-modelling-memory-none  scripts/agents/model.py

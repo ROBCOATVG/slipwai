@@ -35,6 +35,7 @@ from .harness import acp_environment, from_spec_kit
 from .logs import run_dir
 from .review_reading import DECLARE
 from .shell_environment import login_environment
+from .stage_branch import beside
 from .stage_talk import KEPT
 
 # `KEPT` is where the project keeps a stage's session — its id, the agent's stderr, and what was said to it.
@@ -179,7 +180,8 @@ class StageSession:
         self.lines = fitting.say
         fitting.stage = self
         self.cancelled = False
-        return self.session(fitting, launch, self.words(), first=True)
+        return beside(self.root, self.command, self.argument, fitting.say,
+                      lambda: self.session(fitting, launch, self.words(), first=True))
 
     def follow(self, fitting: Any, message: str, kept: bool = False) -> int:
         """What the person said after the stage ended — an answer to a question the agent asked in its words
@@ -205,7 +207,8 @@ class StageSession:
         self.lines = fitting.say
         before = fingerprints(self.root)
         try:
-            return self.session(fitting, launch, f"{message}\n\n---\n{TALKING}", first=False)
+            return beside(self.root, self.command, self.argument, fitting.say,
+                          lambda: self.session(fitting, launch, f"{message}\n\n---\n{TALKING}", first=False))
         finally:
             self.talking = False
             gone = withdraw(self.root, before)

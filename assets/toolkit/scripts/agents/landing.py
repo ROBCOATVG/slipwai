@@ -191,7 +191,37 @@ def land(branch: str, message: str, paths: list[str]) -> tuple[bool, str]:
     return True, hand_on(made, message)
 
 
+def settle(branch: str, left: str, message: str) -> str:
+    """`step_back` for a stage this script did not run in its own process: the board's, over the protocol.
+
+    The branch handed on is the one the checkout is on when the session ends, where that is a stage's and not
+    the one it was stepped onto: a session that found itself on trunk made a branch of its own, committed
+    there, could not push it, and told a person to run this script — and the checkout stayed on that branch
+    with the chart on it and nowhere else. With no branch stepped onto and the checkout on trunk, there is
+    nothing to do."""
+    name = left or trunk()
+    head = git("symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
+    if head and head != name and BRANCH.match(head):
+        branch = head
+    if not branch or branch == name:
+        return ""
+    return step_back(branch, name, message)
+
+
 def main(argv: list[str]) -> int:
+    # The board's two calls around a stage it runs itself, which the stage's own script makes in-process:
+    # `--aside <kind> <slug>` answers what `step_aside` returns, as JSON, and `--back <branch> <left> <message>
+    # [adopted]` does what `step_back` does and prints it.
+    if argv[:1] == ["--aside"] and len(argv) == 3:
+        branch, left = step_aside(argv[1], argv[2])
+        print(json.dumps({"branch": branch, "left": left, "adopted": branch in ADOPTED}))
+        return 0
+    if argv[:1] == ["--back"] and len(argv) in (4, 5):
+        if argv[4:] == ["adopted"]:
+            ADOPTED.add(argv[1])
+        if said := settle(argv[1], argv[2], argv[3]):
+            print(f"landing: {said}")
+        return 0
     if len(argv) < 3:
         print(__doc__.strip().splitlines()[-1].strip(), file=sys.stderr)
         return 2

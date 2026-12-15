@@ -205,7 +205,7 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # The board, as a page a person answers from: the render, the server and the verb — and
               # what bare `slipwai` does, which is open that same board. `seats` is the one piece of state
               # that server has, which is a window each: every route beside it is a fold of files on disk.
-              "page_shell", "agent_view", "board_layout",
+              "page_shell", "agent_view", "board_layout", "stage_branch",
               "seats", "console_agents", "console", "console_page", "attention",
               # The conversation that writes a brief before a project exists, on the console's shape.
               # And a page of the board's as one file to send: the prototype's, and a storyboard's.

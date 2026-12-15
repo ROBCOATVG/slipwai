@@ -64,6 +64,8 @@ STYLE = DOC_STYLE + """
 #unlanded{display:grid;gap:8px}#unlanded h2,#unlanded p{margin:0}
 #unlanded .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 #unlanded .row span{flex:1 1 20rem;min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+#unlanded details{margin-top:2px}#unlanded summary{cursor:pointer;color:var(--ink-3);font-size:.8rem}
+#unlanded details p{font-family:var(--mono);font-size:.76rem;color:var(--ink-2);white-space:pre-wrap}
 .fix-it{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .fix-it input{flex:1 1 16rem;min-width:0;font:inherit;font-size:.9rem;padding:7px 10px;border-radius:8px;
   border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
@@ -193,11 +195,22 @@ def unlanded_item(trunk: dict[str, Any]) -> list[dict[str, Any]]:
             for one in trunk.get("unlanded") or []]
 
 
+def work_of(branch: str) -> str:
+    """A stage's branch as a person reads it: `launch/no-hero-drawn-in-the-battle` is *No hero drawn in the
+    battle (planning)* — what the work is, then which stage made it."""
+    stage, _, slug = branch.partition("/")
+    words = re.sub(r"-feedback(-\d+.*)?$", "", slug).replace("-", " ").strip() or branch
+    said = {"launch": "planning", "assess": "assessing an idea", "draft": "drafting", "triage": "reading feedback",
+            "stage": "a stage"}.get(stage, stage)
+    return f"{words[:1].upper()}{words[1:]} ({said})"
+
+
 def unlanded_band(trunk: dict[str, Any]) -> str:
     """Each branch the harbourmaster refused, with the one thing to press: *Land it again*, which queues it for
     the full gate once more (`/merge/land`). It said to run `landing.py` in a terminal; nothing here does."""
     rows = "".join(
-        f'<div class="row"><span><b>{esc(one["branch"])}</b> was not landed: {esc(first_sentence(one["why"], 240))}'
+        f'<div class="row"><span><b>{esc(work_of(one["branch"]))}</b> did not pass the full check, so it is not '
+        f'on trunk.<details><summary>What the check said</summary><p>{esc(one["why"][:1200])}</p></details>'
         f"</span><button type=\"button\" class=\"go\" data-w-primary=\"yes\" data-w-post='"
         f'{esc(json.dumps([["/merge/land", {"branch": one["branch"]}]]))}\'>Land it again</button></div>'
         for one in trunk.get("unlanded") or [])

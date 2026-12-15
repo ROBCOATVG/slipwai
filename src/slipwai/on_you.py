@@ -208,9 +208,6 @@ def streams_card(fleet: dict[str, Any], controls: bool = True) -> str:
                        for one in streams)
     told = (f'<h3>Talk to a stream\'s captain</h3><p class="talk-to">{links}</p>'
             if links else "")
-    return (f'<div class="card" id="from-streams"><h2>Waiting on you</h2><p class="empty">What the streams '
-            f"have asked of you or left for you, answered from here: what only you can decide first, then what "
-            f"the mender tried and could not land, then tidying. Notes and unread decisions hold nothing up, so "
-            f"they are not counted as waiting on you.</p>{cards}{paused}{told}</div>"
+    return (f'<div class="card" id="from-streams"><h2>Waiting on you</h2>{cards}{paused}{told}</div>'
             f"{mender_card({**fleet, 'groups': groups}, controls)}{parks_table(fleet)}")
 

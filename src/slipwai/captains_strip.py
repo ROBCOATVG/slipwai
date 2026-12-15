@@ -12,8 +12,8 @@ slice. A band of the one poll, so the states and the lines under the message mov
 **Every agent is in the row**, so a person can see who there is to talk to and what each is doing: after the
 captains, the merge agent (the process that lands work on trunk), the mender, the feedback reader, the
 planner and Try it. One with no
-conversation yet says so when opened rather than being left out. On a wide screen the row is a column
-in the left margin, beside the board rather than above it.
+conversation yet says so when opened rather than being left out. The page draws them as a column down its
+left side (`voyage_page`), beside the board and not in it.
 """
 from __future__ import annotations
 
@@ -74,9 +74,6 @@ STYLE = CARD_STYLE + """
 #captains .told span{font-size:.8rem;color:var(--ink-2)}#captains .told span.good{color:var(--good)}
 #captains .told span.bad{color:var(--critical)}#captains .told span.wait{color:var(--brass)}
 #captains .fault{color:var(--critical);font-size:.82rem;margin:0}
-@media (min-width:1760px){#captains{position:fixed;left:max(12px,calc(50vw - 600px - 16.5rem));top:110px;
-  width:15rem;max-height:calc(100vh - 130px);overflow:auto;margin:0}
-  #captains .row{flex-direction:column}#captains .cap{flex:0 0 auto}#captains details[open]{flex:0 0 auto}}
 """
 
 SCRIPT = CARD_SCRIPT + """

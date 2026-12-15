@@ -36,6 +36,7 @@ STYLE = VIEW_STYLE + """
 .ask-card.holds .ask-who i{background:var(--brass)}
 .ask-who .chip{margin-left:auto}
 .ask-q{margin:0;font-weight:600;font-size:.98rem;overflow-wrap:anywhere}
+.ask-about{margin:-4px 0 0;color:var(--ink-2);font-size:.9rem;overflow-wrap:anywhere}
 .ask-more{margin:0;color:var(--ink-2);font-size:.9rem;overflow-wrap:anywhere}
 .ask-found{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:.86rem;color:var(--ink-2)}
 .ask-found li{display:flex;gap:8px;align-items:baseline}
@@ -137,6 +138,9 @@ def card(row: dict[str, Any], controls: bool) -> str:
     done = row.get("done")  # (met, of): the bar a card with several needs always had
     tag = f'<span class="chip">{esc(row["tag"])}</span>' if row.get("tag") else ""
     key = f'{row.get("who")}|{row.get("meta")}|{row.get("question")}'
+    # One line of what it is about, where the question alone does not say: the rest is a press away.
+    detail = str(row.get("detail") or "")
+    about = "" if detail in str(row.get("question") or "") else detail[:180] + ("…" if len(detail) > 180 else "")
     full = ((f'<p class="ask-more">{esc(row["detail"])}</p>' if row.get("detail") else "")
             + (f'<ul class="ask-found">{found}</ul>' if found else "")
             + (box_html(row) if controls else "")
@@ -146,6 +150,7 @@ def card(row: dict[str, Any], controls: bool) -> str:
             f'<div class="ask-who"><i></i><b>{esc(row.get("who") or "This project")}</b>'
             f'<span>{esc(row.get("meta") or "")}</span>{tag}</div>'
             f'<p class="ask-q">{esc(row.get("question") or row.get("title") or "")}</p>'
+            + (f'<p class="ask-about">{esc(about)}</p>' if about else "")
             + (f'<div class="ask-prog" title="{int(done[0])} of {int(done[1])} done">'
                f'<i style="width:{round(100 * done[0] / done[1])}%"></i></div>' if done and done[1] > 1 else "")
             + f'<div class="ask-act w-act">{(row.get("buttons") or "") if controls else ""}'

@@ -95,6 +95,13 @@ MODEL_CONTROLS = (("left", "←", "Nudge left"), ("right", "→", "Nudge right")
 DOTS = {"done": "✓", "working": "●", "attention": "!", "waiting": "■", "skipped": "·"}
 
 STYLE = """
+.board-shell{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:18px;align-items:start}
+.board-shell>.feature-main{min-width:0}
+.board-side{display:grid;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.board-side .rail{position:static}
+.board-side #captains{margin-top:0}.board-side #captains .row{flex-direction:column}
+.board-side #captains .cap,.board-side #captains .row>details,.board-side #captains .row>button{flex:0 0 auto}
+@media (max-width:900px){.board-shell{grid-template-columns:1fr}.board-side{position:static;max-height:none}}
 .passage{display:grid;grid-template-columns:repeat(var(--stages,8),minmax(0,1fr));position:relative;padding-top:6px}
 /* Below a certain width a nine-across strip is nine words broken into letters. Two rows of dots is still
    a strip; the rule behind them is not, so it goes. */
@@ -692,7 +699,9 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     count = int(listed.get("count") or 0) if scoped is None or scoped.scope == "all" else \
         sum(1 for one in held or () if any(row["slice"] == one for row in rows))
     # What waits on a person first: it sat under ninety-six done slices, eighteen thousand pixels down.
-    work = (band("streams", streams) + band("look", strip) + band("points", feedback_points_card(points or []))
+    # And above the tabs altogether, under the strip: what a person is asked is the first thing on the page,
+    # not a tab away. The agents who ask are in the column beside it, and whoever is opened, on the right.
+    work = (band("look", strip) + band("points", feedback_points_card(points or []))
             + (scoped.work if scoped and scoped.work
                else band("work", work_card(rows, fault, held), ' data-view="cards"')))
     tabs = [("work", f'Work<span class="count" data-waiting-count{"" if count else " hidden"}>'
@@ -708,16 +717,16 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("decisions", f'Decisions<span class="count" data-decisions-unread{"" if decisions[1] else " hidden"}>'
                           f"{decisions[1]} to review</span>", decisions[0]),
             ("next", "Next features", next_features(root, ideas or []))]
-    inner = (f"{where}{band('trunk', trunk)}{landed}{'' if adopting else band('expect', expect_card(found))}"
-             f"{band('captains', captains)}{band('head', scoped.head) if scoped else ''}"
+    inner = (f"{where}{band('streams', streams)}{band('trunk', trunk)}{landed}"
+             f"{'' if adopting else band('expect', expect_card(found))}{band('head', scoped.head) if scoped else ''}"
              f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{scoped.outside if scoped else ''}{console_card()}"
              f"{agent_panel()}")
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
             f"{INBOX_STYLE}{HALT_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
-            + (f'<div class="by-feature">{band("rail", scoped.rail)}<div class="feature-main">{inner}</div></div>'
-               if scoped else inner))
+            + f'<div class="board-shell"><aside class="board-side">{band("rail", scoped.rail) if scoped else ""}'
+              f'{band("captains", captains)}</aside><div class="feature-main">{inner}</div></div>')
     script = (SCOPE_SCRIPT + scoped.script if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT \
         + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
         + (TRY_SCRIPT if trying else "") + HALT_SCRIPT \

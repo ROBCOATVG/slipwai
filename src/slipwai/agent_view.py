@@ -11,7 +11,9 @@ they did on the card), and under that its conversation.
 (`talk_card`, `captain_window`); a second drawing of them here would be a second thing to keep right.
 An agent with no conversation says so in a line: `none` on the opener is that line.
 
-Remembered across the reload a press makes, so answering from the panel does not close it.
+Remembered across the reload a press makes, so answering from the panel does not close it. On a wide screen
+it sits beside the board, which makes room for it, and opens by itself on the first thing that holds work up;
+on a narrow one it slides over the board when asked for.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ STYLE = """
   flex-direction:column;background:var(--paper);border-left:1px solid var(--rule);
   box-shadow:-8px 0 24px rgb(0 0 0 / 14%)}
 #agent-view[hidden]{display:none}
+@media (min-width:1500px){body.agent-open{padding-right:30rem}#agent-view{box-shadow:none}}
 #agent-view header{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--rule)}
 #agent-view header div{flex:1;min-width:0;display:grid;gap:1px}
 #agent-view header b{font-weight:600}
@@ -55,7 +58,7 @@ SCRIPT = """
     none.textContent = said.none || '';
     if (said.src && frame.getAttribute('src') !== said.src) frame.setAttribute('src', said.src);
     if (said.src) own.setAttribute('href', said.src);
-    view.hidden = false;
+    view.hidden = false; document.body.classList.add('agent-open');
   };
   const asked = key => key && [...document.querySelectorAll('.ask-card')].find(one => one.dataset.askKey === key);
   window.openAgent = (opener, focus) => {
@@ -65,13 +68,18 @@ SCRIPT = """
     if (focus) { const box = about.querySelector('.ask-say input'); if (box) { box.placeholder = focus; box.focus(); } }
   };
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-agent-close]')) { view.hidden = true; keep(null); return; }
+    if (event.target.closest('[data-agent-close]')) {
+      view.hidden = true; document.body.classList.remove('agent-open'); keep({closed: true}); return; }
     const opener = event.target.closest('[data-agent-open]');
     if (opener) openAgent(opener);
   });
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem('agent-view') || 'null'); } catch (fault) {}
-  if (kept) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
+  if (kept && !kept.closed) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
+  // Nothing remembered, and room beside the board: open on whoever is asking first, so the question, what
+  // is known about it and where to answer are on the screen without a press.
+  const first = !kept && window.innerWidth >= 1500 && document.querySelector('.ask-card.holds [data-agent-open]');
+  if (first) openAgent(first);
 })();
 """
 

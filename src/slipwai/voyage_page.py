@@ -718,7 +718,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("decisions", f'Decisions<span class="count" data-decisions-unread{"" if decisions[1] else " hidden"}>'
                           f"{decisions[1]} to review</span>", decisions[0]),
             ("next", "Next features", next_features(root, ideas or []))]
-    inner = (f"{where}{band('streams', streams)}{band('trunk', trunk)}{landed}"
+    inner = (f"{where}{band('trunk', trunk)}{band('streams', streams)}{landed}"
              f"{'' if adopting else band('expect', expect_card(found))}{band('head', scoped.head) if scoped else ''}"
              f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{scoped.outside if scoped else ''}{console_card()}"
              f"{agent_panel()}")

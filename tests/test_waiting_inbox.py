@@ -8,6 +8,7 @@ import unittest
 
 import checkout_packages  # noqa: F401
 
+from slipwai import agent_view
 from slipwai.fleet_record import groups
 from slipwai.waiting_inbox import inbox, mender_card
 from slipwai.waiting_lists import reading
@@ -169,6 +170,14 @@ class InboxTest(unittest.TestCase):
         self.assertNotIn("ask-say", short)
         for kept in ("ask-found", "ask-say", "Show its own lines"):
             self.assertIn(kept, full)
+
+    def test_the_conversation_in_the_agent_view_is_asked_for_as_this_window(self) -> None:
+        """One project's captain opened on *This project has no stream called quest*: the frame was fetched
+        with no seat, so the board answered for the folder another window was looking at."""
+        self.assertIn("seated(said.src)", agent_view.SCRIPT)
+        self.assertIn("frame.setAttribute('src', where)", agent_view.SCRIPT)
+        self.assertNotIn("frame.setAttribute('src', said.src)", agent_view.SCRIPT)
+
 
 
 if __name__ == "__main__":

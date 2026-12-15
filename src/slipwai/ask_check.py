@@ -43,6 +43,10 @@ LIMIT = 240
 PLACE = "asks"
 #: Set to `off`, no check is ever started: what the test suite runs under.
 OFF = "SLIPWAI_ASK_CHECK"
+#: The two settings a project keeps in `harbour.json`, both on unless it says otherwise, and what each is on
+#: the board: whether a row is read against trunk before a person is asked, and whether what that proves
+#: is cleared without a press.
+SETTINGS = {"ask_check": "Check trunk before asking me", "ask_clear_proven": "Clear what the check proves"}
 RUNNING: set[str] = set()
 GUARD = threading.Lock()
 
@@ -203,6 +207,7 @@ def attach(root: Path, fleet: dict[str, Any], config: dict[str, Any] | None = No
     config = config or {}
     known = read_all(root)
     fleet["checks"] = known
+    fleet["check_settings"] = {name: config.get(name) is not False for name in SETTINGS}
     waiting = due(fleet, known)
     # The suite sets the variable (`tests/checkout_packages.py`): a test must never start a session that costs.
     if config.get("ask_check") is False or not waiting or os.environ.get(OFF) == "off":
@@ -234,12 +239,33 @@ def cleared(checks: dict[str, dict[str, Any]], now: datetime | None = None) -> l
     return sorted(found, key=lambda pair: str(pair[1].get("t")), reverse=True)
 
 
+def set_setting(root: Path, name: str, on: bool) -> str:
+    """Turn one of the two settings on or off in the project's `harbour.json`, leaving every other line as it
+    was; `ValueError` for any other name, so the route writes nothing else there."""
+    if name not in SETTINGS:
+        raise ValueError(f"{name!r} is not a setting of the check: {', '.join(SETTINGS)}")
+    path = root / "harbour.json"
+    held = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(held, dict):
+        raise ValueError("harbour.json is not a settings file this can write to")
+    held[name] = on
+    path.write_text(json.dumps(held, indent=2) + "\n", encoding="utf-8")
+    return f"{SETTINGS[name]}: {'on' if on else 'off'}"
+
+
 def route_post(board: Any, where: str, held: dict) -> bool:
-    """`/ask/check` — forget a row's check so it is read again — and `/ask/back` — a person says a row the
-    check cleared is not done: its stream is told, and the row leaves *Cleared by the check*."""
-    if where not in ("/ask/check", "/ask/back"):
+    """`/ask/check` — forget a row's check so it is read again; `/ask/back` — a person says a row the check
+    cleared is not done: its stream is told, and the row leaves *Cleared by the check*; and `/ask/setting`,
+    one of the check's two settings turned on or off."""
+    if where not in ("/ask/check", "/ask/back", "/ask/setting"):
         return False
     text = "text/plain; charset=utf-8"
+    if where == "/ask/setting":
+        try:
+            board.send(200, set_setting(board.root, str(held.get("name") or ""), held.get("on") is True), text)
+        except (ValueError, OSError) as refused:
+            board.send(400, str(refused) or type(refused).__name__, text)
+        return True
     key = str(held.get("key") or "")
     path = run_dir(board.root) / PLACE / f"{key}.json"
     try:

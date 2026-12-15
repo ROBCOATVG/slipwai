@@ -32,7 +32,7 @@ from .talk_waits import items as talk_items
 from .trunk_card import held_item, stranded_item, unlanded_item
 from .upstream import NAMED, held_by, unjudged
 from .waiting_inbox import inbox, mender_card, to_read
-from .waiting_lists import cleared_html
+from .waiting_lists import cleared_html, switches_html
 
 NOTHING_WAITS: dict[str, Any] = {"count": 0, "text": "", "href": "", "holding": [], "later": [], "slices": []}
 
@@ -195,7 +195,8 @@ def streams_card(fleet: dict[str, Any], controls: bool = True) -> str:
     if not groups and not others and limit is None and not streams:
         return ""
     # One compact row per thing, in the order attention goes (`waiting_inbox`); the card each was is its Details.
-    cards = (inbox({**fleet, "groups": groups}, controls) if groups or others else "") + cleared_html(fleet, controls)
+    cards = ((inbox({**fleet, "groups": groups}, controls) if groups or others else "")
+             + cleared_html(fleet, controls) + switches_html(fleet, controls))
     paused = ""
     if controls and limit is not None:
         lifts = f"; it lifts by itself at {limit['clock']}" if limit.get("clock") else ""

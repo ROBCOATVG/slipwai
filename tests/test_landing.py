@@ -36,8 +36,9 @@ RECORD = "docs/feedback/0001-the-date-is-wrong.md"
 WORDS = "---\nslice: L01\nfeature: f\n---\nThe date is wrong.\n"
 PROPOSED = "---\nslice: L01\nfeature: f\nroute: defect\nproposed: 2026-11-27T10:00:00Z\n---\nThe date is wrong.\n"
 #: The modules the toolkit loads by bare name; popped so each case loads this project's copies.
-BARE = ("triage", "landing", "harness", "logs", "need_check", "fleet", "clearance", "harbourmaster", "claims",
-        "mender", "conflicts", "lockfiles", "telegraph", "need_owner", "talk", "travel", "published", "abreast")
+BARE = ("triage", "landing", "landing_repair", "harness", "logs", "need_check", "fleet", "clearance",
+        "harbourmaster", "claims", "mender", "conflicts", "lockfiles", "telegraph", "need_owner", "talk", "travel",
+        "published", "abreast")
 
 
 def run(root: Path, *argv: str) -> str:

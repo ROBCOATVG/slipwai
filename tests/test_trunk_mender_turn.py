@@ -77,6 +77,34 @@ class TrunkTurnTest(unittest.TestCase):
         assert wanted is not None
         self.assertEqual((wanted["commit"], wanted["attempt"]), (FIX, 1))
 
+    def test_a_person_s_fix_it_starts_the_attempts_afresh_past_the_park_and_carries_what_they_said(self) -> None:
+        """The owner: a person says fix it, and may say what they know; how is the mender's to work out."""
+        spent = self.mender.attempts()
+        park = line("park", mend=True, fairway="", why="trunk is red at ef27aec3 (verify) and the trunk mender's "
+                                                        "attempt(s) did not clear it")
+        before = (line("mend", commit=RED, attempt=spent),
+                  line("mend-failed", commit=RED, attempt=spent, why="the full gate failed"), park)
+        self.assertIsNone(self.turn(RED, *before), "parked on this commit: nothing starts by itself")
+        asked = logs.Entry("mend-again", {"fairway": "", "parked": "trunk", "at": AT,
+                                          "note": "the build server runs in UTC"}, t=AT)
+        wanted = self.turn(RED, *before, asked)
+        assert wanted is not None
+        self.assertNotIn("park", wanted)
+        self.assertEqual((wanted["attempt"], wanted["note"]), (1, "the build server runs in UTC"))
+        self.assertIn("the build server runs in UTC", self.mender.prompt("trunk", self.mender.ROOT, "mend/x", wanted))
+        again = self.turn(RED, *before, asked, line("mend", commit=RED, attempt=1),
+                          line("mend-failed", commit=RED, attempt=1, why="still red"))
+        assert again is not None
+        self.assertEqual(again["attempt"], 2, "the attempts after it are counted as any others")
+
+    def test_a_mend_again_for_a_stream_s_need_is_not_a_fix_it_for_trunk(self) -> None:
+        spent = self.mender.attempts()
+        other = logs.Entry("mend-again", {"fairway": "ORD", "parked": "2026-12-11T10:00:00Z", "at": AT}, t=AT)
+        wanted = self.turn(RED, line("mend", commit=RED, attempt=spent),
+                           line("mend-failed", commit=RED, attempt=spent, why="the full gate failed"), other)
+        assert wanted is not None
+        self.assertIn("park", wanted)
+
     def test_red_at_a_commit_pushed_before_the_fix_landed_waits_for_ci_to_reach_the_fix(self) -> None:
         """A commit pushed while the mender worked went red for the same reason a minute after the fix
         landed, and a second mender was sent at a trunk its fix was already on."""

@@ -40,7 +40,7 @@ class ConsoleTest(BoardTest):
         script = Path(tempfile.mkdtemp()) / "agent.py"
         script.write_text(STAND_IN, encoding="utf-8")
         self.talking = console.Console(self.root, [sys.executable, str(script)])
-        console.CONSOLES[self.root.resolve()] = self.talking
+        console.CONSOLES[(self.root.resolve(), "")] = self.talking
         self.addCleanup(console.CONSOLES.clear)
 
     def settle(self) -> dict:
@@ -104,7 +104,7 @@ class ProtocolTest(BoardTest):
         agent = Path(__file__).resolve().parent / "fixtures" / "acp_agent.py"
         launch = Launch("stand-in", "Stand-in", (sys.executable, str(agent)), "")
         self.talking = console.Console(self.root, launch=launch)
-        console.CONSOLES[self.root.resolve()] = self.talking
+        console.CONSOLES[(self.root.resolve(), "")] = self.talking
         self.addCleanup(console.CONSOLES.clear)
         self.addCleanup(self.talking.reset)
 

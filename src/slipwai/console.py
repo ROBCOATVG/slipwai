@@ -39,6 +39,8 @@ from pathlib import Path
 from .acp import AGENT_TEXT
 from .board_agent import BoardAgent
 from .board_settings import Launch, chosen, read
+from .console_agents import known, settle
+from .console_agents import system as agent_system
 from .errors import Busy
 from .fleet import board
 from .harness import acp_environment
@@ -113,9 +115,11 @@ def brief(root: Path) -> str:
     return ""
 
 
-def system(root: Path) -> str:
+def system(root: Path, to: str = "") -> str:
     """What the session is told before any question: the harbourmaster's brief, said to be a description of
     another process — it opens "You are the harbourmaster", which this session is not — and then its own role."""
+    if to:
+        return agent_system(root, to)
     held = brief(root)
     if not held:
         return ROLE
@@ -127,8 +131,9 @@ def system(root: Path) -> str:
 class Console:
     """One conversation: what has been said, whether an answer is being written, and the session behind it."""
 
-    def __init__(self, root: Path, command: Sequence[str] | None = None, launch: Launch | None = None) -> None:
-        self.root = root
+    def __init__(self, root: Path, command: Sequence[str] | None = None, launch: Launch | None = None,
+                 to: str = "") -> None:
+        self.root, self.to = root, to  # `to`: the fleet's agent this conversation is with (`console_agents`)
         # A seam rather than a mock: a test hands in a command that prints the agent's stream, and the
         # real run builds its own. Whatever it is, the question is its last argument.
         self.command = list(command) if command else None
@@ -163,7 +168,7 @@ class Console:
         resume = ["--resume", self.session] if self.begun else ["--session-id", self.session]
         asked = f"{message}\n\n---\nThe board as it stands now, folded from the logs:\n{snapshot(self.root)}"
         return [found, "-p", asked, "--output-format", "stream-json", "--verbose", "--tools", TOOLS,
-                "--allowedTools", TOOLS, "--append-system-prompt", system(self.root), *resume]
+                "--allowedTools", TOOLS, "--append-system-prompt", system(self.root, self.to), *resume]
 
     def say(self, role: str, text: str, kind: str = "text", more: dict | None = None) -> None:
         with self.lock:
@@ -180,6 +185,9 @@ class Console:
             return {"turns": self.turns[held:], "at": self.dropped + len(self.turns), "busy": self.busy,
                     "agent": self.on, "thinking": bool(self.agent is not None and self.agent.thinking),
                     "model": self.agent.model if self.agent is not None else ""}
+
+    def polled(self, since: int = 0) -> str:
+        return json.dumps(self.said(since))
 
     def ask(self, message: str) -> str:
         """Put a question to the harbourmaster, or say why it cannot be: it is empty, or one is under way."""
@@ -214,20 +222,21 @@ class Console:
         try:
             if self.agent is None:
                 self.agent = BoardAgent(launch, self.root, "harbourmaster", self.say_from, reads_only=True,
-                                        kept=run_dir(self.root) / SESSION_KEPT,
+                                        kept=run_dir(self.root) / f"{SESSION_KEPT}{'-' + self.to if self.to else ''}",
                                         env={**self.environment(), **acp_environment(launch.key)})
                 self.on = launch.name
             loaded = self.agent.session is not None or self.agent.begin()
             self.on = self.agent.named
             asked = f"{message}\n\n---\nThe board as it stands now, folded from the logs:\n{snapshot(self.root)}"
             if not (self.begun or loaded):
-                asked = f"{system(self.root)}\n\n---\n\n{asked}"
+                asked = f"{system(self.root, self.to)}\n\n---\n\n{asked}"
             stop = self.agent.turn(asked, LIMIT)
             self.begun = self.begun or stop != "fault"
         except Exception as fault:  # noqa: BLE001 — a console stuck on busy is one nobody can type in
             self.say("harbourmaster", f"The session could not be started: {fault}", "error")
             self.agent = None
         finally:
+            settle(self)  # an order the agent gave is checked and carried out, and said (`console_agents`)
             with self.lock:
                 self.busy = False
 
@@ -267,6 +276,7 @@ class Console:
         except Exception as fault:  # noqa: BLE001 — whatever ended the hearing is said, not left as a silence
             self.say("harbourmaster", unheard(fault), "error")
         finally:
+            settle(self)
             with self.lock:
                 self.busy = False
                 self.child = None
@@ -327,10 +337,12 @@ def answered(talking: Console, where: str, held: dict) -> str:
     return "answered"
 
 
-CONSOLES: dict[Path, Console] = {}
+CONSOLES: dict[tuple[Path, str], Console] = {}
 _HELD = threading.Lock()
 
 
-def for_root(root: Path) -> Console:
+def for_root(root: Path, to: object = "") -> Console:
+    """The project's conversation, or the one with the agent `to` names: a `to=` in a query, or the word."""
+    named = known(str(to or "").rpartition("to=")[2].partition("&")[0])
     with _HELD:
-        return CONSOLES.setdefault(root.resolve(), Console(root.resolve()))
+        return CONSOLES.setdefault((root.resolve(), named), Console(root.resolve(), to=named))

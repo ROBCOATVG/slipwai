@@ -253,7 +253,9 @@ class SaidTest(unittest.TestCase):
         refused = entry("land-refused", harbour=True, branch="triage/0001", why="the full gate failed. Fix it.")
         items = unlanded_item({"unlanded": unlanded([refused])})
         self.assertEqual(len(items), 1)
-        self.assertIn("triage/0001 was not landed on trunk", items[0]["text"])
+        self.assertIn("Finished work is not on trunk: the full gate failed", items[0]["text"])
+        self.assertEqual(items[0]["href"], "#unlanded", "where Land it again is")
+        self.assertNotIn("landing.py", items[0]["text"])
         landed = entry("landed", harbour=True, branch="triage/0001", commit="c0ffee00")
         self.assertEqual(unlanded([refused, landed]), [])
 

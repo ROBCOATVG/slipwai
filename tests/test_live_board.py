@@ -162,8 +162,12 @@ class WaitingListTest(unittest.TestCase):
 
     def test_the_tab_s_count_is_the_list_s_count(self) -> None:
         listed = {"count": 2, "text": "x", "href": "#", "holding": [], "later": [], "slices": []}
-        html = voyage_page.page(self.root, [], [], "", "", "", "", None, False, waiting=listed)
-        self.assertIn('data-waiting-count>2 waiting</span>', html)
+        asks = '<div class="ask-card w-row"></div>' * 2
+        html = voyage_page.page(self.root, [], [], "", "", "", "", None, False, waiting=listed, streams=asks,
+                                reading='<div class="card" id="to-read" data-count="7"></div>')
+        self.assertIn('Needs you<span class="count">2</span>', html, "what its tab lists")
+        self.assertIn('To read<span class="count quiet">7</span>', html)
+        self.assertLess(html.index('data-tab="work"'), html.index('data-tab="needs"'), "the board is first")
         self.assertNotIn("waiting</span></button><button", html.split('data-tab="fleet"')[-1][:80])
 
     def test_the_strip_opens_on_both_groups_and_draws_each_item_as_text(self) -> None:
@@ -244,7 +248,7 @@ class OnePollTest(BoardTest):
     def test_the_poll_carries_every_band_and_the_page_was_drawn_with_the_same_signatures(self) -> None:
         found = json.loads(self.get("/live.json")[1])
         self.assertEqual(set(found["bands"]),
-                         {"trunk", "look", "points", "work", "streams", "expect", "fleet", "captains"})
+                         {"trunk", "look", "points", "work", "streams", "reading", "expect", "fleet", "captains"})
         page = self.get("/voyage")[1]
         for name, band in found["bands"].items():
             with self.subTest(band=name):
@@ -297,8 +301,9 @@ class OnePollTest(BoardTest):
         before = json.loads(self.get("/live.json")[1])["bands"]
         self.deck("ORD", logs.entry("told", fairway="ORD", message="a note for you"))
         after = json.loads(self.get("/live.json")[1])["bands"]
-        self.assertNotEqual(before["streams"]["said"], after["streams"]["said"])
-        self.assertIn("a note for you", after["streams"]["html"])
+        self.assertNotEqual(before["reading"]["said"], after["reading"]["said"])
+        self.assertIn("a note for you", after["reading"]["html"], "a note is something to read, on its own tab")
+        self.assertEqual(before["streams"]["said"], after["streams"]["said"], "and not a thing that needs you")
         self.assertEqual(before["expect"]["said"], after["expect"]["said"])
 
     def test_the_old_polls_are_gone_and_the_page_asks_for_the_one(self) -> None:

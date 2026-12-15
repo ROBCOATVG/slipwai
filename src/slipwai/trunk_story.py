@@ -32,7 +32,7 @@ from typing import Any
 from .logs import Entry, run_dir
 from .process_alive import alive
 from .session_log import Folder
-from .talk import read_bytes
+from .talk import PERSON, place, queued, read_bytes, send
 
 #: How much of the end of `mender.out` is read: enough for the mender's closing explanation and the lines
 #: before it, never the whole file.
@@ -158,6 +158,24 @@ def told(raw: bytes, cut: bool, root: Path | None = None) -> dict[str, Any]:
     return {"result": result[:LONGEST], "doing": [one[:240] for one in doing[-DOING:]]}
 
 
+#: The mender's inbox, where a person's *Fix it* is placed: a conversation under a name no stream has.
+MENDER = ("_harbour", "_mender")
+
+
+def fix_asked(root: Path, note: str = "") -> dict[str, Any]:
+    """A person's *Fix it* for a red trunk, placed for the harbourmaster to take on its next pass: a signed
+    message in the mender's inbox, its words what the person knows that might help."""
+    return send(place(run_dir(root), *MENDER), "say", note.strip() or "Fix it.", by=PERSON)
+
+
+def fix_queued(root: Path) -> bool:
+    """Whether a *Fix it* is placed and the harbour has not taken it yet."""
+    try:
+        return bool(queued(place(run_dir(root), *MENDER)))
+    except (OSError, ValueError):
+        return False
+
+
 def story(root: Path, harbour: list[Entry], config: dict[str, Any] | None = None) -> dict[str, Any]:
     """Trunk's state with what the mender did about it: the board's `trunk`, read by the Voyage's band, the
     Fleet tab's card, the Needs a look strip and the one list of what waits on a person."""
@@ -169,7 +187,11 @@ def story(root: Path, harbour: list[Entry], config: dict[str, Any] | None = None
     last = next(e for e in reversed(harbour) if e.kind in ("trunk-red", "trunk-green"))
     running = record(root) if state == "red" else {}
     tried = attempts_of(lines, running)
-    parks = [e for e in lines if e.kind == "park" and not str(e.fields.get("fairway") or "")]
+    # A person's *Fix it* (`fix_asked`), once the harbour has taken it: the park before it holds nothing, and
+    # until an attempt starts after it the band says it was asked rather than offering the button again.
+    asked = [index for index, e in enumerate(lines) if e.kind == "mend-again" and e.fields.get("parked") == "trunk"]
+    after = lines[asked[-1] + 1:] if asked else lines
+    parks = [e for e in after if e.kind == "park" and not str(e.fields.get("fairway") or "")]
     limit = held.get("attempts")
     urls = [one["url"] for one in tried if one["url"]] + ([running["url"]] if running.get("url") else [])
     if red is not None and red.fields.get("url"):
@@ -180,6 +202,7 @@ def story(root: Path, harbour: list[Entry], config: dict[str, Any] | None = None
             "green_t": green, "green_commit": str(last.fields.get("commit") or "") if green else "",
             "attempts": tried, "of": limit if isinstance(limit, int) and limit > 0 else ATTEMPTS,
             "off": held.get("mender") == "off", "running": running,
+            "asked": state == "red" and (fix_queued(root) or bool(asked and not any(e.kind == "mend" for e in after))),
             "parked": ({"t": parks[-1].t, "why": str(parks[-1].fields.get("why") or ""),
                         "mend": bool(parks[-1].fields.get("mend"))} if parks and state == "red" else {}),
             "urls": [url for url in dict.fromkeys(urls) if url.startswith(("https://", "http://"))],

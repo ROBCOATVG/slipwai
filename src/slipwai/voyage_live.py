@@ -19,6 +19,7 @@ from urllib.parse import unquote
 
 from . import page_copy
 from .adoption_card import adoption_card, strategy_dates
+from .ask_check import attach as check_asks
 from .board_read import Read, read
 from .captains_strip import strip_html
 from .decision_cards import polled as decisions_polled
@@ -37,13 +38,15 @@ from .live_page import window as slice_window
 from .live_page import window_payload as slice_payload
 from .on_you import streams_card, waiting
 from .passage import stages
+from .planner_card import band as planner_band
+from .planner_card import branches as planner_branches
 from .project.intake import ideas as intake_ideas
 from .seats import parameter
 from .settings_card import project_tabs, settings
 from .slice_card import lit
 from .storyboard_card import copy_said, live
 from .storyboard_card import payload as talk_payload
-from .trunk_card import band_html, checkout_band, mend_card
+from .trunk_card import band_html, checkout_band, mend_card, unlanded_band
 from .trunk_remote import card as remote_card
 from .try_card import card as try_card
 from .try_card import payload as try_payload
@@ -62,19 +65,29 @@ from .voyage import (
 from .voyage_page import band, expect_card, feedback_points_card, model_said, signature, work_card
 from .voyage_page import page as voyage_page
 from .voyage_page import payload as voyage_payload
+from .waiting_lists import reading
 
 JSON = "application/json; charset=utf-8"
 
 
+def top_band(root: Path, rows: list[dict[str, str]], trunk: dict) -> str:
+    """Everything above the work that is about the fleet as a whole: a fleet that stopped, what the planner is
+    stuck on, and trunk. A refused branch the planner asks about is its to ask about, and is not listed twice."""
+    asked = planner_branches(root)
+    left = [one for one in trunk.get("unlanded") or [] if one.get("branch") not in asked]
+    return halt_card(root, rows) + planner_band(root) + trunk_band({**trunk, "unlanded": left})
+
+
 def trunk_band(trunk: dict) -> str:
     """The band at the top: the folder the board reads, where it is behind trunk, then trunk's own CI."""
-    return checkout_band(trunk) + band_html(trunk)
+    return checkout_band(trunk) + unlanded_band(trunk) + band_html(trunk)
 
 
 def parts(board: Any) -> tuple[list, list[dict[str, str]], str, dict, dict, Read]:
     """The stages, the slices, the fault, the fleet and its settings — from the project's one kept read,
     with the stages read per request, since they carry this board's own child."""
     kept = read(board.root)
+    check_asks(board.root, kept.fleet, kept.config)  # what a check found, and the next one due, begun
     found = stages(board.root, board.receipt() if board.fitting or outside_session(board.root) else None,
                    kept.fleet, counts(kept.rows))
     return found, kept.rows, kept.fault, kept.fleet, kept.config, kept
@@ -157,12 +170,12 @@ def live_json(board: Any, query: str = "") -> str:
     scoped = scoped_view(board, kept, query, rows, listed)
     shown = rows_in(rows, scoped.scope if scoped else "")
     cards, unread = decisions_polled(board.root, **kept_for(scoped, kept))
-    drawn = {"trunk": halt_card(board.root, kept.rows) + trunk_band(kept.trunk),
+    drawn = {"trunk": top_band(board.root, kept.rows, kept.trunk),
              "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
-             "streams": streams_card(fleet),
-             "captains": strip_html(board.root, kept.rows, set(listed["slices"])),
+             "streams": streams_card(fleet), "reading": reading(fleet)[1],
+             "captains": strip_html(board.root, kept.rows, set(listed["slices"]), kept.trunk),
              "expect": expect_card(found),
              "fleet": machinery(kept, rows, flags["stoppable"])}
     if cards:  # the tab exists only once there is a decision; the first one is a change of the page's shape
@@ -213,8 +226,9 @@ def voyage(board: Any, query: str = "") -> str:
                        decided, points=kept.points, adopting=adopting,
                        dates="" if adopting else remote_card(root) + strategy_dates(root),
                        draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
-                       captains=strip_html(root, kept.rows, set(listed["slices"])), stage=now,
-                       trunk=halt_card(root, kept.rows) + trunk_band(kept.trunk), locked=flags["held"],
+                       reading=reading(fleet)[1],
+                       captains=strip_html(root, kept.rows, set(listed["slices"]), kept.trunk), stage=now,
+                       trunk=top_band(root, kept.rows, kept.trunk), locked=flags["held"],
                        unlocking=unlock(root, flags["held"], seat), scoped=scoped)
 
 

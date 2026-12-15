@@ -1,21 +1,34 @@
-"""The captains on the board: a button a stream, Tell every captain, and Ask about this project.
+"""The agents on the board: a button a stream, the fleet's other agents, Tell every captain, and the project.
 
 Under *Waiting on you* and above the tabs, one button a stream says what its slices are doing — *2 at work ·
 1 queued · 1 waiting on you* — and carries a marker when its captain has said something a person has not
-seen; it opens that captain's window. Beside them, **Tell every captain**: one message placed in each
+seen; it opens that captain in the agent view
+(`agent_view`), where its window is the conversation. Beside them, **Tell every captain**: one message placed in each
 captain's inbox, with a line a captain underneath saying where its copy stands and, once the captain has
 routed it, which slices it went to. And **Ask about this project**, which opens the console that is already
 on the page: it reads the run and answers, and never acts — what a person wants done goes to a captain or a
 slice. A band of the one poll, so the states and the lines under the message move with the rest.
+
+**Every agent is in the row**, so a person can see who there is to talk to and what each is doing: after the
+captains, the merge agent (the process that lands work on trunk), the mender, the feedback reader, the
+planner and Try it. One with no
+conversation yet says so when opened rather than being left out. The page draws them as a column down its
+left side (`voyage_page`), beside the board and not in it.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 from . import talk
+from .agent_view import opener
 from .captain_decisions import status
 from .captain_files import routed, said_to_you
+from .feedback import items
+from .fleet_halt import DIED
+from .fleet_halt import found as halted
+from .logs import run_dir
 from .page_shell import esc
 from .people import PERSON, named
 from .talk_card import SCRIPT as CARD_SCRIPT
@@ -26,20 +39,23 @@ from .talk_placed import running
 from .talk_placed import said as placed_said
 from .talk_said import every_stream, home, told_all
 from .talk_waits import captain_window
+from .voyage import fleet_running
 
 STYLE = CARD_STYLE + """
 #captains{display:grid;gap:8px;margin-top:18px}
 #captains .say{font-size:.82rem;color:var(--ink-2);margin:0}
 #captains .row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
-#captains a.cap{flex:1 1 200px;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px;
+#captains .cap{font:inherit;text-align:left;cursor:pointer;
+  flex:1 1 200px;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px;
   padding:8px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--paper);color:inherit;
   text-decoration:none}
-#captains a.cap:hover{border-color:var(--teal)}
-#captains a.cap.new{border-color:var(--teal);box-shadow:inset 3px 0 0 var(--teal)}
-#captains a.cap b{font-weight:600;font-size:.88rem}#captains a.cap b i{font-style:normal;font-weight:400;
+#captains .cap:hover{border-color:var(--teal)}
+#captains .cap.new{border-color:var(--teal);box-shadow:inset 3px 0 0 var(--teal)}
+#captains a.cap,#captains button.cap{color:inherit}
+#captains .cap b{font-weight:600;font-size:.88rem}#captains .cap b i{font-style:normal;font-weight:400;
   font-size:.78rem;color:var(--teal)}
-#captains a.cap span{font-size:.8rem;color:var(--ink-2)}
-#captains a.cap span.alone{color:var(--brass);overflow-wrap:anywhere}
+#captains .cap span{font-size:.8rem;color:var(--ink-2)}
+#captains .cap span.alone{color:var(--brass);overflow-wrap:anywhere}
 #captains .row>details,#captains .row>button{flex:0 0 auto}
 #captains summary,#captains button.ask-console{list-style:none;min-height:56px;display:flex;align-items:center;
   padding:0 16px;border-radius:8px;border:1px solid var(--teal);color:var(--teal);cursor:pointer;font:inherit;
@@ -63,9 +79,10 @@ STYLE = CARD_STYLE + """
 SCRIPT = CARD_SCRIPT + """
 // Tell every captain, and the console opened from the strip: no reload, so the board does not jump.
 document.addEventListener('click', async event => {
-  if (event.target.closest('[data-open-console]')) {
-    const launch = document.querySelector('#console .launch'), panel = document.querySelector('#console .panel');
-    if (launch && panel && panel.hidden) launch.click();
+  const talk = event.target.closest('[data-open-console]');
+  if (talk) {
+    // The project, or the agent the button names (`console_agents`): the panel opens on that conversation.
+    if (window.consoleTo) consoleTo(talk.dataset.openConsole || '');
     return;
   }
   const go = event.target.closest('[data-tell-all]');
@@ -124,7 +141,55 @@ def told_lines(root: Path, record: dict[str, Any], live: bool) -> str:
     return (f'<div class="told"><b>{esc(teller)} told every captain:</b> {esc(record.get("text", ""))}{lines}</div>')
 
 
-def strip_html(root: Path, rows: list[dict[str, str]], held: set[str]) -> str:
+#: Try it's state as the row says it, by the word its script writes.
+TRYING = {"ready": "running the newest merge", "starting": "starting", "failed": "could not start",
+          "stopped": "not running"}
+
+
+def trying(root: Path) -> str:
+    """The word Try it's script last wrote for its state; `stopped` where it has written none."""
+    try:
+        return str(json.loads((run_dir(root) / "try-it/state.json").read_text(encoding="utf-8")).get("state"))
+    except (OSError, ValueError, AttributeError):
+        return "stopped"
+
+
+def planning(root: Path) -> str:
+    """What the carrier of more work last wrote of itself, in a few words (`more_work.py`'s state file)."""
+    try:
+        held = json.loads((run_dir(root) / "more-work.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        held = {}
+    said = [one for one in held.values() if isinstance(one, dict)] if isinstance(held, dict) else []
+    if any(one.get("at") == "landing" for one in said):
+        return "its slices are landing on trunk"
+    if stuck := sum(1 for one in said if one.get("why")):
+        return f"{stuck} piece(s) of feedback it could not chart"
+    return "nothing to plan" if not said else "everything confirmed is planned"
+
+
+def others(root: Path, trunk: dict[str, Any]) -> str:
+    """The agents that are not captains: the merge agent, the mender and Try it, each with what it is doing."""
+    halt = halted(root).get("state")
+    merge = ("stopped; nothing is landing" if halt == DIED else "landing work as it finishes"
+             if fleet_running(root) else "not running")
+    red = trunk.get("state") == "red"
+    asked = sum(1 for one in items(root) if one.state == "proposed")
+    plans = planning(root)
+    mend = "trunk is red" if red else "trunk is green, nothing to mend"
+    return (f'<button type="button" class="cap" data-open-console="merge"><b>Merge agent</b>'
+            f"<span>{esc(merge)}</span></button>"
+            f'<button type="button" class="cap{" new" if red else ""}" data-open-console="mender"><b>Mender</b>'
+            f"<span>{esc(mend)}</span></button>"
+            f'<a class="cap{" new" if asked else ""}" href="#feedback"><b>Feedback reader</b><span>'
+            f'{f"{asked} proposal(s) for you" if asked else "nothing waiting to be confirmed"}</span></a>'
+            f'<button type="button" class="cap{" new" if "could not" in plans else ""}" '
+            f'data-open-console="planner"><b>Planner</b>'
+            f"<span>{esc(plans)}</span></button>"
+            f'<a class="cap" href="#try"><b>Try it</b><span>{esc(TRYING.get(trying(root), "not running"))}</span></a>')
+
+
+def strip_html(root: Path, rows: list[dict[str, str]], held: set[str], trunk: dict[str, Any] | None = None) -> str:
     """The captains, one button a stream, with Tell every captain and Ask about this project beside them.
     Nothing where the project has no stream yet: there is no captain to open."""
     streams = every_stream(root)
@@ -138,9 +203,14 @@ def strip_html(root: Path, rows: list[dict[str, str]], held: set[str]) -> str:
         except ValueError:
             continue
         mark = " <i>· new</i>" if fresh else ""
-        buttons += (f'<a class="cap{" new" if fresh else ""}" href="{esc(captain_window(fairway))}" target="_blank" '
-                    f'rel="noopener"><b>Captain · {esc(fairway)}{mark}</b>'
-                    f"<span>{esc(state(rows, fairway, held))}</span>{alone(root, fairway)}</a>")
+        said = status(root, fairway)
+        hears = ("It reads what you say at its next step, and does not reply: this stream has no captain agent."
+                 if said and said.get("agent") is False else "It hears at its next wake-up.")
+        buttons += (f'<button type="button" class="cap{" new" if fresh else ""}" '
+                    f'{opener(f"Captain · {fairway}", captain_window(fairway), hears)}>'
+                    f"<b>Captain · {esc(fairway)}{mark}</b>"
+                    f"<span>{esc(state(rows, fairway, held))}</span>{alone(root, fairway)}</button>")
+    buttons += others(root, trunk or {})
     records = told_all(root)
     live = running(root)
     told = "".join(told_lines(root, one, live) for one in records)
@@ -149,6 +219,6 @@ def strip_html(root: Path, rows: list[dict[str, str]], held: set[str]) -> str:
             f"slices it is for, and its line below says where it went.</label><div class=\"ask\">"
             f'<input id="tell-all" autocomplete="off"><button type="button" class="go" data-tell-all>Tell every '
             f'captain</button></div><p class="fault" role="alert"></p>{told}</div></details>')
-    return (f'<div id="captains"><p class="say">Captains, one a stream. Open one to see what it decided and to tell '
-            f'its slices something.</p><div class="row">{buttons}{tell}<button type="button" class="ask-console" '
+    return (f'<div id="captains"><p class="say">Agents. Open one to see what it is doing and to talk to it.'
+            f'</p><div class="row">{buttons}{tell}<button type="button" class="ask-console" '
             f'data-open-console>Ask about this project</button></div></div>')

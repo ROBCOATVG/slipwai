@@ -316,6 +316,8 @@ def confirm(root: Path, number: str, rows: list[dict[str, str]], route: str = ""
         if feature:
             folder = intake(root, more_work(item, chosen), extends=feature)[0]
             (folder / "feedback").write_text(f"{item.number}\n", encoding="utf-8")  # `more_work.py` carries it
+            if re.fullmatch(r"\d{4}", after := item.fields.get("after", "")):  # the order a person asked for
+                (folder / "after").write_text(f"{after}\n", encoding="utf-8")
             became = f"{folder.relative_to(root).as_posix()} (more work for {feature}, after {named})"
         else:
             tell(root, fairway, told_message(item, chosen, row.get("state", ""), hold), "" if merged else named,

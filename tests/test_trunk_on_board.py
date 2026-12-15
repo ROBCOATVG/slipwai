@@ -19,7 +19,7 @@ from unittest import mock
 import checkout_packages  # noqa: F401
 from board_fixture import BoardTest
 
-from slipwai import logs, trunk_story
+from slipwai import logs, talk, trunk_story
 from slipwai.slice_card import slice_html
 from slipwai.trunk_card import document
 
@@ -154,8 +154,41 @@ class SpentTest(TrunkBoardTest):
         self.assertIn("the trunk mender's 2 attempt(s) did not clear it", first["text"])
         band, _ = self.bands()
         self.assertIn("could not clear it: 2 attempts spent", band)
-        self.assertIn("Nothing on the board clears it but trunk going green", band, "no button that does nothing")
-        self.assertNotIn("<button", band)
+        self.assertIn("Press Fix it and the trunk mender is sent", band)
+        self.assertIn("data-fix-it", band, "one thing to press: fix it, with what the person knows")
+        self.assertNotIn("fix trunk on main", band, "nobody is sent to a terminal")
+
+    def test_fix_it_is_placed_for_the_mender_with_what_the_person_knows_and_the_band_says_it_was_asked(self) -> None:
+        """The owner: the option is to fix it, not to choose between trying again and undoing."""
+        self.red()
+        self.attempt(1, 30, "the full gate failed")
+        self.attempt(2, 20, "the full gate failed")
+        self.park()
+        status, said = self.post("/mender/fix", {"note": "the build server runs in UTC"})
+        self.assertEqual(status, 200, said)
+        home = talk.place(logs.run_dir(self.root), *trunk_story.MENDER)
+        waiting = talk.queued(home)
+        self.assertEqual([(one["from"], one["text"]) for one in waiting], [("person", "the build server runs in UTC")])
+        trunk_story.KEPT.clear()
+        listed = self.live()["waiting"]
+        self.assertEqual(listed["count"], 0, "asked: it waits on the mender now, not on a person")
+        band, _ = self.bands()
+        self.assertIn("You asked for it to be fixed", band)
+        self.assertNotIn("data-fix-it", band)
+
+    def test_once_the_harbour_has_taken_a_fix_it_the_park_before_it_holds_nothing(self) -> None:
+        self.red()
+        self.attempt(1, 30, "the full gate failed")
+        self.park()
+        self.write(line("mend-again", 5, fairway="", parked="trunk", at=at(6), note="the build server runs in UTC"))
+        band, _ = self.bands()
+        self.assertIn("You asked for it to be fixed", band)
+        self.attempt(1, 3)
+        trunk_story.KEPT.clear()
+        band, _ = self.bands()
+        self.assertNotIn("You asked for it to be fixed", band, "an attempt has started since")
+        self.assertNotIn("data-fix-it", band)
+        self.assertEqual(self.live()["waiting"]["count"], 0)
 
     def test_the_mender_s_last_answer_is_read_as_a_document(self) -> None:
         (self.running / "mender.out").write_text(stream("an earlier answer", ANSWER))

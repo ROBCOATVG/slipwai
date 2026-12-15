@@ -100,7 +100,13 @@ class StripTest(BoardTest):
         rows = [row("ORD-01", "working"), row("ORD-02", "working"), row("ORD-03", "queued"), row("ORD-04", "waiting")]
         drawn = strip_html(self.root, rows, {"ORD-04"})
         self.assertIn("Captain · ORD</b><span>2 at work · 1 queued · 1 waiting on you</span>", drawn)
-        self.assertIn('href="/captain-window?fairway=BIL"', drawn)
+        self.assertIn("&quot;src&quot;: &quot;/captain-window?fairway=BIL&quot;", drawn,
+                      "its window is the conversation the agent view opens")
+        for agent in ("<b>Merge agent</b>", "<b>Mender</b><span>trunk is green", "<b>Try it</b><span>not running",
+                      "<b>Feedback reader</b><span>nothing waiting", "<b>Planner</b><span>nothing to plan",
+                      'data-open-console="planner"'):
+            self.assertIn(agent, drawn, "every agent is in the row, not only the captains")
+        self.assertIn("<b>Mender</b><span>trunk is red", strip_html(self.root, rows, set(), {"state": "red"}))
         self.assertNotIn("· new", drawn)
         place = talk.place(self.run_dir, "ORD")
         sent = talk.send(place, "say", "status?")

@@ -53,6 +53,13 @@ STYLE = """
   font-size:.8rem;color:var(--ink-3)}
 #console .head button{font:inherit;font-size:.8rem;background:none;border:0;color:var(--ink-3);cursor:pointer;
   white-space:nowrap}
+#console .to{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+#console .to button{font:inherit;font-size:.78rem;padding:3px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--rule);background:var(--paper);color:var(--ink-2)}
+#console .to button.on{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
+#console.as-agent .starters{display:none}
+#console .turn.did{justify-self:start;border:1px dashed var(--teal);color:var(--teal);font-size:.84rem;
+  background:transparent}
 #console .note{color:var(--ink-3);font-size:.78rem;margin:2px 0 10px}
 #console .panel{max-height:calc(100vh - 80px);overflow:auto}
 #console .about{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0 0 10px;padding:8px 10px;
@@ -81,7 +88,7 @@ SCRIPT = DRAW + """
     const empty = card.querySelector('.empty');
     const panel = card.querySelector('.panel'), launch = card.querySelector('.launch');
     const KEY = 'slipwai-console-open';
-    let at = 0, busy = false, timer = null;
+    let at = 0, busy = false, timer = null, to = '';  // `to`: the fleet's agent this panel is talking to
     const show = open => {
       panel.hidden = !open; launch.setAttribute('aria-expanded', String(open));
       try { localStorage.setItem(KEY, open ? '1' : ''); } catch (fault) { /* a private window: not remembered */ }
@@ -96,7 +103,7 @@ SCRIPT = DRAW + """
     try { was = !!localStorage.getItem(KEY); } catch (fault) { /* nothing remembered */ }
     show(was);
     const post = (where, body) => fetch(where, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                                 body: JSON.stringify(body)});
+      body: JSON.stringify(where.startsWith('/console') ? {...body, to} : body)});
     const draw = turn => drawTurn(log, turn, (id, body) => post('/console/answer', {id, ...body}));
     const stop = card.querySelector('button.stop'), on = card.querySelector('.head .on');
     const paint = said => { input.disabled = busy; go.disabled = busy;
@@ -122,8 +129,10 @@ SCRIPT = DRAW + """
     try { topicIs(JSON.parse(localStorage.getItem(TOPIC) || 'null')); } catch (fault) { topicIs(null); }
     const poll = async () => {
       let said;
-      try { said = await (await fetch('/console.json?since=' + at)).json(); }
+      const asked = to;
+      try { said = await (await fetch('/console.json?since=' + at + '&to=' + to)).json(); }
       catch (fault) { return; }   // the board went away: stop asking
+      if (asked !== to) return;  // the person chose another agent while this was on its way
       const stuck = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
       said.turns.forEach(draw);
       said.turns.filter(turn => turn.role === 'harbourmaster' && (turn.kind || 'text') === 'text')
@@ -151,10 +160,31 @@ SCRIPT = DRAW + """
       log.querySelectorAll('.turn').forEach(one => one.remove());
       empty.hidden = false; at = 0; busy = false; last = ''; mine.value = ''; paint();
     };
+    // The *to* line: the project, or one of the fleet's own agents, each a conversation of its own that reads
+    // and answers and changes nothing (`console_agents`). Choosing one shows what was last said with it.
+    const tos = card.querySelector('.to'), title = card.querySelector('.head h2'), note = card.querySelector('.note');
+    const NOTE = note.textContent, TITLE = title.textContent;
+    const toIs = next => {
+      to = next || ''; at = 0; busy = false; last = '';
+      log.querySelectorAll('.turn').forEach(one => one.remove());
+      empty.hidden = false;
+      tos.querySelectorAll('button').forEach(one => one.classList.toggle('on', one.dataset.to === to));
+      const named = to && tos.querySelector('[data-to="' + to + '"]').textContent;
+      title.textContent = to ? 'Talk to the ' + named.toLowerCase() : TITLE;
+      note.textContent = to ? 'It answers for itself, from the logs. Ask it for what it does — land refused work '
+        + 'again, fix a red trunk — and the board checks that and does it, and says so here.' : NOTE;
+      input.placeholder = to ? 'Ask the ' + named.toLowerCase() + '…' : ASK;
+      card.classList.toggle('as-agent', !!to);
+      paint(); poll();
+    };
+    tos.addEventListener('click', event => {
+      const one = event.target.closest('[data-to]'); if (one) toIs(one.dataset.to); });
+    window.consoleTo = next => { show(true); if ((next || '') !== to) toIs(next); };
     document.addEventListener('click', async event => {
       const press = event.target.closest('[data-w-talk]');
       if (!press) return;
       const found = JSON.parse(press.dataset.wTalk);
+      if (to) toIs('');  // a talk about a waiting thing is with the project, which answers about all of it
       // Its own conversation: a talk about this row opened on the end of whatever was last asked read
       // as one more question in that, and the draft of its answer drew on both.
       await afresh();
@@ -197,6 +227,10 @@ def console_card() -> str:
             f'<div class="card panel" hidden>'
             f'<div class="head"><h2>Ask about this project</h2><span class="on"></span>'
             f'<button type="button" data-clear>New conversation</button></div>'
+            f'<div class="to" role="group" aria-label="Who this goes to"><button type="button" data-to="" '
+            f'class="on">The project</button><button type="button" data-to="merge">Merge agent</button>'
+            f'<button type="button" data-to="mender">Mender</button>'
+            f'<button type="button" data-to="planner">Planner</button></div>'
             f'<p class="note">It reads this project\'s logs and answers from them. It cannot change anything — '
             f'what needs doing, you do from the board.</p>'
             f'<p class="about" hidden><span>Talking about</span><button type="button">End this talk</button>'

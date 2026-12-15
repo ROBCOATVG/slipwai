@@ -124,10 +124,23 @@ def deployables() -> list[dict]:
     return found
 
 
+#: The offset Try it chose for itself where another project's Try it held the usual ports, kept so that this
+#: project's addresses stay the same from one run to the next.
+KEPT_OFFSET = "ports.json"
+#: How far Try it moves at a time when it makes room, and how many times it tries.
+MOVE, MOVES = 100, 9
+
+
 def offset() -> int:
+    """How far Try it's ports sit above the project's own: `TRY_IT_PORT_OFFSET` where a person set it, else the
+    offset `make_room` kept for this project, else 1000."""
     try:
-        return int(os.environ.get("TRY_IT_PORT_OFFSET", "1000"))
-    except ValueError:
+        return int(os.environ["TRY_IT_PORT_OFFSET"])
+    except (KeyError, ValueError):
+        pass
+    try:
+        return int(json.loads((HOME / KEPT_OFFSET).read_text(encoding="utf-8"))["offset"])
+    except (OSError, ValueError, KeyError, TypeError):
         return 1000
 
 
@@ -851,7 +864,7 @@ def start_apps(where: Path, env: dict[str, str], state: dict) -> None:
     # A port somebody else holds is a start that would report `ready` over their process: refused, by name.
     others = free_ports(where)
     if others:
-        raise RuntimeError("; ".join(others) + ". Stop it, or move Try it with TRY_IT_PORT_OFFSET")
+        raise RuntimeError("; ".join(others) + ". Stop whatever holds it, then start Try it again")
     pids: dict[str, int] = {}
     start_alongside(where, env, pids, state)
     for app in deployables():
@@ -880,6 +893,35 @@ def start_apps(where: Path, env: dict[str, str], state: dict) -> None:
             if time.monotonic() - waited > PATIENCE:
                 raise RuntimeError(f"{app['name']} did not answer at {address} within {PATIENCE}s")
             time.sleep(2)
+
+
+def held_by_others(where: Path) -> bool:
+    """Whether a process outside the workspace listens on a port Try it would serve on, where `lsof` can say."""
+    return any(not runs_in(pid, where) for port in ports_of(where) for pid in listening(port))
+
+
+def make_room(where: Path, state: dict) -> None:
+    """Move Try it up where somebody else holds its ports, and keep where it moved to.
+
+    Every project's Try it started on the same ports, so a second project's could not start while the first's
+    ran: it stopped at *starting the app* with a pid to look up, and the way round was an environment
+    variable set in a terminal. Now it steps up `MOVE` at a time to the first place nobody holds, says so as
+    a step, and stays there on later runs. A person's own `TRY_IT_PORT_OFFSET` is never overridden, and a
+    machine whose gateway forwards one range is never moved outside it."""
+    if os.environ.get("TRY_IT_PORT_OFFSET") or not held_by_others(where):
+        return
+    kept, was = HOME / KEPT_OFFSET, offset()
+    before = kept.read_text(encoding="utf-8") if kept.is_file() else None
+    HOME.mkdir(parents=True, exist_ok=True)
+    for moved in (was + MOVE * n for n in range(1, MOVES + 1)):
+        kept.write_text(json.dumps({"offset": moved}), encoding="utf-8")
+        if not held_by_others(where) and not beyond_the_gateway():
+            step(state, f"another Try it holds the usual addresses, so this one runs {moved - 1000} higher")
+            return
+    if before is None:
+        kept.unlink(missing_ok=True)
+    else:
+        kept.write_text(before, encoding="utf-8")
 
 
 def ports_of(where: Path) -> list[int]:
@@ -1527,6 +1569,7 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
     try:
         install = place(commit)
         step(state, f"workspace at {commit[:7]}")
+        make_room(where, state)
         env = environment(where)
         targets = make_targets(where)
         if install and "install" in targets:

@@ -31,7 +31,8 @@ from .talk_waits import captain_window
 from .talk_waits import items as talk_items
 from .trunk_card import held_item, stranded_item, unlanded_item
 from .upstream import NAMED, held_by, unjudged
-from .waiting_inbox import inbox, mender_card
+from .waiting_inbox import inbox, mender_card, to_read
+from .waiting_lists import cleared_html
 
 NOTHING_WAITS: dict[str, Any] = {"count": 0, "text": "", "href": "", "holding": [], "later": [], "slices": []}
 
@@ -188,13 +189,13 @@ def streams_card(fleet: dict[str, Any], controls: bool = True) -> str:
     its captain's window, where it is said and receipted. A paused park is not drawn as a thing to do.
     """
     groups = [g for g in fleet.get("groups") or [] if g.get("paused") != "yes"]
-    others = [row for row in fleet.get("inbox") or [] if row["kind"] != "parked"]
+    others = [row for row in fleet.get("inbox") or [] if row["kind"] != "parked" and not to_read(row)]
     limit = next((g for g in fleet.get("groups") or [] if g.get("cause") == "limit"), None)
     streams = sorted({str(row["fairway"]) for row in fleet.get("berths") or []}) if controls else []
     if not groups and not others and limit is None and not streams:
         return ""
     # One compact row per thing, in the order attention goes (`waiting_inbox`); the card each was is its Details.
-    cards = inbox({**fleet, "groups": groups}, controls) if groups or others else ""
+    cards = (inbox({**fleet, "groups": groups}, controls) if groups or others else "") + cleared_html(fleet, controls)
     paused = ""
     if controls and limit is not None:
         lifts = f"; it lifts by itself at {limit['clock']}" if limit.get("clock") else ""
@@ -208,9 +209,6 @@ def streams_card(fleet: dict[str, Any], controls: bool = True) -> str:
                        for one in streams)
     told = (f'<h3>Talk to a stream\'s captain</h3><p class="talk-to">{links}</p>'
             if links else "")
-    return (f'<div class="card" id="from-streams"><h2>Waiting on you</h2><p class="empty">What the streams '
-            f"have asked of you or left for you, answered from here: what only you can decide first, then what "
-            f"the mender tried and could not land, then tidying. Notes and unread decisions hold nothing up, so "
-            f"they are not counted as waiting on you.</p>{cards}{paused}{told}</div>"
+    return (f'<div class="card" id="from-streams"><h2>Waiting on you</h2>{cards}{paused}{told}</div>'
             f"{mender_card({**fleet, 'groups': groups}, controls)}{parks_table(fleet)}")
 

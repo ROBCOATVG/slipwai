@@ -205,7 +205,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # The board, as a page a person answers from: the render, the server and the verb — and
               # what bare `slipwai` does, which is open that same board. `seats` is the one piece of state
               # that server has, which is a window each: every route beside it is a fold of files on disk.
-              "page_shell", "seats", "console", "console_page", "attention",
+              "page_shell", "agent_view", "board_layout",
+              "seats", "console_agents", "console", "console_page", "attention",
               # The conversation that writes a brief before a project exists, on the console's shape.
               # And a page of the board's as one file to send: the prototype's, and a storyboard's.
               "page_copy",
@@ -293,10 +294,10 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # And the one next step at the top of the Voyage, in one shape at every pause.
               "your_turn",
               # And Waiting on you as an inbox: a compact row and one button per thing, by section.
-              "waiting_inbox",
+              "waiting_inbox", "waiting_lists", "ask_card", "ask_check", "planner_card",
               # And talking to the fleet: a conversation drawn, what it adds to a card and to the one list,
               # a captain's window, the captains on the board, and the routes every message goes through.
-              "talk_page", "talk_waits", "talk_card", "captain_window", "captains_strip", "talk_routes",
+              "talk_page", "talk_waits", "talk_card", "captain_window", "captains_strip", "talk_routes", "agent_routes",
               # An answer shown on the row it was sent from, and the one check that a POST is the board's own.
               "talk_marks", "post_guard",
               # A block's action line drawn on its card, and Approve and Reject where it waits on a mock-up.

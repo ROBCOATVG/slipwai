@@ -2306,6 +2306,19 @@ def look_stuck(feature: str, fairway: str, flying: list[str]) -> None:
                                                     [captain_rules.none("stuck")], then, check))
 
 
+#: How many earlier messages go with a new one to the captain's agent.
+EARLIER = 10
+
+
+def said_before(home: Path, ident: str) -> list[dict[str, str]]:
+    """The conversation so far, for an agent that remembers none of it: the last `EARLIER` things said to this
+    captain before the message `ident`, each with what was answered, oldest first."""
+    found = [{"t": one["t"], "from": one["from"], "text": one["text"][:600],
+              **({"you answered": one["reply"][:600]} if one["reply"] else {})}
+             for one in talk.receipts(home) if one["kind"] == "say" and one["id"] != ident and one["text"]]
+    return found[-EARLIER:]
+
+
 def heard_captain(fairway: str, feature: str = "") -> None:
     """Put what was said to this stream's captain to its agent, one event a message: where it goes is the
     captain's to decide. With no agent `heard_stream` is the whole of it. Each is put once: one a silent agent
@@ -2320,7 +2333,10 @@ def heard_captain(fairway: str, feature: str = "") -> None:
         facts = {"inbox": ident, "from": str(message.get("from") or ""), "text": str(message.get("text") or ""),
                  "mode": str(message.get("mode") or "wait"), "t": str(message.get("t") or ""),
                  # What it answers, where it answers something: a person's answer to the captain's own `ask`.
-                 **({"of": str(message["of"])} if message.get("of") else {})}
+                 **({"of": str(message["of"])} if message.get("of") else {}),
+                 # What was said here before and what the captain answered: each wake-up starts with no memory
+                 # of the last, and a reply that does not know the conversation reads as a stranger's.
+                 **({"earlier": earlier} if (earlier := said_before(home, ident)) else {})}
 
         def then(orders: list[dict], by: str, ident: str = ident) -> None:
             # Read only where an order answers these words — a `say` or an `ask` to the person, or the message

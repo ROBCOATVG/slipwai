@@ -76,8 +76,9 @@ class InboxTest(unittest.TestCase):
 
     def test_what_is_only_to_be_read_is_one_list_of_its_own(self) -> None:
         """The owner: five cards of decisions to mark read pushed the one real question off the screen."""
-        rows = [row(kind="decisions", fairway="quest", decisions=[{"t": "2026-11-24T08:00:00Z", "id": "D1"},
-                                                                   {"t": "2026-11-24T08:01:00Z", "id": "D2"}]),
+        rows = [row(kind="decisions", fairway="quest", decisions=[
+                    {"t": "2026-11-24T08:00:00Z", "id": "D1", "what": "D1: replays give no treasure"},
+                    {"t": "2026-11-24T08:01:00Z", "id": "D2"}]),
                 row(kind="decisions", fairway="family", decisions=[{"t": "2026-11-24T08:02:00Z", "id": "D3"}]),
                 row(kind="told", t="2026-11-24T09:04:00Z", what="For the host: S12 is demoable.")]
         fleet = {"inbox": rows, "groups": [], "streams": {}}
@@ -86,12 +87,15 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(count, 4, "three decisions and a note")
         self.assertIn('data-count="4"', drawn)
         self.assertIn("<b>quest</b> · 2 decisions", drawn)
+        self.assertNotIn('href="#decisions"', drawn, "a link to a tab this page may not have went nowhere")
         self.assertIn("<b>family</b> · 1 decision<", drawn)
         self.assertEqual(posts(drawn, "Mark all 3 decisions read"),
                          [["/read", {"fairway": "quest",
                                      "decisions": ["2026-11-24T08:00:00Z", "2026-11-24T08:01:00Z"]}],
                           ["/read", {"fairway": "family", "decisions": ["2026-11-24T08:02:00Z"]}]])
         self.assertEqual(posts(drawn, "Done"), [["/dismiss", {"fairway": "intake", "told": "2026-11-24T09:04:00Z"}]])
+        self.assertIn("<summary>Read</summary><ol><li><b>D1</b> D1: replays give no treasure</li></ol>", drawn,
+                      "Read opens what was decided, in the row")
         self.assertEqual(reading({"inbox": [], "groups": []}), (0, ""))
 
     def test_a_question_is_talked_about_from_its_own_row_and_carries_where_its_answer_goes(self) -> None:

@@ -498,6 +498,30 @@ def need_of(what: str, check: str, by: str, plain: str = "") -> dict:
     return found
 
 
+def said_through_inbox(streams: list[str], message: str, slice_id: str = "", feature: str = "") -> int:
+    """A person's words to a stream, placed where the board places them: a signed message in the inbox of the
+    slice named, or of the stream's captain (`talk.send`).
+
+    They used to be written straight into the deck log as a `told`. That line had no receipt, was never put to
+    the captain's agent and never delivered to a session held open, so the same sentence typed on the board
+    and typed here went two ways and only one was answered. Now both go one way: the driver or the captain
+    delivers it, writes the receipt, and writes the `told` the log has always had (`captain.heard_stream`).
+    A hand-back, with its needs, is still the line it was: it is a record for trunk to be held to, not words
+    to deliver. Nothing has to be running: an inbox is read by whatever is lit next.
+    """
+    for stream in streams:
+        if deck_of(stream) is None:
+            raise SystemExit(f"`{stream}` has no deck log here, so there is nowhere for this to go. A stream "
+                             f"gets a log when its captain writes its first line.")
+    for stream in streams:
+        home = talk.place(logs.run_dir(ROOT), stream, slice_id or talk.CAPTAIN)
+        talk.send(home, "say", message, "wait", talk.PERSON, feature=feature)
+    who = f"{slice_id} in {streams[0]}" if slice_id else ", ".join(streams)
+    print(f"sent to {who}. A slice at work hears it when its turn ends, a captain at its next step; "
+          f"`slipwai bridge` shows where it stands and what was answered.")
+    return 0
+
+
 def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, slice_id: str = "",
          dark: bool = False, feature: str = "") -> int:
     """Write one `told` line into each named stream's deck log, which its captain reads at its next boundary.
@@ -536,6 +560,8 @@ def tell(streams: list[str], words: list[str], needs: list[dict] | None = None, 
     # A session a captain dispatched runs this too, to say something to a person; only a person's line may
     # answer a park, so whose it is travels with it. The captain sets `SLIPWAI_FAIRWAY` on every session.
     by = "session" if os.environ.get("SLIPWAI_FAIRWAY") else "person"
+    if by == "person" and not needs:
+        return said_through_inbox(streams, message, slice_id, feature)
     written: list[str] = []
     for stream in streams:
         where = deck_of(stream)

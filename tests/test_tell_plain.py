@@ -18,7 +18,7 @@ from pathlib import Path
 import checkout_packages  # noqa: F401
 from captain_fixture import CHART
 
-from slipwai import logs
+from slipwai import logs, talk
 from slipwai.assets import TOOLKIT_ROOT
 
 PLAIN = "The several-signatories screen cannot be tried, because the staff list has only two people."
@@ -96,7 +96,16 @@ class AboutTest(PlainTest):
                                "--feature", "ordering", "look at the basket next"],
                               capture_output=True, text=True, cwd=self.root, check=False, env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual((self.told().fields.get("feature"), self.told().fields.get("slice")), ("ordering", None))
+        # A person's words go where the board's go: the captain's inbox, signed, to be delivered with a receipt.
+        # The `told` the log has always had is written by the captain that delivers it, not by the command.
+        home = talk.place(logs.run_dir(self.root), "ORD")
+        sent = talk.inbox(home)
+        self.assertEqual([(one["kind"], one["from"], one["text"], one.get("feature")) for one in sent],
+                         [("say", "person", "look at the basket next", "ordering")])
+        self.assertTrue(talk.genuine(home, sent[0]))
+        self.assertIn("sent to ORD", done.stdout)
+        self.assertEqual([e for e in logs.fold(self.log.read_text(encoding="utf-8").splitlines())
+                          if e.kind == "told"], [])
 
 
 if __name__ == "__main__":

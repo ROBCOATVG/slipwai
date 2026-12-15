@@ -10,6 +10,7 @@ import os
 import tempfile
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -23,6 +24,14 @@ CHART = "v: 1\nfeature: ordering\nfairways:\n  ORD:\n    context: ordering\nslic
 AT = "2026-11-24T09:03:00Z"
 PROVEN = json.dumps({"verdict": "proven", "question": "Does the basket keep its total after a reload?",
                      "found": ["apps/web/src/basket.ts reads the total from the store."], "unproven": []})
+
+
+def recording(ran: list) -> Callable[[Path, str], str]:
+    """A stand-in for the session: it keeps what it was asked and answers that trunk proves it."""
+    def run(root: Path, asked: str) -> str:
+        ran.append(asked)
+        return PROVEN
+    return run
 
 
 def group(**more: object) -> dict:
@@ -128,7 +137,7 @@ class AttachTest(Project):
         self.assertEqual(os.environ.get(ask_check.OFF), "off")
         ran: list = []
         fleet = {"groups": [group()]}
-        ask_check.attach(self.root, fleet, {}, run=lambda root, asked: ran.append(asked) or PROVEN)
+        ask_check.attach(self.root, fleet, {}, run=recording(ran))
         time.sleep(0.2)
         self.assertEqual((ran, fleet["checks"]), ([], {}))
 
@@ -136,10 +145,10 @@ class AttachTest(Project):
         ran: list = []
         with mock.patch.dict(os.environ, {ask_check.OFF: ""}):
             ask_check.attach(self.root, {"groups": [group()]}, {"ask_check": False},
-                             run=lambda root, asked: ran.append(asked) or PROVEN)
+                             run=recording(ran))
             self.assertEqual(ran, [])
             ask_check.attach(self.root, {"groups": [group()]}, {"ask_clear_proven": False},
-                             run=lambda root, asked: ran.append(asked) or PROVEN)
+                             run=recording(ran))
             for _ in range(50):
                 if ask_check.read_all(self.root):
                     break

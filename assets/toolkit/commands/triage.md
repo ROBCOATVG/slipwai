@@ -37,6 +37,10 @@ record numbers, comma-separated:
    note in `docs/design.md`; `in-flight: <slice>` only for a defect or change whose slice is in flight;
    `proposed:` the UTC time, as `2026-10-21T11:06:40Z`. Then end the file with a `## Proposed` section of
    two to four short lines: why this route, quoting the rule or example it was checked against.
+   Where the person says one thing is to be built before another — *do the redesign first*, *the fixes should
+   use the new drawing* — write `after: NNNN` in the record that comes second, naming the record that comes
+   first, and say the order back in one sentence. One `after:` a record; a record with none is built when
+   its turn comes. Asked to change an order already written, change that line and nothing else.
 5. Do not change any line a person or the board wrote. **Commit nothing**, on any branch — least of all
    trunk: this checkout is the person's and the board draws from it, and a commit on its `main` that is not
    on the forge stops the harbourmaster bringing it level. Say each number and its route, and end the

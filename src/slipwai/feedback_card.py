@@ -233,7 +233,9 @@ def proposal_html(item: Item, rows: list[dict[str, str]]) -> str:
             f'<span class="num">#{item.number}</span></div>'
             f"<q>{esc(item.said)}</q>"
             + (f"<pre>{esc(item.proposed)}</pre>" if item.proposed else "")
-            + (f"<div>Becomes: {esc(becomes)}</div>" if becomes else "") + warn
+            + (f"<div>Becomes: {esc(becomes)}</div>" if becomes else "")
+            + (f'<div>Built after <span class="num">#{esc(item.fields["after"])}</span>, as you asked.</div>'
+               if item.fields.get("after") else "") + warn
             + f'<div class="row">{buttons}<label>or route it as <select>{menu}</select></label>'
             + act_button("drop", "Drop", number=item.number) + "</div></div>")
 

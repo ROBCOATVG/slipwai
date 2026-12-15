@@ -26,6 +26,8 @@ from pathlib import Path
 MODEL = "docs/event-model/model.yaml"
 #: Beside an intake idea's brief: the feature it is more work for (`project/intake.py`'s `EXTENDS`).
 EXTENDS = "extends"
+#: Beside it, where a person asked for an order: the number of the feedback whose idea this one is planned after.
+AFTER = "after"
 
 
 def specifications(root: Path) -> list[Path]:
@@ -173,14 +175,43 @@ def extension_in_hand(root: Path) -> tuple[str, str]:
     `routed` file is not read here: that work was charted by hand before the board could drive it.
     """
     home = root / "docs/intake"
+    owed: list[tuple[str, Path]] = []
     for folder in sorted(path for path in home.iterdir() if path.is_dir()) if home.is_dir() else []:
         try:
             named = (folder / EXTENDS).read_text(encoding="utf-8").strip().splitlines()[0].strip()
         except (OSError, IndexError):
             continue
         if named and (root / "specs" / named / "spec.md").is_file() and not extension_split(root, folder.name):
-            return named, folder.name
+            owed.append((named, folder))
+    # In the order a person asked for, where they asked: an idea planned `after` another waits for that one's
+    # slices. Where every idea left waits on another, the earliest goes anyway, so an order cannot stop the work.
+    free = [(named, folder) for named, folder in owed if not waits_on(root, folder)]
+    for named, folder in (free or owed)[:1]:
+        return named, folder.name
     return "", ""
+
+
+def waits_on(root: Path, folder: Path) -> str:
+    """What an idea planned after another is still waiting for, or `""`: the idea its `after` file names by the
+    number of the feedback it came from, while that one's slices are not charted — or that feedback itself,
+    while a person has neither confirmed nor dropped it."""
+    try:
+        number = (folder / AFTER).read_text(encoding="utf-8").strip().splitlines()[0].strip()
+    except (OSError, IndexError):
+        return ""
+    for other in sorted(path for path in folder.parent.iterdir() if path.is_dir() and path != folder):
+        try:
+            if (other / "feedback").read_text(encoding="utf-8").strip() == number:
+                return "" if extension_split(root, other.name) else other.name
+        except OSError:
+            continue
+    for record in sorted((root / "docs/feedback").glob(f"{number}-*.md")):
+        try:
+            head = record.read_text(encoding="utf-8").partition("\n---")[0]
+        except OSError:
+            continue
+        return "" if re.search(r"^(confirmed|dropped):", head, re.MULTILINE) else f"feedback {number}"
+    return ""
 
 
 def extension_modelled(root: Path, slug: str) -> bool:

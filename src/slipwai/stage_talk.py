@@ -195,11 +195,16 @@ def release(root: Path, command: str = "") -> list[str]:
     return let
 
 
+#: Stages whose conversation holds nothing: what is said to the feedback reader changes records a person still
+#: has to confirm, so no build waits on a word to carry on from it.
+UNHELD = ("triage",)
+
+
 def held(root: Path) -> list[str]:
     """The stages a person has said something to and not yet said to carry on from, by command."""
     try:
         return sorted(one.name for one in (run_dir(root) / KEPT).iterdir()
-                      if known(one.name) and (one / HELD).is_file())
+                      if known(one.name) and one.name not in UNHELD and (one / HELD).is_file())
     except OSError:
         return []
 

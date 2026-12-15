@@ -10,7 +10,8 @@ on the page: it reads the run and answers, and never acts — what a person want
 slice. A band of the one poll, so the states and the lines under the message move with the rest.
 
 **Every agent is in the row**, so a person can see who there is to talk to and what each is doing: after the
-captains, the merge agent (the process that lands work on trunk), the mender, and Try it. One with no
+captains, the merge agent (the process that lands work on trunk), the mender, the feedback reader, the
+planner and Try it. One with no
 conversation yet says so when opened rather than being left out. On a wide screen the row is a column
 in the left margin, beside the board rather than above it.
 """
@@ -24,6 +25,7 @@ from . import talk
 from .agent_view import opener
 from .captain_decisions import status
 from .captain_files import routed, said_to_you
+from .feedback import items
 from .fleet_halt import DIED
 from .fleet_halt import found as halted
 from .logs import run_dir
@@ -154,6 +156,26 @@ def trying(root: Path) -> str:
         return "stopped"
 
 
+#: Said in the agent view for the planner, which works from what a person confirmed and takes no words.
+PLANS = ("The planner turns each piece of feedback you confirm into slices, one at a time, and lands them on "
+         "trunk by itself. To change the order or what a piece becomes, tell the feedback reader before you "
+         "confirm. To change a slice it has planned, tell that slice's captain.")
+
+
+def planning(root: Path) -> str:
+    """What the carrier of more work last wrote of itself, in a few words (`more_work.py`'s state file)."""
+    try:
+        held = json.loads((run_dir(root) / "more-work.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        held = {}
+    said = [one for one in held.values() if isinstance(one, dict)] if isinstance(held, dict) else []
+    if any(one.get("at") == "landing" for one in said):
+        return "its slices are landing on trunk"
+    if stuck := sum(1 for one in said if one.get("why")):
+        return f"{stuck} piece(s) of feedback it could not chart"
+    return "nothing to plan" if not said else "everything confirmed is planned"
+
+
 #: Said in the agent view for an agent nobody can type to yet.
 NO_TALK = ("Nothing can be typed to this agent yet. What it needs from you is asked under Waiting on you, and "
            "answered with the buttons there.")
@@ -165,11 +187,16 @@ def others(root: Path, trunk: dict[str, Any]) -> str:
     merge = ("stopped; nothing is landing" if halt == DIED else "landing work as it finishes"
              if fleet_running(root) else "not running")
     red = trunk.get("state") == "red"
+    asked = sum(1 for one in items(root) if one.state == "proposed")
     mend = "trunk is red" if red else "trunk is green, nothing to mend"
     return (f'<button type="button" class="cap" {opener("Merge agent", none=NO_TALK)}><b>Merge agent</b>'
             f"<span>{esc(merge)}</span></button>"
             f'<button type="button" class="cap{" new" if red else ""}" {opener("Mender", none=NO_TALK)}><b>Mender</b>'
             f"<span>{esc(mend)}</span></button>"
+            f'<a class="cap{" new" if asked else ""}" href="#feedback"><b>Feedback reader</b><span>'
+            f'{f"{asked} proposal(s) for you" if asked else "nothing waiting to be confirmed"}</span></a>'
+            f'<button type="button" class="cap" {opener("Planner", none=PLANS)}><b>Planner</b>'
+            f"<span>{esc(planning(root))}</span></button>"
             f'<a class="cap" href="#try"><b>Try it</b><span>{esc(TRYING.get(trying(root), "not running"))}</span></a>')
 
 

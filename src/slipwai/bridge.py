@@ -45,9 +45,9 @@ from .adopt_page import looked
 from .adopt_page import page as adoption
 from .adopt_page import run as adopt
 from .adoption_flow import gate_when_grounded, take_step
+from .agent_routes import route_post as check_post
 from .app_version import refusal as out_of_step
 from .app_version import with_notice
-from .ask_check import route_post as check_post
 from .board_build import headers as board_headers
 from .board_read import forget
 from .bridge_page import page, payload

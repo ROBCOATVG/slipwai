@@ -296,7 +296,7 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "waiting_inbox", "ask_card", "ask_check",
               # And talking to the fleet: a conversation drawn, what it adds to a card and to the one list,
               # a captain's window, the captains on the board, and the routes every message goes through.
-              "talk_page", "talk_waits", "talk_card", "captain_window", "captains_strip", "talk_routes",
+              "talk_page", "talk_waits", "talk_card", "captain_window", "captains_strip", "talk_routes", "agent_routes",
               # An answer shown on the row it was sent from, and the one check that a POST is the board's own.
               "talk_marks", "post_guard",
               # A block's action line drawn on its card, and Approve and Reject where it waits on a mock-up.

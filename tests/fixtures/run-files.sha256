@@ -151,6 +151,7 @@
 # why: 2026-12-14 0c6b8580901f0acc launch.py and model.py answer --help and refuse to run from inside their own session, a launch is judged by the idea it charted, and more_work.py follows its chart onto trunk and keeps a person's records here
 # why: 2026-12-14 d067804f81fe789b Try it skips docker compose up where the Compose file has no service outside a profile
 # why: 2026-12-15 7198bf81e243ed75 a person's command-line message goes through the inbox as the board's does; the captain agent is handed the conversation so far
+# why: 2026-12-15 c959a41997c64ec7 ideas from feedback are planned in the order a person asked for; the feedback reader is told how to write an order
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -323,10 +324,6 @@
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  event-modelling-postgres-toy-serve  scripts/check-slice-scope.py
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  standard-memory-none  scripts/check-slice-scope.py
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  standard-postgres-toy-serve  scripts/check-slice-scope.py
-692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  event-modelling-memory-none  scripts/agents/feature_stages.py
-692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
-692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  standard-memory-none  scripts/agents/feature_stages.py
-692b4605d1afdaae9b6073d44b3d92c66a485cf4f838e8bfe75f0eb66f48a6ee  standard-postgres-toy-serve  scripts/agents/feature_stages.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-memory-none  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-postgres-toy-serve  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  standard-memory-none  scripts/test_benchmark.py
@@ -582,6 +579,10 @@ e03a3029fcb2f4cc0254fb07e1bb0fe14ba538a237354f93c44fb0a59f766e7c  event-modellin
 e03a3029fcb2f4cc0254fb07e1bb0fe14ba538a237354f93c44fb0a59f766e7c  standard-memory-none  scripts/agents/need_check.py
 e03a3029fcb2f4cc0254fb07e1bb0fe14ba538a237354f93c44fb0a59f766e7c  standard-postgres-toy-serve  scripts/agents/need_check.py
 e053c1d705fdc3b4643d8102db170ee12ded60ec6ba8032a8c410947ad3d8071  standard-memory-none  .github/PULL_REQUEST_TEMPLATE.md
+e1c79cefaf3333a3961b4dd7ead31a2c0f203c3310ad6cc0a6a4b7ae5e1aad5f  event-modelling-memory-none  scripts/agents/feature_stages.py
+e1c79cefaf3333a3961b4dd7ead31a2c0f203c3310ad6cc0a6a4b7ae5e1aad5f  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
+e1c79cefaf3333a3961b4dd7ead31a2c0f203c3310ad6cc0a6a4b7ae5e1aad5f  standard-memory-none  scripts/agents/feature_stages.py
+e1c79cefaf3333a3961b4dd7ead31a2c0f203c3310ad6cc0a6a4b7ae5e1aad5f  standard-postgres-toy-serve  scripts/agents/feature_stages.py
 e278ff7d2ebffb3e795967495f0561586cd333960cc6ecf3a9b674b5d6a87e5c  event-modelling-memory-none  scripts/agents/orders.py
 e278ff7d2ebffb3e795967495f0561586cd333960cc6ecf3a9b674b5d6a87e5c  event-modelling-postgres-toy-serve  scripts/agents/orders.py
 e278ff7d2ebffb3e795967495f0561586cd333960cc6ecf3a9b674b5d6a87e5c  standard-memory-none  scripts/agents/orders.py

@@ -26,6 +26,8 @@ from .feedback_card import SCRIPT as FEEDBACK_SCRIPT
 from .feedback_card import STYLE as FEEDBACK_STYLE
 from .film import SCRIPT as FILM_SCRIPT
 from .film import STYLE as FILM_STYLE
+from .fleet_halt import SCRIPT as HALT_SCRIPT
+from .fleet_halt import STYLE as HALT_STYLE
 from .fleet_page import STYLE as FLEET_STYLE
 from .fleet_tab import STYLE as MACHINERY_STYLE
 from .fleet_tab import fleet_sub
@@ -711,12 +713,12 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
-            f"{INBOX_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
+            f"{INBOX_STYLE}{HALT_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
             + (f'<div class="by-feature">{band("rail", scoped.rail)}<div class="feature-main">{inner}</div></div>'
                if scoped else inner))
     script = (SCOPE_SCRIPT + scoped.script if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT \
         + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
-        + (TRY_SCRIPT if trying else "") \
+        + (TRY_SCRIPT if trying else "") + HALT_SCRIPT \
         + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] or scoped else "") + INTAKE_SCRIPT \
         + ("" if viewer_fault or not xml else "\n")
     # Named for the project rather than "Voyage": this is a window of its own now, and what a person

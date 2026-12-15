@@ -208,7 +208,7 @@ def more_work(item: Item, route: str) -> str:
             f"{PLACE}/{item.path.name}.")
 
 
-def carried(item: Item) -> str:
+def carried(item: Item, building: bool = True) -> str:
     """Where feedback that became more work has got to on its way to the chart, for the board to say beside
     what it became; "" for anything else. Read from the chart, and from what `more_work.py` last wrote."""
     import json  # noqa: PLC0415
@@ -231,7 +231,8 @@ def carried(item: Item) -> str:
                 "Model and Continue the build take it by hand")
     if said.get("at") == "landing":
         return "charted, and waiting to land on trunk"
-    return "the fleet models and charts it while it runs; Cast off where it is not running"
+    return ("the fleet models and charts it while it runs" if building else
+            "waiting: nothing is building, so no slices are being made from it")
 
 
 def told_message(item: Item, route: str, state: str, hold: str) -> str:

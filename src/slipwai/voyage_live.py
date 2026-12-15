@@ -28,6 +28,7 @@ from .feature_view import kept_for, scoped_count, scoped_view, shown_of
 from .feedback_card import card as feedback_card
 from .feedback_card import payload as feedback_payload
 from .film import films_card, films_of
+from .fleet_halt import card as halt_card
 from .fleet_tab import fleet_tab
 from .init_run import outside_session
 from .launch_lock import unlock
@@ -156,7 +157,8 @@ def live_json(board: Any, query: str = "") -> str:
     scoped = scoped_view(board, kept, query, rows, listed)
     shown = rows_in(rows, scoped.scope if scoped else "")
     cards, unread = decisions_polled(board.root, **kept_for(scoped, kept))
-    drawn = {"trunk": trunk_band(kept.trunk), "look": look_html(rows, kept.folds, kept.trunk),
+    drawn = {"trunk": halt_card(board.root, kept.rows) + trunk_band(kept.trunk),
+             "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
              "streams": streams_card(fleet),
@@ -212,7 +214,7 @@ def voyage(board: Any, query: str = "") -> str:
                        dates="" if adopting else remote_card(root) + strategy_dates(root),
                        draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
                        captains=strip_html(root, kept.rows, set(listed["slices"])), stage=now,
-                       trunk=trunk_band(kept.trunk), locked=flags["held"],
+                       trunk=halt_card(root, kept.rows) + trunk_band(kept.trunk), locked=flags["held"],
                        unlocking=unlock(root, flags["held"], seat), scoped=scoped)
 
 

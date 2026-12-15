@@ -243,7 +243,10 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        # says per feature. The experiment built one feature, so nothing needed saying per feature.
        "chart_rows", "careen", "capability_rows", "features_closed",
        "feature_fold", "feature_scope", "screens_card", "feature_rail", "feature_overview",
-       "feature_swimlanes", "feature_view", "feature_closed", "feature_close", "carried_over"}
+       "feature_swimlanes", "feature_view", "feature_closed", "feature_close", "carried_over",
+       # A fleet that stopped is said on the board, and the session reading feedback is shown at work. The
+       # experiment had neither a board that outlived its fleet nor a triage session.
+       "fleet_halt", "feedback_reading"}
 # Present, but in a version 2 shape that is not the experiment's yet: `cli` answers `--version` and will
 # grow a verb per slice, `assets` holds the paths and not the asset trees, `__init__` and `__main__` are
 # the package's own. The ledger's row for each describes what it becomes, not what is here, so they are

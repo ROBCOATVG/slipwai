@@ -250,7 +250,7 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        # Every stop on the board as a question from the agent that owns it, and the panel that agent is talked
        # to in. The experiment's board listed parks and told a person which command answered each.
        "ask_card", "agent_view", "ask_check", "agent_routes", "console_agents", "planner_card",
-       "waiting_lists", "board_layout"}
+       "waiting_lists", "board_layout", "stage_branch"}
 # Present, but in a version 2 shape that is not the experiment's yet: `cli` answers `--version` and will
 # grow a verb per slice, `assets` holds the paths and not the asset trees, `__init__` and `__main__` are
 # the package's own. The ledger's row for each describes what it becomes, not what is here, so they are

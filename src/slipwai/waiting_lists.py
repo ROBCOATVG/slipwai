@@ -23,6 +23,8 @@ STYLE = """
 .w-read li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;
   padding:8px 2px;border-top:1px solid var(--rule-2);font-size:.9rem}
 .w-read li>span:first-child{flex:1 1 18rem;min-width:0;overflow-wrap:anywhere}
+.w-decisions{flex:1 1 100%;order:3}.w-decisions summary{cursor:pointer;color:var(--teal);font-size:.86rem}
+.w-decisions ol{margin:8px 0 4px;padding-left:1.4rem;display:grid;gap:6px;color:var(--ink-2);font-size:.88rem}
 .w-switches{margin-top:12px;font-size:.86rem;color:var(--ink-2)}.w-switches summary{cursor:pointer;color:var(--ink-3)}
 .w-switches ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
 .w-switches li{display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -50,9 +52,16 @@ def reading(fleet: dict[str, Any], controls: bool = True) -> tuple[int, str]:
             call = ("/read", {"fairway": fairway, "decisions": stamps})
             every.append(call)
             count += len(stamps)
+            # Read opens them here, in the row. It was a link to the Decisions tab, which a project with
+            # several features does not draw on this page: the press went nowhere.
+            said = "".join(
+                f'<li><b>{esc(each.get("id") or "")}</b> {esc(each.get("what") or "")}</li>'
+                for each in one.get("decisions") or [] if isinstance(each, dict) and each.get("what"))
+            opened = (f'<details class="w-decisions"><summary>Read</summary><ol>{said}</ol></details>' if said
+                      else "")
             lines += (f'<li><span><b>{esc(fairway)}</b> · {len(stamps)} decision{"s" if len(stamps) != 1 else ""}'
-                      f'</span><span class="w-act"><a class="quiet" href="#decisions">Read</a>'
-                      + (button("Mark read", [call], primary=False) if controls else "") + "</span></li>")
+                      f'</span><span class="w-act">'
+                      + (button("Mark read", [call], primary=False) if controls else "") + f"</span>{opened}</li>")
         else:
             count += 1
             said = first_sentence(str(one.get("what") or ""), 200)

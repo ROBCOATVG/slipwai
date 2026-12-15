@@ -97,3 +97,7 @@ def inside_the_command_line() -> bool:
 if not inside_the_command_line():
     pin()
     no_machine()
+
+# No test starts the board's check of an ask (`slipwai.ask_check`): it runs a real agent session where this
+# machine has one, which costs money and takes minutes. A test of the check hands in its own stand-in.
+os.environ.setdefault("SLIPWAI_ASK_CHECK", "off")

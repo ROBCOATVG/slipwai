@@ -19,6 +19,7 @@ from urllib.parse import unquote
 
 from . import page_copy
 from .adoption_card import adoption_card, strategy_dates
+from .ask_check import attach as check_asks
 from .board_read import Read, read
 from .captains_strip import strip_html
 from .decision_cards import polled as decisions_polled
@@ -75,6 +76,7 @@ def parts(board: Any) -> tuple[list, list[dict[str, str]], str, dict, dict, Read
     """The stages, the slices, the fault, the fleet and its settings — from the project's one kept read,
     with the stages read per request, since they carry this board's own child."""
     kept = read(board.root)
+    check_asks(board.root, kept.fleet, kept.config)  # what a check found, and the next one due, begun
     found = stages(board.root, board.receipt() if board.fitting or outside_session(board.root) else None,
                    kept.fleet, counts(kept.rows))
     return found, kept.rows, kept.fault, kept.fleet, kept.config, kept

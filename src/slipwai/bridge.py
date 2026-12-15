@@ -47,6 +47,7 @@ from .adopt_page import run as adopt
 from .adoption_flow import gate_when_grounded, take_step
 from .app_version import refusal as out_of_step
 from .app_version import with_notice
+from .ask_check import route_post as check_post
 from .board_build import headers as board_headers
 from .board_read import forget
 from .bridge_page import page, payload
@@ -153,7 +154,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 965 — a hosted board's uploads and who is at it; Try it's Open as route;
+# budget: 966 — a hosted board's uploads and who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
@@ -738,7 +739,7 @@ class Bridge(BaseHTTPRequestHandler):
                 return
             if intake_post(self, where, held):  # Next features, and a further feature handed over
                 return
-            if feature_post(self, where, held) or halt_post(self, where, held):  # Close feature…; a stopped fleet
+            if feature_post(self, where, held) or halt_post(self, where, held) or check_post(self, where, held):
                 return
             if where == "/generate/ask":
                 # The questions again, for the answers given so far: one of them decides what the next one

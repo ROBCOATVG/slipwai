@@ -32,6 +32,7 @@ from .ask_card import SCRIPT as ASK_SCRIPT
 from .ask_card import STYLE as ASK_STYLE
 from .ask_card import card as ask
 from .ask_card import no_button, who_of
+from .ask_check import cleared, key_of
 from .block_card import go_html, verdict_html
 from .bridge_page import inbox_rows
 from .fleet_page import first_sentence, group_card, needs_title, when
@@ -57,6 +58,11 @@ STYLE = ASK_STYLE + """
 .w-section>header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
 .w-section h3{margin:0;font-size:1rem}.w-section header p{margin:0;color:var(--ink-3);font-size:.84rem;flex:1 1 320px}
 .w-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.w-cleared{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.w-cleared li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;
+  border-radius:8px;border:1px solid var(--rule-2);font-size:.88rem}
+.w-cleared li span{min-width:0;display:grid;gap:2px}.w-cleared small{color:var(--ink-3);font-size:.78rem}
+.w-cleared li span::before{content:"✓ done";color:var(--good);font-size:.74rem;font-weight:600}
 """
 
 #: One handler for every button here: `data-w-post` is a list of [route, body], posted in order, then one reload.
@@ -119,8 +125,10 @@ OWN_WORDS = "In the agent's own words: the session that raised it wrote no plain
 NOT_YET = "Say what is still wrong, then press Send"
 
 
-def group_row(group: dict, controls: bool, answers: str = "") -> tuple[str, dict[str, Any]]:
-    """Which section a park or hand-back goes in, and its ask; `answers` is the box a hand-back is answered in."""
+def group_row(group: dict, controls: bool, answers: str = "",
+              checks: dict[str, dict[str, Any]] | None = None) -> tuple[str, dict[str, Any]]:
+    """Which section a park or hand-back goes in, and its ask; `answers` is the box a hand-back is answered in,
+    and `checks` what a read of trunk found for a row that is probably done (`ask_check`)."""
     needs = group.get("needs") or []
     action = group.get("action") or {}
     kind = str(action.get("kind") or "")
@@ -150,10 +158,20 @@ def group_row(group: dict, controls: bool, answers: str = "") -> tuple[str, dict
                                              for park in parks])
         return "tidy", row
     if group.get("probably"):
-        row.update(question="Is this done now?", detail=first_sentence(said, 400), tag="probably done",
-                   found=[f"{', '.join(slices) or 'Its slice'} has merged.", *row["found"]],
-                   unproven=["Nothing on trunk can show it is done, so only you can say."])
-        row["buttons"] = button("Yes, clear it", ticks(group)) + no_button("No, not yet", NOT_YET)
+        key = key_of(group)
+        checked = (checks or {}).get(key) or {}
+        again = button("Check again", [("/ask/check", {"key": key})], primary=False) if checked else ""
+        row.update(question=checked.get("question") or "Is this done now?", detail=first_sentence(said, 400),
+                   tag={"proven": "found done", "not-done": "not done yet"}.get(str(checked.get("verdict")),
+                                                                               "probably done"),
+                   found=[f"{', '.join(slices) or 'Its slice'} has merged.", *(checked.get("found") or row["found"])],
+                   unproven=checked.get("unproven") or (
+                       [] if checked else ["Nothing on trunk can show it is done, so only you can say."]))
+        if checked.get("verdict") == "not-done":
+            row["buttons"] = (no_button("Tell its stream", "Say what you want done about it, then press Send")
+                              + button("It is done", ticks(group), primary=False) + again)
+            return "hands", row
+        row["buttons"] = button("Yes, clear it", ticks(group)) + no_button("No, not yet", NOT_YET) + again
         return "tidy", row
     if group.get("acts") == "fleet":
         return "mender", row
@@ -259,7 +277,8 @@ def placed_rows(fleet: dict[str, Any], controls: bool = True) -> dict[str, list[
         if group.get("paused") == "yes":
             continue
         mine = [handed[at] for park in group.get("parks") or [] if (at := (park["fairway"], park["t"])) in handed]
-        where, row = group_row(group, controls, inbox_rows(mine, controls, fleet.get("streams")) if mine else "")
+        where, row = group_row(group, controls, inbox_rows(mine, controls, fleet.get("streams")) if mine else "",
+                               fleet.get("checks"))
         placed[where].append(row)
     for one in fleet.get("inbox") or []:
         if one.get("kind") == "parked" or (one.get("kind") == "told" and one.get("needs")):
@@ -282,12 +301,28 @@ def mender_card(fleet: dict[str, Any], controls: bool = True) -> str:
             + "".join(row_html(row, controls) for row in rows) + "</div>")
 
 
+def cleared_html(fleet: dict[str, Any], controls: bool) -> str:
+    """What the check found done on trunk today and cleared, each with *Put it back*: said, so that a row
+    leaving by itself is never a row a person wonders about."""
+    rows = cleared(fleet.get("checks") or {})
+    if not rows:
+        return ""
+    lines = "".join(
+        f'<li><span>{esc(one.get("title") or "")}<small>{esc("; ".join(one.get("found") or []))}</small></span>'
+        + (button("Put it back", [("/ask/back", {"key": key})], primary=False) if controls else "") + "</li>"
+        for key, one in rows)
+    return (f'<section class="w-section" id="w-cleared"><header><h3>Cleared by the check · {len(rows)}</h3>'
+            f"<p>A read of trunk found each of these done, so nobody was asked. Put one back if it is not.</p>"
+            f'</header><ul class="w-cleared">{lines}</ul></section>')
+
+
 def inbox(fleet: dict[str, Any], controls: bool = True) -> str:
     """The whole list as sections of rows, with the three counts over it; `""` where nothing waits."""
     placed = placed_rows(fleet, controls)
     placed.pop("mender")
+    done = cleared_html(fleet, controls)
     if not any(placed.values()):
-        return '<p class="empty">Nothing is waiting on you.</p>'
+        return '<p class="empty">Nothing is waiting on you.</p>' + done
     you = sum(len(placed[key]) for key, *_, mine in SECTIONS if mine)
     counts = (f'<div class="w-head"><span class="w-count you"><b>{you}</b> need you</span>'
               f'<span class="w-count"><b>{len(placed["harness"])}</b> the mender tried</span>'
@@ -302,4 +337,4 @@ def inbox(fleet: dict[str, Any], controls: bool = True) -> str:
         body = "".join(row_html(row, controls) for row in rows)
         said += (f'<section class="w-section" id="w-{key}"><header><h3>{esc(title)} · {len(rows)}</h3>'
                  f"<p>{esc(hint)}</p>{press}</header>{body}</section>")
-    return said
+    return said + done

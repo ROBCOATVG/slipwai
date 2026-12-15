@@ -71,6 +71,7 @@ from .feature_stages import approved_for, extension_split, in_hand, name_in_hand
 from .feedback_card import act as feedback_act
 from .film import ranged
 from .fleet import board
+from .fleet_halt import route_post as halt_post
 from .folder_choice import chosen
 from .ground_card import card as ground_card
 from .ground_card import record as record_ground
@@ -152,7 +153,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 964 — a hosted board's uploads and who is at it; Try it's Open as route;
+# budget: 965 — a hosted board's uploads and who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
@@ -737,7 +738,7 @@ class Bridge(BaseHTTPRequestHandler):
                 return
             if intake_post(self, where, held):  # Next features, and a further feature handed over
                 return
-            if feature_post(self, where, held):  # Close feature, Clear, Reopen, and the Carried over list
+            if feature_post(self, where, held) or halt_post(self, where, held):  # Close feature…; a stopped fleet
                 return
             if where == "/generate/ask":
                 # The questions again, for the answers given so far: one of them decides what the next one

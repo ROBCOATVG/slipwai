@@ -19,7 +19,11 @@ from urllib.parse import urlencode
 
 from .demos import HAND, accept, mark_opened, opened
 from .feedback import HOLDS, ROUTES, Item, capture, carried, confirm, drop, find, items
+from .feedback_reading import SCRIPT as READING_SCRIPT
+from .feedback_reading import STYLE as READING_STYLE
+from .feedback_reading import block as reading_block
 from .film import films_of
+from .fleet_halt import strip as halt_strip
 from .intake_feedback import WHERE, new_scope
 from .page_shell import esc
 
@@ -31,7 +35,7 @@ CHIPS = {"slice": "Slice", "capability": "Capability", "page": "Page", "signed-i
 #: How many handed-on items the list keeps showing.
 SHOWN = 20
 
-STYLE = """
+STYLE = READING_STYLE + """
 #feedback .head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 #feedback .head h2{margin:0}
 #feedback h3{font-size:.8rem;font-weight:500;color:var(--ink-3);margin:16px 0 6px}
@@ -145,7 +149,7 @@ SCRIPT = """
     }
   });
 })();
-""".replace("%CHIPS%", json.dumps(CHIPS)).replace("%WHERE%", WHERE)
+""".replace("%CHIPS%", json.dumps(CHIPS)).replace("%WHERE%", WHERE) + READING_SCRIPT
 
 
 def opener(face: str, context: dict[str, str], primary: bool = False, ask: str = "", verdict: str = "") -> str:
@@ -234,14 +238,14 @@ def proposal_html(item: Item, rows: list[dict[str, str]]) -> str:
             + act_button("drop", "Drop", number=item.number) + "</div></div>")
 
 
-def ledger_html(found: list[Item]) -> str:
+def ledger_html(found: list[Item], building: bool = True) -> str:
     done = [one for one in found if one.state in ("confirmed", "dropped")][:SHOWN]
     if not done:
         return ""
     lines = "".join(
         f'<tr><td class="num">{one.number}</td><td>{esc(one.title)}</td>'
         f'<td>{esc(ROUTES.get(one.route, "—") if one.state == "confirmed" else "Dropped")}</td>'
-        f'<td>{esc(" — ".join(part for part in (one.fields.get("became", ""), carried(one)) if part))}</td>'
+        f'<td>{esc(" — ".join(part for part in (one.fields.get("became", ""), carried(one, building)) if part))}</td>'
         f'<td><code>{esc(one.path.name)}</code></td></tr>'
         for one in done)
     return (f'<h3>Every item, and what it turned into</h3><div style="overflow-x:auto"><table><tr><th>#</th>'
@@ -260,10 +264,13 @@ def list_html(root: Path, rows: list[dict[str, str]], fleet: dict, triaging: boo
     else:
         reading = ""
     props = "".join(proposal_html(one, rows) for one in proposed)
-    body = (capabilities_html(fleet) + reading
-            + (f"<h3>Where the board proposes each goes</h3>{props}" if props else "") + ledger_html(found))
+    building = bool(fleet.get("running", True))
+    held = any(one.state == "confirmed" and carried(one, False).startswith("waiting") for one in found)
+    body = (capabilities_html(fleet) + halt_strip(root, building, bool(proposed) or held) + reading
+            + (f"<h3>Where the board proposes each goes</h3>{props}" if props else "")
+            + ledger_html(found, building))
     said = json.dumps([[one.number, one.state, one.fields.get("route")] for one in found]
-                      + [triaging, sorted((fleet.get("demo_due_in") or {}).items())])
+                      + [triaging, building, sorted((fleet.get("demo_due_in") or {}).items())])
     empty = ('<p class="empty">Nothing said yet. After using the app, say what it showed: a fault, something '
              "you wanted different, something missing. The board proposes where it goes.</p>")
     return f'<div id="feedback-list" data-said="{esc(said)}">{body or empty}</div>'
@@ -272,7 +279,7 @@ def list_html(root: Path, rows: list[dict[str, str]], fleet: dict, triaging: boo
 def card(root: Path, rows: list[dict[str, str]], fleet: dict, triaging: bool, trunk: str = "") -> str:
     head = opener("What did using it show?", {"from": "voyage", "trunk": trunk[:7]}, primary=True)
     return (f'<div class="card" id="feedback"><div class="head"><h2>Feedback</h2><div class="row">{head}'
-            f"</div></div>{box_html()}{list_html(root, rows, fleet, triaging)}</div>")
+            f"</div></div>{box_html()}{reading_block()}{list_html(root, rows, fleet, triaging)}</div>")
 
 
 def payload(root: Path, rows: list[dict[str, str]], fleet: dict, triaging: bool) -> str:

@@ -247,7 +247,7 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # And its stories drawn under the capabilities they belong to, which the card places.
               "try_stories", "try_card", "try_as",
               # And what a person said after using it: the record under docs/feedback, and its card there.
-              "feedback", "feedback_card",
+              "feedback", "feedback_card", "feedback_reading", "fleet_halt",
               # And a further feature handed over there: the document a person attaches, checked; the
               # conversation with the project's agent that ends in one idea; and the Next features tab.
               "intake_document", "intake_talk", "intake_card",

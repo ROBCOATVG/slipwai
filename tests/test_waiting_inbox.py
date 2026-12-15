@@ -10,6 +10,7 @@ import checkout_packages  # noqa: F401
 
 from slipwai.fleet_record import groups
 from slipwai.waiting_inbox import inbox, mender_card
+from slipwai.waiting_lists import reading
 
 LANDS = {"what": "base.css: the picker rule", "by": "fleet", "met": "no", "index": 0, "who": "spent",
          "whose": "The mender tried and could not land it.",
@@ -48,7 +49,7 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn("<b>2</b> need you", self.drawn, "the question and the thing on this machine")
         self.assertIn("<b>1</b> the mender tried", self.drawn)
-        self.assertIn("<b>4</b> to tidy", self.drawn)
+        self.assertIn("<b>3</b> to tidy", self.drawn, "the note is something to read, not to tidy")
 
     def test_a_chart_question_is_kept_in_one_press_and_its_title_is_the_question(self) -> None:
         self.assertEqual(posts(self.drawn, "Keep the recommendation"), [["/keep", {"fairway": "intake", "id": "D495"}]])
@@ -70,8 +71,27 @@ class InboxTest(unittest.TestCase):
                          [["/read", {"fairway": "intake",
                                      "decisions": ["2026-11-24T08:00:00Z", "2026-11-24T08:01:00Z"]}]])
         self.assertEqual(posts(self.drawn, "Raise the limit to 2"), [["/set", {"pairs": ["decision_ceiling=2"]}]])
-        self.assertEqual(posts(self.drawn, "Done"),
-                         [["/dismiss", {"fairway": "intake", "told": "2026-11-24T09:04:00Z"}]])
+        self.assertNotIn("S12 is demoable", self.drawn)
+
+    def test_what_is_only_to_be_read_is_one_list_of_its_own(self) -> None:
+        """The owner: five cards of decisions to mark read pushed the one real question off the screen."""
+        rows = [row(kind="decisions", fairway="quest", decisions=[{"t": "2026-11-24T08:00:00Z", "id": "D1"},
+                                                                   {"t": "2026-11-24T08:01:00Z", "id": "D2"}]),
+                row(kind="decisions", fairway="family", decisions=[{"t": "2026-11-24T08:02:00Z", "id": "D3"}]),
+                row(kind="told", t="2026-11-24T09:04:00Z", what="For the host: S12 is demoable.")]
+        fleet = {"inbox": rows, "groups": [], "streams": {}}
+        self.assertIn("Nothing is waiting on you.", inbox(fleet))
+        count, drawn = reading(fleet)
+        self.assertEqual(count, 4, "three decisions and a note")
+        self.assertIn('data-count="4"', drawn)
+        self.assertIn("<b>quest</b> · 2 decisions", drawn)
+        self.assertIn("<b>family</b> · 1 decision<", drawn)
+        self.assertEqual(posts(drawn, "Mark all 3 decisions read"),
+                         [["/read", {"fairway": "quest",
+                                     "decisions": ["2026-11-24T08:00:00Z", "2026-11-24T08:01:00Z"]}],
+                          ["/read", {"fairway": "family", "decisions": ["2026-11-24T08:02:00Z"]}]])
+        self.assertEqual(posts(drawn, "Done"), [["/dismiss", {"fairway": "intake", "told": "2026-11-24T09:04:00Z"}]])
+        self.assertEqual(reading({"inbox": [], "groups": []}), (0, ""))
 
     def test_a_question_is_talked_about_from_its_own_row_and_carries_where_its_answer_goes(self) -> None:
         """manda: a judgement about three screens had one line to be answered in. The row opens a talk."""

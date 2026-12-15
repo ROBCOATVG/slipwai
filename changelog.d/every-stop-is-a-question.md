@@ -4,6 +4,10 @@ MINOR
 project's *Waiting on you* asked its owner to open two levels of Details, work out which line a decision number
 meant, and otherwise type a `fleet.py tell` command. The plan is `docs/agent-first-board-plan.md`.
 
+- **The board is laid out around who asks.** Agents down the left, with the feature selector and the board's
+  own session, which is now an agent you open and not a log in the page. The step strip folds to its names.
+  The tabs lead with **Board**, then **Needs you** and **To read**: decisions taken for you and notes are one
+  list with *Mark all read*, and no longer cards among the questions. Whoever you open sits on the right.
 - **Asks.** Each row of *Waiting on you* says who asks, one question, and the buttons that answer it. The
   numbered steps, which named commands, are no longer drawn on the board. *Open* shows the rest in the agent
   view: what is known, what nobody could check, a box whose words go to whoever asked, and their conversation.
@@ -13,8 +17,13 @@ meant, and otherwise type a `fleet.py tell` command. The plan is `docs/agent-fir
   `ask_check: false` in `harbour.json` turns the check off, and `ask_clear_proven: false` keeps proven rows
   for a person to clear.
 - **Every agent in one row.** The captains, the merge agent, the mender, the feedback reader, the planner and
-  Try it, each with what it is doing. The merge agent and the mender can be typed to from the console's new
-  *to* line: each answers for itself from the logs and changes nothing, naming the button that does.
+  Try it, each with what it is doing. The merge agent, the mender and the planner can be typed to from the
+  console's new *to* line.
+- **The merge agent, the mender and the planner do what they are asked.** A reply may end with one order
+  from a closed list (`land-again`, `fix`, `plan-again`); the board checks it as it checks the button that
+  does the same thing, carries it out or refuses it, and says which. The session itself only reads.
+- **The planner asks.** Confirmed feedback whose plan the gate refused three times is asked about under the
+  strip, with *Plan it again*.
 - **Fix it.** A red trunk the mender gave up on has one thing to press, with a box for what you know. The
   mender's attempts start afresh with your note; how it fixes it is its own to work out.
 - **Land it again.** Work the merge agent refused is queued for the full gate again from the board, where it

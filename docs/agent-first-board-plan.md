@@ -322,3 +322,21 @@ Built in one pull request, in the order of section 4.
 
 Still drawn as they were, and not yet asks: decisions to confirm, the storyboard's verdict, a capability
 ready for a demo, a log that cannot be read (which has no repair from the board yet).
+
+### After the owner looked at it (2026-12-15)
+
+The first build kept the board's layout and added to it, and the owner saw no difference. Rebuilt on the same
+pull request, to option B of three drawn for the middle panel:
+
+- **Layout** (`board_layout`, `voyage_page`): the agents' column on the left with the feature rail and the
+  board's own session; the strip folded; what holds work up under it; tabs led by Board, Needs you, To read.
+- **To read** (`waiting_lists.reading`): decisions that hold nothing up, and notes, as one list.
+- **Orders** (`console_agents.settle`, `agent_routes.carry_out`): the merge agent, the mender and the planner
+  act on what they are asked, through one checked order each. This replaces "neither can give an order" in
+  rows F and H above.
+- **The planner** (`planner_card`): asks about feedback it could not chart, with *Plan it again*, and is on the
+  console's *to* line. This replaces "takes no words" in row E.
+
+Still not built: a repair sent automatically to a stage branch the gate refused (one project's second feature
+was stranded on one, for want of a regenerated file); the storyboard's verdict and demos as asks; the check's
+switches on the Settings tab; a kept stage spoken to while another runs; *Check it in Try it*.

@@ -36,6 +36,9 @@ STYLE = """
 #agent-view .about{display:grid;gap:8px;padding:12px 14px;border-bottom:1px solid var(--rule);overflow:auto;
   max-height:50vh}
 #agent-view .about:empty{display:none}
+#agent-view .about #fitting{border:0;padding:0;margin:0;background:none}
+#agent-view .about:has(#fitting){max-height:none;flex:1}
+#agent-view .about #fitting .said{max-height:14rem}
 #agent-view .none{padding:14px;color:var(--ink-2);font-size:.9rem;margin:0}
 #agent-view iframe{flex:1;min-height:12rem;width:100%;border:0;background:var(--ground)}
 """
@@ -50,7 +53,12 @@ SCRIPT = """
   const about = view.querySelector('.about'), frame = view.querySelector('iframe'), none = view.querySelector('.none');
   const own = view.querySelector('header a');
   const keep = said => { try { sessionStorage.setItem('agent-view', JSON.stringify(said)); } catch (fault) {} };
+  // The board's own session: its card lives in a hidden holder and is moved in here whole when it is opened,
+  // so its log, its reply box and its Stop keep the page's handlers. It goes home before anyone else is shown.
+  const session = () => document.getElementById('fitting'), home = document.getElementById('session-home');
+  const sendHome = () => { const one = session(); if (one && home && one.parentNode === about) home.appendChild(one); };
   const show = (said, full) => {
+    sendHome();
     who.textContent = said.who || 'This project';
     hears.textContent = said.hears || '';
     about.replaceChildren(); if (full) about.appendChild(full.content.cloneNode(true));
@@ -69,13 +77,21 @@ SCRIPT = """
   };
   document.addEventListener('click', event => {
     if (event.target.closest('[data-agent-close]')) {
-      view.hidden = true; document.body.classList.remove('agent-open'); keep({closed: true}); return; }
+      sendHome(); view.hidden = true; document.body.classList.remove('agent-open'); keep({closed: true}); return; }
+    if (event.target.closest('[data-agent-session], a[href="#fitting"]')) {
+      event.preventDefault(); openSession(); return; }
     const opener = event.target.closest('[data-agent-open]');
     if (opener) openAgent(opener);
   });
+  const openSession = () => {
+    if (!session()) return;
+    show({who: 'Board session', hears: 'What you type is said to it when its turn ends.', src: '', none: ''});
+    about.appendChild(session()); keep({session: true});
+  };
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem('agent-view') || 'null'); } catch (fault) {}
-  if (kept && !kept.closed) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
+  if (kept && kept.session) openSession();
+  else if (kept && !kept.closed) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
   // Nothing remembered, and room beside the board: open on whoever is asking first, so the question, what
   // is known about it and where to answer are on the screen without a press.
   const first = !kept && window.innerWidth >= 1500 && document.querySelector('.ask-card.holds [data-agent-open]');

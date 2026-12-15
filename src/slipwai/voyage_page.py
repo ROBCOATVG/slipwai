@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from .agent_view import panel as agent_panel
+from .board_layout import SCRIPT as LAYOUT_SCRIPT
+from .board_layout import STYLE as LAYOUT_STYLE
+from .board_layout import session_row
 from .bridge_page import SCRIPT as BOARD_SCRIPT
 from .bridge_page import fitting_card
 from .captains_strip import SCRIPT as CAPTAINS_SCRIPT
@@ -66,6 +70,7 @@ from .try_card import STYLE as TRY_STYLE
 from .voyage import COLUMNS, SPEC, SPEC_ROUTE, states_of, viewer_config
 from .waiting_inbox import SCRIPT as INBOX_SCRIPT
 from .waiting_inbox import STYLE as INBOX_STYLE
+from .waiting_lists import STYLE as LISTS_STYLE
 from .your_turn import SCRIPT as TURN_SCRIPT
 from .your_turn import STYLE as TURN_STYLE
 from .your_turn import box, classes, turn
@@ -96,13 +101,6 @@ MODEL_CONTROLS = (("left", "←", "Nudge left"), ("right", "→", "Nudge right")
 DOTS = {"done": "✓", "working": "●", "attention": "!", "waiting": "■", "skipped": "·"}
 
 STYLE = """
-.board-shell{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:18px;align-items:start}
-.board-shell>.feature-main{min-width:0}
-.board-side{display:grid;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
-.board-side .rail{position:static}
-.board-side #captains{margin-top:0}.board-side #captains .row{flex-direction:column}
-.board-side #captains .cap,.board-side #captains .row>details,.board-side #captains .row>button{flex:0 0 auto}
-@media (max-width:900px){.board-shell{grid-template-columns:1fr}.board-side{position:static;max-height:none}}
 .passage{display:grid;grid-template-columns:repeat(var(--stages,8),minmax(0,1fr));position:relative;padding-top:6px}
 /* Below a certain width a nine-across strip is nine words broken into letters. Two rows of dots is still
    a strip; the rule behind them is not, so it goes. */
@@ -562,7 +560,8 @@ def passage_card(name: str, found: list[Stage], launchable: bool, model_next: bo
     if feature:
         button += (f'<a class="quiet" href="{esc(SPEC_ROUTE)}{esc(feature)}" target="_blank" rel="noopener">'
                    f"Open specs/{esc(feature)}/{esc(SPEC)}</a>")
-    return (f'<div class="card" id="passage" data-shape="{esc(shape)}"><h2>{esc(name)}</h2>'
+    return (f'<div class="card folded" id="passage" data-shape="{esc(shape)}"><h2>{esc(name)}'
+            f'<button type="button" class="install" data-steps>Show every step</button></h2>'
             f'<div class="passage" role="list" style="{esc(wide)}">{strip}</div>'
             f'<div class="next">{box(found, said, button, line(held, form), held)}</div></div>')
 
@@ -667,7 +666,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
          ideas: list | None = None, shots: list[dict[str, str]] | None = None, app: str = "",
          modelable: bool = False, trying: str = "", strip: str = "", feedback: str = "",
          decisions: tuple[str, int] = ("", 0), points: list[dict] | None = None, adopting: str = "",
-         dates: str = "", draftable: bool = False, machinery: str = "", streams: str = "",
+         dates: str = "", draftable: bool = False, machinery: str = "", streams: str = "", reading: str = "",
          waiting: dict | None = None, captains: str = "", stage: dict | None = None, trunk: str = "",
          locked: str = "", unlocking: str = "", scoped: Scoped | None = None) -> str:
     """The window. `strip` is Needs a look, `machinery` the Fleet tab and `streams` what the streams asked,
@@ -694,19 +693,24 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     taken = {shot["feature"] for shot in (shots or [])}
     # A feature's mock-ups move next to its screenshots. One that has no screenshot yet stays where it was.
     left = [row for row in (mocks or []) if row["feature"] not in taken]
-    # The count on the tab is the one list's: the strip's, and the column's slices among it.
     listed = waiting or {}
     held = set(listed.get("slices") or []) if waiting is not None else None
-    count = int(listed.get("count") or 0) if scoped is None or scoped.scope == "all" else \
-        sum(1 for one in held or () if any(row["slice"] == one for row in rows))
     # What waits on a person first: it sat under ninety-six done slices, eighteen thousand pixels down.
     # And above the tabs altogether, under the strip: what a person is asked is the first thing on the page,
     # not a tab away. The agents who ask are in the column beside it, and whoever is opened, on the right.
     work = (band("look", strip) + band("points", feedback_points_card(points or []))
             + (scoped.work if scoped and scoped.work
                else band("work", work_card(rows, fault, held), ' data-view="cards"')))
-    tabs = [("work", f'Work<span class="count" data-waiting-count{"" if count else " hidden"}>'
-                     f'{f"{count} waiting" if count else ""}</span>', work),
+    # The board first: on most days nothing is asked, and what a person came to see is the work moving. What
+    # is asked has the tab beside it, with the count the strip has; what is only to be read, the one after.
+    unread = re.search(r'data-count="(\d+)"', reading)
+    asks = streams.count('class="ask-card')  # what the tab lists, which is not everything the strip counts
+    tabs = [("work", "Board", work),
+            ("needs", f'Needs you<span class="count"{"" if asks else " hidden"}>{asks or ""}</span>',
+             band("streams", streams) + '<p class="empty none-here">Nothing is waiting on you.</p>'),
+            ("read", f'To read<span class="count quiet"{"" if unread else " hidden"}>'
+                     f'{unread.group(1) if unread else ""}</span>',
+             band("reading", reading) + '<p class="empty none-here">Nothing to read.</p>'),
             ("try", "Try it & feedback" if trying else "Feedback", f"{trying}{feedback}"),
             ("screens", f"Screens{marker('surfaces', stage)}", screens_card(shots or [], mocks or [],
                                                                        "" if trying else app)
@@ -718,19 +722,21 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("decisions", f'Decisions<span class="count" data-decisions-unread{"" if decisions[1] else " hidden"}>'
                           f"{decisions[1]} to review</span>", decisions[0]),
             ("next", "Next features", next_features(root, ideas or []))]
-    inner = (f"{where}{band('trunk', trunk)}{band('streams', streams)}{landed}"
+    inner = (f"{where}{band('trunk', trunk)}<div id=\"session-home\" hidden>{landed}</div>"
              f"{'' if adopting else band('expect', expect_card(found))}{band('head', scoped.head) if scoped else ''}"
              f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{scoped.outside if scoped else ''}{console_card()}"
              f"{agent_panel()}")
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
-            f"{INBOX_STYLE}{HALT_STYLE}{PLANNER_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
+            f"{INBOX_STYLE}{LISTS_STYLE}{HALT_STYLE}{PLANNER_STYLE}{LAYOUT_STYLE}"
+            f"{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
             + f'<div class="board-shell"><aside class="board-side">{band("rail", scoped.rail) if scoped else ""}'
+              f"{session_row(made)}"
               f'{band("captains", captains)}</aside><div class="feature-main">{inner}</div></div>')
     script = (SCOPE_SCRIPT + scoped.script if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT \
         + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
-        + (TRY_SCRIPT if trying else "") + HALT_SCRIPT \
+        + (TRY_SCRIPT if trying else "") + HALT_SCRIPT + LAYOUT_SCRIPT \
         + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] or scoped else "") + INTAKE_SCRIPT \
         + ("" if viewer_fault or not xml else "\n")
     # Named for the project rather than "Voyage": this is a window of its own now, and what a person

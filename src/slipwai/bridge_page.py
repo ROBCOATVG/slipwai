@@ -15,7 +15,7 @@ look. What is here is the board's own markup, written from `fleet.board`.
 **Nothing here reaches the network and nothing is cached.** The page is a render of `fleet.board`, which is
 a fold of the logs, so a reload is a re-fold. That is the same rule the board has and for the same reason.
 """
-# budget: 491 — a fairway the split holds to one slice says so in its state cell;
+# budget: 495 — a fairway the split holds to one slice says so in its state cell;
 # a locked launch left shown by the session poll;
 # a drawing waiting on its verdict says so on its card; a reply said while the stage runs is
 # queued, which the box says and does not wait on; the waiting card now groups parks, questions, hand-backs
@@ -147,8 +147,12 @@ if (fitting) {
       let said;
       try { said = await (await fetch('/stage.json?since=' + seen)).json(); } catch (fault) { return; }
       seen = said.at;
-      const shown = t => ['permission', 'question', 'answered'].includes(t.kind);
+      // In the agent view (the Voyage's `session-home`) the session is drawn as every conversation is: each
+      // turn as a row, and the terminal's lines put away once there are turns to read instead.
+      const whole = !!document.getElementById('session-home');
+      const shown = t => whole || ['permission', 'question', 'answered'].includes(t.kind);
       said.turns.filter(shown).forEach(t => drawTurn(asks, t, reply));
+      if (whole && asks.childNodes.length) document.getElementById('fitting-said').hidden = true;
       stop.hidden = said.done;
       if (!said.done || running) setTimeout(cards, 900);
     };

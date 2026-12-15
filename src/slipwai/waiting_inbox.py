@@ -32,7 +32,7 @@ from .ask_card import SCRIPT as ASK_SCRIPT
 from .ask_card import STYLE as ASK_STYLE
 from .ask_card import card as ask
 from .ask_card import no_button, who_of
-from .ask_check import cleared, key_of
+from .ask_check import key_of
 from .block_card import go_html, verdict_html
 from .bridge_page import inbox_rows
 from .fleet_page import first_sentence, group_card, needs_title, when
@@ -58,11 +58,6 @@ STYLE = ASK_STYLE + """
 .w-section>header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
 .w-section h3{margin:0;font-size:1rem}.w-section header p{margin:0;color:var(--ink-3);font-size:.84rem;flex:1 1 320px}
 .w-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.w-cleared{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-.w-cleared li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;
-  border-radius:8px;border:1px solid var(--rule-2);font-size:.88rem}
-.w-cleared li span{min-width:0;display:grid;gap:2px}.w-cleared small{color:var(--ink-3);font-size:.78rem}
-.w-cleared li span::before{content:"✓ done";color:var(--good);font-size:.74rem;font-weight:600}
 """
 
 #: One handler for every button here: `data-w-post` is a list of [route, body], posted in order, then one reload.
@@ -255,10 +250,6 @@ def inbox_row(row: dict, controls: bool, streams: dict | None) -> tuple[str, dic
             found["buttons"] += button(f"Raise the limit to {len(stamps)}",
                                        [("/set", {"pairs": [f"decision_ceiling={len(stamps)}"]})], primary=False)
         return "tidy", found
-    if kind == "told":
-        found.update(tag="a note", to={"fairway": fairway, "slice": str(row.get("slice") or "")})
-        found["buttons"] = button("Done", [("/dismiss", {"fairway": fairway, "told": row["t"]})])
-        return "tidy", found
     return None
 
 
@@ -281,8 +272,8 @@ def placed_rows(fleet: dict[str, Any], controls: bool = True) -> dict[str, list[
                                fleet.get("checks"))
         placed[where].append(row)
     for one in fleet.get("inbox") or []:
-        if one.get("kind") == "parked" or (one.get("kind") == "told" and one.get("needs")):
-            continue  # drawn from its group above
+        if one.get("kind") == "parked" or (one.get("kind") == "told" and one.get("needs")) or to_read(one):
+            continue  # drawn from its group above, or on the reading list (`reading`)
         found = inbox_row(one, controls, fleet.get("streams"))
         if found:
             placed[found[0]].append(found[1])
@@ -301,28 +292,19 @@ def mender_card(fleet: dict[str, Any], controls: bool = True) -> str:
             + "".join(row_html(row, controls) for row in rows) + "</div>")
 
 
-def cleared_html(fleet: dict[str, Any], controls: bool) -> str:
-    """What the check found done on trunk today and cleared, each with *Put it back*: said, so that a row
-    leaving by itself is never a row a person wonders about."""
-    rows = cleared(fleet.get("checks") or {})
-    if not rows:
-        return ""
-    lines = "".join(
-        f'<li><span>{esc(one.get("title") or "")}<small>{esc("; ".join(one.get("found") or []))}</small></span>'
-        + (button("Put it back", [("/ask/back", {"key": key})], primary=False) if controls else "") + "</li>"
-        for key, one in rows)
-    return (f'<section class="w-section" id="w-cleared"><header><h3>Cleared by the check · {len(rows)}</h3>'
-            f"<p>A read of trunk found each of these done, so nobody was asked. Put one back if it is not.</p>"
-            f'</header><ul class="w-cleared">{lines}</ul></section>')
+def to_read(row: dict) -> bool:
+    """Whether a row is only something to read: decisions taken while nobody was looking that hold nothing up,
+    or a note. A stream parked over its limit of unread decisions is not: that one holds work up."""
+    kind = row.get("kind")
+    return (kind == "decisions" and row.get("blocking") != "yes") or (kind == "told" and not row.get("needs"))
 
 
 def inbox(fleet: dict[str, Any], controls: bool = True) -> str:
     """The whole list as sections of rows, with the three counts over it; `""` where nothing waits."""
     placed = placed_rows(fleet, controls)
     placed.pop("mender")
-    done = cleared_html(fleet, controls)
     if not any(placed.values()):
-        return '<p class="empty">Nothing is waiting on you.</p>' + done
+        return '<p class="empty">Nothing is waiting on you.</p>'
     you = sum(len(placed[key]) for key, *_, mine in SECTIONS if mine)
     counts = (f'<div class="w-head"><span class="w-count you"><b>{you}</b> need you</span>'
               f'<span class="w-count"><b>{len(placed["harness"])}</b> the mender tried</span>'
@@ -337,4 +319,4 @@ def inbox(fleet: dict[str, Any], controls: bool = True) -> str:
         body = "".join(row_html(row, controls) for row in rows)
         said += (f'<section class="w-section" id="w-{key}"><header><h3>{esc(title)} · {len(rows)}</h3>'
                  f"<p>{esc(hint)}</p>{press}</header>{body}</section>")
-    return said + done
+    return said

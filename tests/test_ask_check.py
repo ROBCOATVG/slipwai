@@ -19,6 +19,7 @@ import checkout_packages  # noqa: F401
 
 from slipwai import ask_check, logs
 from slipwai.waiting_inbox import inbox
+from slipwai.waiting_lists import cleared_html
 
 CHART = "v: 1\nfeature: ordering\nfairways:\n  ORD:\n    context: ordering\nslices:\n  L01:\n    fairway: ORD\n"
 AT = "2026-11-24T09:03:00Z"
@@ -125,8 +126,9 @@ class CheckTest(Project):
 
     def test_what_the_check_cleared_is_listed_with_a_way_to_put_it_back(self) -> None:
         ask_check.check(self.root, group(), run=lambda root, asked: PROVEN)
-        drawn = inbox({"inbox": [], "groups": [], "streams": {}, "checks": ask_check.read_all(self.root)})
-        self.assertIn("Nothing is waiting on you.", drawn)
+        fleet = {"inbox": [], "groups": [], "streams": {}, "checks": ask_check.read_all(self.root)}
+        self.assertIn("Nothing is waiting on you.", inbox(fleet))
+        drawn = cleared_html(fleet, True)
         self.assertIn("Cleared by the check · 1", drawn)
         self.assertIn("Put it back", drawn)
         self.assertIn("/ask/back", drawn)

@@ -65,6 +65,7 @@ from .voyage import (
 from .voyage_page import band, expect_card, feedback_points_card, model_said, signature, work_card
 from .voyage_page import page as voyage_page
 from .voyage_page import payload as voyage_payload
+from .waiting_lists import reading
 
 JSON = "application/json; charset=utf-8"
 
@@ -173,7 +174,7 @@ def live_json(board: Any, query: str = "") -> str:
              "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
-             "streams": streams_card(fleet),
+             "streams": streams_card(fleet), "reading": reading(fleet)[1],
              "captains": strip_html(board.root, kept.rows, set(listed["slices"]), kept.trunk),
              "expect": expect_card(found),
              "fleet": machinery(kept, rows, flags["stoppable"])}
@@ -225,6 +226,7 @@ def voyage(board: Any, query: str = "") -> str:
                        decided, points=kept.points, adopting=adopting,
                        dates="" if adopting else remote_card(root) + strategy_dates(root),
                        draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
+                       reading=reading(fleet)[1],
                        captains=strip_html(root, kept.rows, set(listed["slices"]), kept.trunk), stage=now,
                        trunk=top_band(root, kept.rows, kept.trunk), locked=flags["held"],
                        unlocking=unlock(root, flags["held"], seat), scoped=scoped)

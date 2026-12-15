@@ -147,6 +147,7 @@ class OrdersTest(unittest.TestCase):
             ran.append(argv)
             return subprocess.CompletedProcess(argv, 0, "again\n", "")
         with mock.patch.object(planner_card, "project_python", return_value="/the/projects/python3"), \
+                mock.patch.object(planner_card, "login_environment", return_value={}), \
                 mock.patch.object(planner_card.subprocess, "run", run):
             planner_card.plan_again(self.root, "redraw-hero-feedback-0006")
         self.assertEqual(ran, [["/the/projects/python3", str(script), "--again", "redraw-hero-feedback-0006"]])

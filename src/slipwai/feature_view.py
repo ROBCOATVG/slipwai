@@ -21,6 +21,8 @@ from .feature_closed import receipts_due
 from .feature_fold import careen_rows
 from .feature_overview import STYLE as OVERVIEW_STYLE
 from .feature_overview import by_feature, in_open, left_out, open_names, overview_card
+from .feature_owed import STYLE as OWED_STYLE
+from .feature_owed import card as owed_card
 from .feature_rail import STYLE as RAIL_STYLE
 from .feature_rail import rail_html, waiting_of
 from .feature_scope import ALL, Scoped, banner_html, chosen, head_html, multi, of_feature, scope_of, spec_card
@@ -44,7 +46,7 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
     one = chosen(features, scope)
     waits = waiting_of(features, listed.get("slices") or [])
     rail = rail_html(features, scope, waits, int(listed.get("count") or 0))
-    style, script = RAIL_STYLE + OVERVIEW_STYLE + LANES_STYLE + CLOSE_STYLE, LANES_SCRIPT + CLOSE_SCRIPT
+    style, script = RAIL_STYLE + OVERVIEW_STYLE + LANES_STYLE + CLOSE_STYLE + OWED_STYLE, LANES_SCRIPT + CLOSE_SCRIPT
     inbox = list(kept.fleet.get("inbox") or [])
     if one is None:
         held = set(listed.get("slices") or [])
@@ -70,11 +72,20 @@ def scoped_view(board: Any, kept: Read, query: str, rows: list[dict[str, str]],
 
     def tabs(found: list[tuple[str, str, str]]) -> list[tuple[str, str, str]]:
         shown: list[tuple[str, str, str]] = []
+        if one.idea:
+            # An idea has no slices, screens or model of its own yet: its window is its strip above, and the
+            # idea itself with what moves it, which the tab of every idea draws for this one alone.
+            mine = [each for each in ideas(board.root) if each.slug == one.idea]
+            follow = ('<p><button type="button" class="go" data-agent-session>Follow the session working on it'
+                      "</button></p>" if board.fitting else "")
+            return [("idea", "This idea", follow + next_features(board.root, mine, []))]
         for key, face, body in found:
             shown.append((key, face.replace("Screens", "Screens &amp; storyboards", 1) if key == "screens" else face,
                           body))
             if key == "model":
                 shown.append(("spec", "Spec", spec))
+            if key == "read" and one.owed:
+                shown.append(("owed", f'Owed<span class="count quiet">{len(one.owed)}</span>', owed_card(one)))
         return ingest(board.root, features, shown)
     done = {row["slice"] for row in rows if row.get("state") == "done"}
     fairway_of = {piece: row.fairway for piece, row in charted(board.root).items()}

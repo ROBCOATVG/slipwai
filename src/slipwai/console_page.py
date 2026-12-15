@@ -120,7 +120,8 @@ SCRIPT = DRAW + """
       topic = found;
       try { found ? localStorage.setItem(TOPIC, JSON.stringify(found)) : localStorage.removeItem(TOPIC); }
       catch (fault) { /* a private window: the talk lasts as long as the page */ }
-      about.hidden = answerBox.hidden = !found; card.classList.toggle('talking', !!found);
+      about.hidden = !found; card.classList.toggle('talking', !!found);
+      answerBox.hidden = !found || !found.fairway;  // nothing to send where the talk is about no stream's ask
       input.placeholder = found ? 'Ask a follow-up…' : ASK;
       about.querySelector('b').textContent = found ? found.title : '';
       about.querySelector('small').textContent = found ? [found.fairway, found.slice].filter(Boolean).join(' · ') : '';

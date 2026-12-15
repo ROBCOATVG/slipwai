@@ -687,7 +687,8 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     waits = verdict_due and made is not None and made.get("step") == "surfaces"
     landed = fitting_card(made, "Adopted" if adopting else "Made", waits) if made else ""
     # Past it, the strategy's checkpoint stands above the strip, never in its place.
-    where = adopting or dates + passage_card(root.resolve().name, found, launchable, model_next, castable, stoppable,
+    named = scoped.scope if scoped and scoped.scope != "all" else root.resolve().name
+    where = adopting or dates + passage_card(named, found, launchable, model_next, castable, stoppable,
                                      feature, drawable, shape, modelable, draftable, held_for(found, locked),
                                      unlocking if held_for(found, locked) else "")
     taken = {shot["feature"] for shot in (shots or [])}

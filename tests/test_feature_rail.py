@@ -33,7 +33,7 @@ class RailTest(unittest.TestCase):
         html = rail_html(FEATURES, "003-usable", {}, 0)
         self.assertIn('href="/voyage?feature=003-usable" aria-current="page"', html)
         self.assertIn('href="/voyage?feature=all"><span', html, "All features is not the one in view")
-        self.assertIn('href="/voyage?feature=all#tab-next"', html, "an idea links to where it is being shaped")
+        self.assertNotIn('href="/voyage?feature=all#tab-next"', html, "an idea has a window of its own now")
 
     def test_a_finished_feature_in_view_opens_the_finished_list(self) -> None:
         self.assertIn('data-card="rail-finished" open', rail_html(FEATURES, "001-pir", {}, 0))

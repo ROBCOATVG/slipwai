@@ -107,7 +107,8 @@ def other_asks(listed: dict[str, Any], fleet: dict[str, Any], controls: bool = T
                                                           "fairway": due[capability]})])
                 buttons = accept + buttons.replace("go", "quiet", 1)
             cards += ask({"who": who, "question": str(item.get("text") or ""), "buttons": buttons, "holds": holds,
-                          "tag": "holds work up" if holds else "when you have time", "meta": "", "more": ""}, True)
+                          "tag": "holds work up" if holds else "when you have time", "meta": "", "more": "",
+                          "plain": True}, True)
     return f'<div class="w-section w-others">{cards}</div>' if cards else ""
 
 

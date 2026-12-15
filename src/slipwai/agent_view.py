@@ -98,7 +98,8 @@ SCRIPT = """
   else if (kept && !kept.closed) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
   // Nothing remembered, and room beside the board: open on whoever is asking first, so the question, what
   // is known about it and where to answer are on the screen without a press.
-  const first = !kept && window.innerWidth >= 1500 && document.querySelector('.ask-card.holds [data-agent-open]');
+  const openers = [...document.querySelectorAll('.ask-card.holds [data-agent-open]')];
+  const first = !kept && window.innerWidth >= 1500 && openers.find(one => JSON.parse(one.dataset.agentOpen).src);
   if (first) openAgent(first);
 })();
 """

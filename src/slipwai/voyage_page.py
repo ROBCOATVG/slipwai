@@ -41,6 +41,7 @@ from .launch_lock import held_for, line
 from .live_page import STYLE as LIVE_STYLE
 from .page_shell import document, esc
 from .passage import Stage, current, meanwhile
+from .planner_card import STYLE as PLANNER_STYLE
 from .screens_card import TITLES, screens_card  # noqa: F401 — the card's names, kept importable here
 from .slice_card import STYLE as SLICE_STYLE
 from .slice_card import (  # noqa: F401 — the card's names, kept importable here
@@ -724,7 +725,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
-            f"{INBOX_STYLE}{HALT_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
+            f"{INBOX_STYLE}{HALT_STYLE}{PLANNER_STYLE}{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
             + f'<div class="board-shell"><aside class="board-side">{band("rail", scoped.rail) if scoped else ""}'
               f'{band("captains", captains)}</aside><div class="feature-main">{inner}</div></div>')
     script = (SCOPE_SCRIPT + scoped.script if scoped else "") + SCRIPT + LOCK_SCRIPT + TURN_SCRIPT + INBOX_SCRIPT \

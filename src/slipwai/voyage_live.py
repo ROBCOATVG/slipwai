@@ -38,6 +38,8 @@ from .live_page import window as slice_window
 from .live_page import window_payload as slice_payload
 from .on_you import streams_card, waiting
 from .passage import stages
+from .planner_card import band as planner_band
+from .planner_card import branches as planner_branches
 from .project.intake import ideas as intake_ideas
 from .seats import parameter
 from .settings_card import project_tabs, settings
@@ -65,6 +67,14 @@ from .voyage_page import page as voyage_page
 from .voyage_page import payload as voyage_payload
 
 JSON = "application/json; charset=utf-8"
+
+
+def top_band(root: Path, rows: list[dict[str, str]], trunk: dict) -> str:
+    """Everything above the work that is about the fleet as a whole: a fleet that stopped, what the planner is
+    stuck on, and trunk. A refused branch the planner asks about is its to ask about, and is not listed twice."""
+    asked = planner_branches(root)
+    left = [one for one in trunk.get("unlanded") or [] if one.get("branch") not in asked]
+    return halt_card(root, rows) + planner_band(root) + trunk_band({**trunk, "unlanded": left})
 
 
 def trunk_band(trunk: dict) -> str:
@@ -159,7 +169,7 @@ def live_json(board: Any, query: str = "") -> str:
     scoped = scoped_view(board, kept, query, rows, listed)
     shown = rows_in(rows, scoped.scope if scoped else "")
     cards, unread = decisions_polled(board.root, **kept_for(scoped, kept))
-    drawn = {"trunk": halt_card(board.root, kept.rows) + trunk_band(kept.trunk),
+    drawn = {"trunk": top_band(board.root, kept.rows, kept.trunk),
              "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
@@ -216,7 +226,7 @@ def voyage(board: Any, query: str = "") -> str:
                        dates="" if adopting else remote_card(root) + strategy_dates(root),
                        draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
                        captains=strip_html(root, kept.rows, set(listed["slices"]), kept.trunk), stage=now,
-                       trunk=halt_card(root, kept.rows) + trunk_band(kept.trunk), locked=flags["held"],
+                       trunk=top_band(root, kept.rows, kept.trunk), locked=flags["held"],
                        unlocking=unlock(root, flags["held"], seat), scoped=scoped)
 
 

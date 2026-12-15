@@ -1,4 +1,4 @@
-"""The fleet's own agents as someone a person can type to: the merge agent and the mender, answering for themselves.
+"""The fleet's own agents as someone a person can type to: the merge agent, the mender and the planner.
 
 A person could ask about the project and be answered (`console.py`). They could not ask the process that
 lands work why it refused a branch, or the mender what it tried on a red trunk: neither takes words, and
@@ -10,7 +10,8 @@ with that agent's brief and a role that speaks as it — what it did, what it is
 **It can be asked to act, and the board does the acting.** The session itself still reads and searches and
 nothing else, so nothing it is told by a file it reads can make it change anything. What it can do is end its
 reply with one **order** from a closed list — `land-again <branch>` for the merge agent, `fix <note>` for the
-mender. When the turn ends the board reads that line (`settle`), checks it as it would check the button that
+mender, `plan-again <idea>` for the planner. When the turn ends the board reads that line (`settle`),
+checks it as it would check the button that
 does the same thing — the branch must be one the harbour log says was refused, trunk must be red — and
 carries it out or says why not, in the conversation. The agent chooses; the program checks and does, as a
 captain's orders are (`docs/captain-agent-plan.md`, decision 15). An order is taken only from a reply to a
@@ -36,6 +37,17 @@ refused and the gate's own reason, what is queued, whether trunk is red and what
 waiting for. Read the harbour log and the landing queue under `.slipwai/run/` before answering, and say so
 where the logs do not say.""",
     },
+    "planner": {
+        "name": "Planner",
+        "briefs": (),
+        "role": """You are answering a person on this project's board as its planner: the part of the fleet that
+turns each piece of feedback a person confirmed into slices — it has the work modelled and charted on a branch,
+and hands that branch to the merge agent to land through the full gate. Answer in the first person about what
+you planned and what you are stuck on. Read `.slipwai/run/more-work.json` (each idea, its tries, and why it
+stopped), the end of `.slipwai/run/more-work.log`, `docs/intake/` and `docs/feedback/` before answering. Where
+the gate refused a chart, say in plain words what it objected to, and whether that was the chart or trunk
+itself being red at the time.""",
+    },
     "mender": {
         "name": "Mender",
         "briefs": ("agents/harbour-trunk-mender.md", ".claude/agents/harbour-trunk-mender.md"),
@@ -51,6 +63,8 @@ under `.slipwai/run/mend/` before answering. Say plainly what you think is wrong
 ORDERS: dict[str, dict[str, str]] = {
     "merge": {"land-again": "`ORDER: land-again <branch>` — queue a branch you refused for the full gate again. "
                             "Only a branch the harbour log shows as `land-refused` and not landed since."},
+    "planner": {"plan-again": "`ORDER: plan-again <idea>` — give a piece of feedback you gave up on its tries "
+                              "afresh, by its key in `more-work.json`. Only one that has a `why` there."},
     "mender": {"fix": "`ORDER: fix <what the person told you that would help, in a sentence>` — be sent to fix a "
                       "red trunk again, with your attempts afresh. Only while trunk is red."},
 }

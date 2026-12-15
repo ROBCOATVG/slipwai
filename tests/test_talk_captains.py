@@ -103,7 +103,8 @@ class StripTest(BoardTest):
         self.assertIn("&quot;src&quot;: &quot;/captain-window?fairway=BIL&quot;", drawn,
                       "its window is the conversation the agent view opens")
         for agent in ("<b>Merge agent</b>", "<b>Mender</b><span>trunk is green", "<b>Try it</b><span>not running",
-                      "<b>Feedback reader</b><span>nothing waiting", "<b>Planner</b><span>nothing to plan"):
+                      "<b>Feedback reader</b><span>nothing waiting", "<b>Planner</b><span>nothing to plan",
+                      'data-open-console="planner"'):
             self.assertIn(agent, drawn, "every agent is in the row, not only the captains")
         self.assertIn("<b>Mender</b><span>trunk is red", strip_html(self.root, rows, set(), {"state": "red"}))
         self.assertNotIn("· new", drawn)

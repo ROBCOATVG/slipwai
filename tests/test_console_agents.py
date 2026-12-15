@@ -1,6 +1,7 @@
 """The merge agent and the mender can be typed to: each a conversation of its own that reads and changes nothing."""
 from __future__ import annotations
 
+import json
 import tempfile
 import threading
 import unittest
@@ -8,7 +9,7 @@ from pathlib import Path
 
 import checkout_packages  # noqa: F401
 
-from slipwai import agent_routes, console, console_agents, logs, talk, trunk_story
+from slipwai import agent_routes, console, console_agents, logs, planner_card, talk, trunk_story
 from slipwai.captains_strip import SCRIPT as STRIP_SCRIPT
 from slipwai.console_page import SCRIPT, console_card
 
@@ -45,7 +46,7 @@ class AgentsTest(unittest.TestCase):
 
     def test_the_panel_has_a_to_line_and_every_request_says_who_it_is_for(self) -> None:
         card = console_card()
-        for to in ('data-to=""', 'data-to="merge"', 'data-to="mender"'):
+        for to in ('data-to=""', 'data-to="merge"', 'data-to="mender"', 'data-to="planner"'):
             self.assertIn(to, card)
         self.assertIn("'/console.json?since=' + at + '&to=' + to", SCRIPT)
         self.assertIn("where.startsWith('/console') ? {...body, to} : body", SCRIPT)
@@ -110,6 +111,25 @@ class OrdersTest(unittest.TestCase):
         with self.harbour.open("a", encoding="utf-8") as handle:
             handle.write(logs.entry("trunk-green", harbour=True, commit="c0ffee01").line())
         self.assertIn("Not done: trunk is not red", self.settled("mender", "Trying.\nORDER: fix it")[0])
+
+    def test_the_planner_s_order_gives_a_stuck_idea_its_tries_afresh_and_no_other(self) -> None:
+        place = logs.run_dir(self.root)
+        (place / "more-work.json").write_text(json.dumps(
+            {"redraw-hero-feedback-0006": {"tries": 3, "why": "trunk's gate refused its chart", "at": "refused"},
+             "trail-scenery-feedback-0007": {"tries": 1, "why": "", "at": "charted"}}), encoding="utf-8")
+        script = self.root / "scripts/agents/more_work.py"
+        script.parent.mkdir(parents=True)
+        script.write_text("import sys\nprint('again', sys.argv[1:])\n", encoding="utf-8")
+        said = self.settled("planner", "Planning it again.\nORDER: plan-again redraw-hero-feedback-0006")
+        self.assertIn("Done: Redraw hero has its tries afresh", said[0])
+        for other in ("trail-scenery-feedback-0007", "nothing-here", "../../x"):
+            self.assertIn("Not done:", self.settled("planner", f"Again.\nORDER: plan-again {other}")[0], other)
+        drawn = planner_card.band(self.root)
+        self.assertIn("<b>Redraw hero</b>", drawn)
+        self.assertIn("Plan it again", drawn)
+        self.assertIn("/planner/again", drawn)
+        self.assertNotIn("Trail scenery", drawn, "what is charted is not asked about")
+        self.assertEqual(planner_card.band(Path(tempfile.mkdtemp())), "")
 
     def test_an_agent_cannot_give_another_s_order_or_one_nobody_wrote_down(self) -> None:
         self.assertIn("Not done:", self.settled("mender", "Sure.\nORDER: land-again launch/redraw-hero")[0])

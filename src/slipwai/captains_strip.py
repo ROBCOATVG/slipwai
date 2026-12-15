@@ -154,12 +154,6 @@ def trying(root: Path) -> str:
         return "stopped"
 
 
-#: Said in the agent view for the planner, which works from what a person confirmed and takes no words.
-PLANS = ("The planner turns each piece of feedback you confirm into slices, one at a time, and lands them on "
-         "trunk by itself. To change the order or what a piece becomes, tell the feedback reader before you "
-         "confirm. To change a slice it has planned, tell that slice's captain.")
-
-
 def planning(root: Path) -> str:
     """What the carrier of more work last wrote of itself, in a few words (`more_work.py`'s state file)."""
     try:
@@ -181,6 +175,7 @@ def others(root: Path, trunk: dict[str, Any]) -> str:
              if fleet_running(root) else "not running")
     red = trunk.get("state") == "red"
     asked = sum(1 for one in items(root) if one.state == "proposed")
+    plans = planning(root)
     mend = "trunk is red" if red else "trunk is green, nothing to mend"
     return (f'<button type="button" class="cap" data-open-console="merge"><b>Merge agent</b>'
             f"<span>{esc(merge)}</span></button>"
@@ -188,8 +183,9 @@ def others(root: Path, trunk: dict[str, Any]) -> str:
             f"<span>{esc(mend)}</span></button>"
             f'<a class="cap{" new" if asked else ""}" href="#feedback"><b>Feedback reader</b><span>'
             f'{f"{asked} proposal(s) for you" if asked else "nothing waiting to be confirmed"}</span></a>'
-            f'<button type="button" class="cap" {opener("Planner", none=PLANS)}><b>Planner</b>'
-            f"<span>{esc(planning(root))}</span></button>"
+            f'<button type="button" class="cap{" new" if "could not" in plans else ""}" '
+            f'data-open-console="planner"><b>Planner</b>'
+            f"<span>{esc(plans)}</span></button>"
             f'<a class="cap" href="#try"><b>Try it</b><span>{esc(TRYING.get(trying(root), "not running"))}</span></a>')
 
 

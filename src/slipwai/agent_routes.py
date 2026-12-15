@@ -19,6 +19,7 @@ from .board_read import trunk_of, unlanded
 from .feedback_reading import COMMAND as READER
 from .fleet import harbour_log
 from .logs import run_dir
+from .planner_card import plan_again
 from .storyboard_card import talking_to
 from .trunk_story import fix_asked
 
@@ -48,6 +49,8 @@ def carry_out(root: Path, to: str, verb: str, argument: str) -> str:
     the button that does the same thing would be, with the same checks; `ValueError` says why it was not."""
     if (to, verb) == ("merge", "land-again"):
         return land_again(root, argument)
+    if (to, verb) == ("planner", "plan-again"):
+        return plan_again(root, argument)
     if (to, verb) == ("mender", "fix"):
         if trunk_of(harbour_log(root)).get("state") != "red":
             raise ValueError("trunk is not red, so there is nothing for the mender to fix")
@@ -63,13 +66,17 @@ def route_post(board: Any, where: str, held: dict) -> bool:
     """`/ask/check` and `/ask/back` (`ask_check`); `/feedback/say`, something said to the feedback reader, which
     is the triage stage's kept session carried on; and `/mender/fix`, a person's *Fix it* for a red trunk with
     what they know, placed in the mender's inbox for the harbourmaster; and `/merge/land`, a refused branch
-    queued for the gate again. `False` for anything else."""
+    queued for the gate again; and `/planner/again`, a piece of feedback the planner gave up on given its
+    tries afresh. `False` for anything else."""
     if check_post(board, where, held):
         return True
-    if where not in ("/feedback/say", "/mender/fix", "/merge/land"):
+    if where not in ("/feedback/say", "/mender/fix", "/merge/land", "/planner/again"):
         return False
     message = str(held.get("message") or "").strip()
     try:
+        if where == "/planner/again":
+            board.send(200, plan_again(board.root, str(held.get("slug") or "")), TEXT)
+            return True
         if where == "/merge/land":
             board.send(200, land_again(board.root, str(held.get("branch") or "")), TEXT)
             return True

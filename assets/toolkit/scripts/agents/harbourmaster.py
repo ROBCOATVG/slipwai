@@ -1434,6 +1434,18 @@ def carry_more_work() -> None:
         print(f"harbourmaster: {said}", flush=True)
 
 
+def repair_landings() -> None:
+    """Start the mend of a stage's branch trunk's gate refused (`landing_repair.py`), where one is waiting and
+    none is under way. Never the pass's failure: what it could not start is said."""
+    try:
+        import landing_repair  # noqa: PLC0415 — beside this script; a toolkit from before it has none
+        said = landing_repair.start()
+    except Exception as fault:  # noqa: BLE001 — a mend that cannot start must not stop a merge
+        said = f"a refused branch's mend could not be started: {fault}"
+    if said:
+        print(f"harbourmaster: {said}", flush=True)
+
+
 def mend_land(branch: str) -> tuple[str, str]:
     """Land the mender's branch: the same rebase, gate and advance as a slice's. (trunk now, why not)."""
     commit, fault, _resolvable, note = merge_branch(branch)
@@ -1859,6 +1871,7 @@ def once() -> int:
     write_cursors(cursors)
     fill_free_berths()
     carry_more_work()
+    repair_landings()
     return len(written)
 
 

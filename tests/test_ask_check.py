@@ -19,7 +19,7 @@ import checkout_packages  # noqa: F401
 
 from slipwai import ask_check, logs
 from slipwai.waiting_inbox import inbox
-from slipwai.waiting_lists import cleared_html
+from slipwai.waiting_lists import cleared_html, switches_html
 
 CHART = "v: 1\nfeature: ordering\nfairways:\n  ORD:\n    context: ordering\nslices:\n  L01:\n    fairway: ORD\n"
 AT = "2026-11-24T09:03:00Z"
@@ -132,6 +132,23 @@ class CheckTest(Project):
         self.assertIn("Cleared by the check · 1", drawn)
         self.assertIn("Put it back", drawn)
         self.assertIn("/ask/back", drawn)
+
+    def test_each_setting_is_turned_off_and_on_from_the_board_and_no_other_line_can_be_written(self) -> None:
+        (self.root / "harbour.json").write_text(json.dumps({"v": 1, "bar": "MEDIUM"}), encoding="utf-8")
+        sent: list = []
+        board = SimpleNamespace(root=self.root, send=lambda *said: sent.append(said))
+        ask_check.route_post(board, "/ask/setting", {"name": "ask_clear_proven", "on": False})
+        held = json.loads((self.root / "harbour.json").read_text(encoding="utf-8"))
+        self.assertEqual(held, {"v": 1, "bar": "MEDIUM", "ask_clear_proven": False})
+        fleet: dict = {"groups": []}
+        ask_check.attach(self.root, fleet, held)
+        self.assertEqual(fleet["check_settings"], {"ask_check": True, "ask_clear_proven": False})
+        drawn = switches_html(fleet, True)
+        self.assertIn("Clear what the check proves: <b>off</b>", drawn)
+        self.assertIn("Turn on", drawn)
+        ask_check.route_post(board, "/ask/setting", {"name": "bar", "on": False})
+        self.assertEqual((sent[0][0], sent[1][0]), (200, 400))
+        self.assertEqual(json.loads((self.root / "harbour.json").read_text(encoding="utf-8"))["bar"], "MEDIUM")
 
 
 class AttachTest(Project):

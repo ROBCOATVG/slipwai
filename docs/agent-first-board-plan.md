@@ -340,3 +340,17 @@ pull request, to option B of three drawn for the middle panel:
 Still not built: a repair sent automatically to a stage branch the gate refused (one project's second feature
 was stranded on one, for want of a regenerated file); the storyboard's verdict and demos as asks; the check's
 switches on the Settings tab; a kept stage spoken to while another runs; *Check it in Try it*.
+
+### The follow-ups (2026-12-15, later)
+
+- **Built:** the mend of a refused stage branch (`landing_repair.py`, `harbourmaster.repair_landings`), which
+  also covers a rendered file the assessing session left stale, since the gate names the render and the mend
+  runs it; the storyboard's verdict, demos, feedback to confirm and the session's questions as asks on the
+  *Needs you* tab (`waiting_lists.other_asks`); the check's two settings as switches (`/ask/setting`).
+- **A stage the board runs hands its branch on** (`stage_branch`), found the same day: over the protocol a
+  session had no branch stepped onto and none handed on.
+- **Not built, and why.** *A kept stage spoken to while another runs*: a board holds one `Fitting`, and every
+  stage's lines, cards and Stop are read from it; two at once is a change to that, not an addition beside
+  it. *Check it in Try it*: there is no walk to run again. What a slice has is the film the demo hand
+  recorded once; checking it afresh is a new session that drives the running app, which is its own piece
+  of work.

@@ -11,7 +11,7 @@ import checkout_packages  # noqa: F401
 from slipwai import agent_view
 from slipwai.fleet_record import groups
 from slipwai.waiting_inbox import inbox, mender_card
-from slipwai.waiting_lists import reading
+from slipwai.waiting_lists import other_asks, reading
 
 LANDS = {"what": "base.css: the picker rule", "by": "fleet", "met": "no", "index": 0, "who": "spent",
          "whose": "The mender tried and could not land it.",
@@ -177,6 +177,24 @@ class InboxTest(unittest.TestCase):
         self.assertIn("seated(said.src)", agent_view.SCRIPT)
         self.assertIn("frame.setAttribute('src', where)", agent_view.SCRIPT)
         self.assertNotIn("frame.setAttribute('src', said.src)", agent_view.SCRIPT)
+
+    def test_everything_else_on_the_one_list_is_an_ask_on_the_tab_too(self) -> None:
+        """The storyboard's verdict and a capability ready for a demo led elsewhere and were not on the tab."""
+        listed = {"holding": [{"n": 1, "href": "#mockups", "text": "The storyboard waits for your verdict"},
+                              {"n": 1, "href": "#from-streams", "text": "S1: drawn as an ask already"},
+                              {"n": 1, "href": "#trunk", "text": "Trunk: said in its band"}],
+                  "later": [{"n": 1, "href": "#film-basket", "text": "Basket is ready for your verdict"},
+                            {"n": 2, "href": "#feedback", "text": "2 pieces of feedback have a route to confirm"}]}
+        drawn = other_asks(listed, {"demo_due_in": {"basket": "ORD"}})
+        self.assertEqual(drawn.count('class="ask-card'), 3)
+        self.assertIn("<b>Storyboard</b>", drawn)
+        self.assertIn('<a class="go" href="#mockups">Review the storyboard</a>', drawn)
+        self.assertEqual(posts(drawn, "Accept"),
+                         [["/feedback", {"verb": "accept", "capability": "basket", "fairway": "ORD"}]])
+        self.assertIn("<b>Feedback reader</b>", drawn)
+        self.assertNotIn("drawn as an ask already", drawn)
+        self.assertNotIn("said in its band", drawn)
+        self.assertEqual(other_asks({"holding": [], "later": []}, {}), "")
 
 
 

@@ -36,6 +36,7 @@ from .launch_lock import unlock
 from .live_page import look_html
 from .live_page import window as slice_window
 from .live_page import window_payload as slice_payload
+from .logs import run_dir
 from .on_you import streams_card, waiting
 from .passage import stages
 from .planner_card import band as planner_band
@@ -65,7 +66,7 @@ from .voyage import (
 from .voyage_page import band, expect_card, feedback_points_card, model_said, signature, work_card
 from .voyage_page import page as voyage_page
 from .voyage_page import payload as voyage_payload
-from .waiting_lists import reading
+from .waiting_lists import other_asks, reading
 
 JSON = "application/json; charset=utf-8"
 
@@ -75,7 +76,16 @@ def top_band(root: Path, rows: list[dict[str, str]], trunk: dict) -> str:
     stuck on, and trunk. A refused branch the planner asks about is its to ask about, and is not listed twice."""
     asked = planner_branches(root)
     left = [one for one in trunk.get("unlanded") or [] if one.get("branch") not in asked]
-    return halt_card(root, rows) + planner_band(root) + trunk_band({**trunk, "unlanded": left})
+    return halt_card(root, rows) + planner_band(root) + trunk_band({**trunk, "unlanded": left, "mends": mends(root)})
+
+
+def mends(root: Path) -> dict:
+    """What the mend of refused branches last wrote of each (`landing_repair.py`'s state), by branch."""
+    try:
+        held = json.loads((run_dir(root) / "landing-repair.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return held if isinstance(held, dict) else {}
 
 
 def trunk_band(trunk: dict) -> str:
@@ -174,7 +184,7 @@ def live_json(board: Any, query: str = "") -> str:
              "look": look_html(rows, kept.folds, kept.trunk),
              "points": feedback_points_card(kept.points),
              "work": work_card(shown, fault, set(listed["slices"])),
-             "streams": streams_card(fleet), "reading": reading(fleet)[1],
+             "streams": streams_card(fleet) + other_asks(listed, fleet), "reading": reading(fleet)[1],
              "captains": strip_html(board.root, kept.rows, set(listed["slices"]), kept.trunk),
              "expect": expect_card(found),
              "fleet": machinery(kept, rows, flags["stoppable"])}
@@ -225,7 +235,8 @@ def voyage(board: Any, query: str = "") -> str:
                        + feedback_card(root, rows, fleet, board.triaging(), trunk_head(root)),
                        decided, points=kept.points, adopting=adopting,
                        dates="" if adopting else remote_card(root) + strategy_dates(root),
-                       draftable=flags["draftable"], machinery=tab, streams=streams_card(fleet), waiting=listed,
+                       draftable=flags["draftable"], machinery=tab, waiting=listed,
+                       streams=streams_card(fleet) + other_asks(listed, fleet),
                        reading=reading(fleet)[1],
                        captains=strip_html(root, kept.rows, set(listed["slices"]), kept.trunk), stage=now,
                        trunk=top_band(root, kept.rows, kept.trunk), locked=flags["held"],

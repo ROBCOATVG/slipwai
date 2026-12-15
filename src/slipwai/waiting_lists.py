@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from .ask_card import card as ask
 from .ask_card import who_of
-from .ask_check import cleared
+from .ask_check import SETTINGS, cleared
 from .fleet_page import first_sentence
 from .page_shell import esc
 from .waiting_inbox import button, to_read
@@ -22,6 +23,9 @@ STYLE = """
 .w-read li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;
   padding:8px 2px;border-top:1px solid var(--rule-2);font-size:.9rem}
 .w-read li>span:first-child{flex:1 1 18rem;min-width:0;overflow-wrap:anywhere}
+.w-switches{margin-top:12px;font-size:.86rem;color:var(--ink-2)}.w-switches summary{cursor:pointer;color:var(--ink-3)}
+.w-switches ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.w-switches li{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .w-cleared{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .w-cleared li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;
   border-radius:8px;border:1px solid var(--rule-2);font-size:.88rem}
@@ -63,6 +67,54 @@ def reading(fleet: dict[str, Any], controls: bool = True) -> tuple[int, str]:
                    f'<h2>To read</h2><p class="empty">'
                    f"Decisions taken for you while you were away, and notes. Nothing waits on these.</p></div>"
                    f'{all_read}</div><ul class="w-read">{lines}</ul></div>')
+
+
+#: Where an item of the one list is answered, by the anchor it points at: who asks, and the press that goes there.
+#: The bands above the tabs and the questions drawn as asks already are not listed a second time.
+ELSEWHERE = ("#from-streams", "#trunk", "#unlanded", "#checkout", "#col-waiting")
+WHO = (("#mockups", "Storyboard", "Review the storyboard"), ("#storyboard-talk", "Storyboard", "Go to it"),
+       ("#film-", "Demo", "Watch it"), ("#feedback", "Feedback reader", "Go to the feedback"),
+       ("#stage-asks", "Board session", "Answer it"), ("#fitting", "Board session", "Open the session"))
+
+
+def other_asks(listed: dict[str, Any], fleet: dict[str, Any], controls: bool = True) -> str:
+    """Everything else on the one list, as asks on the *Needs you* tab: a storyboard waiting for its verdict,
+    a capability on film or ready for a demo, feedback with a route to confirm, a question from the board's
+    own session. Each was a line in the strip's list that led somewhere else on the page; the tab that says
+    what needs a person left them out. A capability a person accepts has *Accept* here as well."""
+    due = fleet.get("demo_due_in") or {}
+    cards = ""
+    for group, holds in (("holding", True), ("later", False)):
+        for item in listed.get(group) or []:
+            href = str(item.get("href") or "")
+            if not href or href in ELSEWHERE or item.get("slice"):
+                continue
+            who, face = next(((who, face) for start, who, face in WHO if href.startswith(start)),
+                             ("This project", "Go to it"))
+            buttons = f'<a class="go" href="{esc(href)}">{esc(face)}</a>'
+            capability = href.removeprefix("#film-") if href.startswith("#film-") else ""
+            if capability in due and controls:
+                accept = button("Accept", [("/feedback", {"verb": "accept", "capability": capability,
+                                                          "fairway": due[capability]})])
+                buttons = accept + buttons.replace("go", "quiet", 1)
+            cards += ask({"who": who, "question": str(item.get("text") or ""), "buttons": buttons, "holds": holds,
+                          "tag": "holds work up" if holds else "when you have time", "meta": "", "more": ""}, True)
+    return f'<div class="w-section w-others">{cards}</div>' if cards else ""
+
+
+def switches_html(fleet: dict[str, Any], controls: bool) -> str:
+    """The check's two settings, each said as it stands with the press that changes it. They were lines in a
+    file only; a person who does not want rows clearing by themselves turns it off here."""
+    held = fleet.get("check_settings") or {}
+    if not held or not controls:
+        return ""
+    lines = "".join(
+        f'<li><span>{esc(face)}: <b>{"on" if held.get(name) else "off"}</b></span>'
+        + button("Turn off" if held.get(name) else "Turn on",
+                 [("/ask/setting", {"name": name, "on": not held.get(name)})], primary=False) + "</li>"
+        for name, face in SETTINGS.items())
+    return (f'<details class="w-switches"><summary>How the board checks before it asks</summary><ul>{lines}</ul>'
+            f"</details>")
 
 
 def cleared_html(fleet: dict[str, Any], controls: bool) -> str:

@@ -208,17 +208,24 @@ def work_of(branch: str) -> str:
 def unlanded_band(trunk: dict[str, Any]) -> str:
     """Each branch the harbourmaster refused, with the one thing to press: *Land it again*, which queues it for
     the full gate once more (`/merge/land`). It said to run `landing.py` in a terminal; nothing here does."""
-    rows = "".join(
-        f'<div class="row"><span><b>{esc(work_of(one["branch"]))}</b> did not pass the full check, so it is not '
-        f'on trunk.<details><summary>What the check said</summary><p>{esc(one["why"][:1200])}</p></details>'
-        f"</span><button type=\"button\" class=\"go\" data-w-primary=\"yes\" data-w-post='"
-        f'{esc(json.dumps([["/merge/land", {"branch": one["branch"]}]]))}\'>Land it again</button></div>'
-        for one in trunk.get("unlanded") or [])
+    mends = trunk.get("mends") or {}
+    rows = ""
+    for one in trunk.get("unlanded") or []:
+        mend = mends.get(one["branch"]) or {}
+        # While the merge agent is mending it (`landing_repair.py`) there is nothing to press: it is said. The
+        # button is for a branch nobody is working on — its tries spent, or a project with no mend to send.
+        working = mend.get("at") in ("mending", "handed", "waiting")
+        press = (f'<span class="chip running">being mended · try {int(mend.get("tries") or 1)}</span>' if working
+                 else f"<button type=\"button\" class=\"go\" data-w-primary=\"yes\" data-w-post='"
+                      f'{esc(json.dumps([["/merge/land", {"branch": one["branch"]}]]))}\'>Land it again</button>')
+        rows += (f'<div class="row"><span><b>{esc(work_of(one["branch"]))}</b> did not pass the full check, so it '
+                 f'is not on trunk.<details><summary>What the check said</summary><p>{esc(one["why"][:1200])}</p>'
+                 f"</details></span>{press}</div>")
     if not rows:
         return ""
     return (f'<div class="card" id="unlanded" role="status"><h2>Finished work that is not on trunk</h2><p>The '
-            f"merge agent ran the full gate on each and it did not pass. Landing it again runs the gate again, on "
-            f"trunk as it is now.</p>{rows}</div>")
+            f"merge agent ran the full gate on each and it did not pass. It mends each and lands it again by "
+            f"itself; one it could not mend is yours to land again or ask about.</p>{rows}</div>")
 
 
 def stranded_item(trunk: dict[str, Any]) -> list[dict[str, Any]]:

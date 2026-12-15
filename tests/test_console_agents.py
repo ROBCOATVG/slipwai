@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import checkout_packages  # noqa: F401
 
@@ -130,6 +132,25 @@ class OrdersTest(unittest.TestCase):
         self.assertIn("/planner/again", drawn)
         self.assertNotIn("Trail scenery", drawn, "what is charted is not asked about")
         self.assertEqual(planner_card.band(Path(tempfile.mkdtemp())), "")
+
+    def test_plan_it_again_runs_the_project_s_script_under_the_project_s_python_never_the_app_s(self) -> None:
+        """In the packaged app the board's own interpreter is the app: handed the script's path, it took it for
+        one of its verbs and refused, and Plan it again answered with the app's usage line."""
+        (logs.run_dir(self.root) / "more-work.json").write_text(json.dumps(
+            {"redraw-hero-feedback-0006": {"tries": 3, "why": "refused", "at": "refused"}}), encoding="utf-8")
+        script = self.root / "scripts/agents/more_work.py"
+        script.parent.mkdir(parents=True)
+        script.write_text("print('again')\n", encoding="utf-8")
+        ran: list[list[str]] = []
+
+        def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+            ran.append(argv)
+            return subprocess.CompletedProcess(argv, 0, "again\n", "")
+        with mock.patch.object(planner_card, "project_python", return_value="/the/projects/python3"), \
+                mock.patch.object(planner_card.subprocess, "run", run):
+            planner_card.plan_again(self.root, "redraw-hero-feedback-0006")
+        self.assertEqual(ran, [["/the/projects/python3", str(script), "--again", "redraw-hero-feedback-0006"]])
+        self.assertNotIn("sys.executable", Path(planner_card.__file__).read_text(encoding="utf-8"))
 
     def test_an_agent_cannot_give_another_s_order_or_one_nobody_wrote_down(self) -> None:
         self.assertIn("Not done:", self.settled("mender", "Sure.\nORDER: land-again launch/redraw-hero")[0])

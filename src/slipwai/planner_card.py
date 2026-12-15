@@ -13,14 +13,15 @@ asked of the planner in words (`console_agents`).
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
 from .logs import run_dir
 from .page_shell import esc
+from .shell_environment import login_environment, project_python, with_tools
 
 STYLE = """
 #planner-asks{display:grid;gap:8px}#planner-asks h2,#planner-asks p{margin:0}
@@ -88,8 +89,10 @@ def plan_again(root: Path, slug: str) -> str:
     script = root / "scripts/agents/more_work.py"
     if not script.is_file():
         raise ValueError("this project has no planner to ask: run `slipwai migrate` in it first")
-    done = subprocess.run([sys.executable, str(script), "--again", slug], cwd=root, capture_output=True, text=True,
-                          check=False, timeout=60)
+    # Under the project's own Python, as every script of its toolkit is run. The board's own interpreter is
+    # the app's in a packaged build: handed the script, it read the path as one of its verbs and refused.
+    done = subprocess.run([project_python(root), str(script), "--again", slug], cwd=root, capture_output=True,
+                          text=True, check=False, timeout=60, env=with_tools(login_environment(os.environ)))
     if done.returncode:
         raise ValueError((done.stderr or done.stdout).strip().splitlines()[-1][:300] if (done.stderr or done.stdout)
                          else "the planner would not take it again")

@@ -64,8 +64,12 @@ SCRIPT = """
     about.replaceChildren(); if (full) about.appendChild(full.content.cloneNode(true));
     frame.hidden = !said.src; none.hidden = !!said.src; own.hidden = !said.src;
     none.textContent = said.none || '';
-    if (said.src && frame.getAttribute('src') !== said.src) frame.setAttribute('src', said.src);
-    if (said.src) own.setAttribute('href', said.src);
+    // The frame is fetched by the browser with no script's help, so this window's seat goes on its address
+    // here: unseated, it asked about whichever project another window was looking at, and a captain's
+    // conversation opened on "This project has no stream called quest".
+    const where = said.src && (typeof seated === 'function' ? seated(said.src) : said.src);
+    if (where && frame.getAttribute('src') !== where) frame.setAttribute('src', where);
+    if (where) own.setAttribute('href', where);
     view.hidden = false; document.body.classList.add('agent-open');
   };
   const asked = key => key && [...document.querySelectorAll('.ask-card')].find(one => one.dataset.askKey === key);

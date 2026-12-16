@@ -88,6 +88,10 @@ WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+")
 SUFFIX = frozenset({"screen", "form", "page", "panel", "control", "dialog", "view", "step", "route"})
 SMALL = frozenset({"a", "an", "the", "your", "my", "of", "to", "with", "for", "is", "who", "this"})
 TARGET = re.compile(r"""(?:src|href)=["']([^"'#?]+\.html)["']""", re.IGNORECASE)
+#: A state on a handed-over surface page, and the tags one holds when it is said and not drawn: a heading, prose.
+ARTICLE = re.compile(r'<article\b[^>]*\bclass="[^"]*\bstate\b[^"]*"[^>]*>(.*?)</article>', re.IGNORECASE | re.DOTALL)
+PROSE = re.compile(r"</?(?:h[1-6]|p|em|strong|b|i|a|br|span|code|small|q)\b[^>]*>", re.IGNORECASE)
+PROTOTYPE = "docs/design/prototype/index.html"
 
 
 def kinds(home: Path) -> dict[Path, str]:
@@ -397,6 +401,35 @@ def counted(surfaces: list[dict[str, Any]]) -> dict[str, int]:
             "planned": sum(one["kind"] == "planned" for one in surfaces)}
 
 
+def worded(handed: list[str], root: Path = ROOT) -> list[dict[str, Any]]:
+    """Each handed-over page with state articles: how many states, and how many of them are said in words and not
+    drawn — a heading and prose, nothing of the screen. The board's first page hands a surface over that way, and
+    a storyboard that framed four such pages showed a person paragraphs to approve; `/mockups` draws them."""
+    found: list[dict[str, Any]] = []
+    for name in handed:
+        if not name.lower().endswith((".html", ".htm")) or Path(name).name in NOT_A_SURFACE:
+            continue
+        states = ARTICLE.findall((root / name).read_text(encoding="utf-8", errors="replace"))
+        if states:
+            found.append({"page": name, "states": len(states),
+                          "worded": sum("<" not in PROSE.sub("", one) for one in states)})
+    return found
+
+
+def worded_said(found: dict[str, Any]) -> list[str]:
+    """The line under *Design* for the handed-over surface pages, or nothing where none carries a state."""
+    pages = found.get("worded", [])
+    if not pages:
+        return []
+    line = "- Handed-over surface pages: " + ", ".join(
+        f"{one['page']} ({one['states']} state(s), {one['worded']} in words, not drawn)" for one in pages)
+    if not any(one["worded"] for one in pages):
+        return [line + " — every state is drawn: frame them where they lie"]
+    return [line + " — a state in words is a list of what to draw: draw it beside the storyboard, "
+            + (f"the same as the prototype shows it ({PROTOTYPE})" if PROTOTYPE in found["handed"]
+               else "in the handed-over look")]
+
+
 def listing(feature: str, root: Path = ROOT) -> dict[str, Any]:
     """Everything the stage is handed, and the two things it follows from it: whose look, and what the
     storyboard is made from."""
@@ -417,7 +450,7 @@ def listing(feature: str, root: Path = ROOT) -> dict[str, Any]:
             "surfaces": surfaces, "counts": counted(surfaces),
             "suggested": surface_hint.listed(surface_hint.read(root, feature), surfaces),
             "photographs": photographs, "design": "docs/design.md" if (root / "docs/design.md").is_file() else "",
-            "handed": handed, "look": look,
+            "handed": handed, "worded": worded(handed, root), "look": look,
             "storyboard": "extend" if earlier else "from-what-exists" if built else "first"}
 
 
@@ -498,6 +531,7 @@ def said(found: dict[str, Any]) -> str:
                 for frame in found["frames"]] + [""]
     out += ["## Design", "", f"- docs/design.md: {'there' if found['design'] else 'none'}",
             f"- docs/design/: {', '.join(found['handed'][:12]) or 'nothing handed over'}",
+            *worded_said(found),
             f"- Design-review photographs: {len(found['photographs'])}"
             + (f" under {', '.join(sorted({str(Path(one).parent) for one in found['photographs']})[:6])}"
                if found["photographs"] else ""), ""]

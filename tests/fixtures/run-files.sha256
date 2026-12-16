@@ -159,6 +159,7 @@
 # why: 2026-12-15 f73f02d8c13eaacf the harbourmaster starts the mend of a stage's branch the gate refused
 # why: 2026-12-16 fa9568a296db8544 the harbourmaster gates trunk by itself when a branch's gate fails
 # why: 2026-12-16 95dd67580e744874 Plan it again hands a refused chart back to the gate
+# why: 2026-12-16 5f2246f619dabd40 existing.py counts the handed-over states that are said in words and not drawn, so /mockups draws them
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -276,10 +277,6 @@
 4800276087348cc65e5403390883d07c5aa1cd7e518905523842aedf30c1b2b2  event-modelling-postgres-toy-serve  scripts/extensions/hooks.py
 4800276087348cc65e5403390883d07c5aa1cd7e518905523842aedf30c1b2b2  standard-memory-none  scripts/extensions/hooks.py
 4800276087348cc65e5403390883d07c5aa1cd7e518905523842aedf30c1b2b2  standard-postgres-toy-serve  scripts/extensions/hooks.py
-4c0bf1c646c28deb62407f24b887df170af304d35d1f7cc28e1b23c6e1c4a66c  event-modelling-memory-none  scripts/agents/existing.py
-4c0bf1c646c28deb62407f24b887df170af304d35d1f7cc28e1b23c6e1c4a66c  event-modelling-postgres-toy-serve  scripts/agents/existing.py
-4c0bf1c646c28deb62407f24b887df170af304d35d1f7cc28e1b23c6e1c4a66c  standard-memory-none  scripts/agents/existing.py
-4c0bf1c646c28deb62407f24b887df170af304d35d1f7cc28e1b23c6e1c4a66c  standard-postgres-toy-serve  scripts/agents/existing.py
 4d01015df1d5601a14f6b32a608f71109decb17f99a546ce954afb159317f7e2  event-modelling-memory-none  scripts/agents/berths.py
 4d01015df1d5601a14f6b32a608f71109decb17f99a546ce954afb159317f7e2  event-modelling-postgres-toy-serve  scripts/agents/berths.py
 4d01015df1d5601a14f6b32a608f71109decb17f99a546ce954afb159317f7e2  standard-memory-none  scripts/agents/berths.py
@@ -449,6 +446,10 @@ a685f15d1e33f81839fe0073823d0131f76679140af7acf1177f1f3296d5caa1  event-modellin
 a685f15d1e33f81839fe0073823d0131f76679140af7acf1177f1f3296d5caa1  event-modelling-postgres-toy-serve  scripts/agents/project.py
 a685f15d1e33f81839fe0073823d0131f76679140af7acf1177f1f3296d5caa1  standard-memory-none  scripts/agents/project.py
 a685f15d1e33f81839fe0073823d0131f76679140af7acf1177f1f3296d5caa1  standard-postgres-toy-serve  scripts/agents/project.py
+aad1109e9c8e28c503b1f3dda92250fe5dcf6f3fac83bdfe1e91b848a46666fa  event-modelling-memory-none  scripts/agents/existing.py
+aad1109e9c8e28c503b1f3dda92250fe5dcf6f3fac83bdfe1e91b848a46666fa  event-modelling-postgres-toy-serve  scripts/agents/existing.py
+aad1109e9c8e28c503b1f3dda92250fe5dcf6f3fac83bdfe1e91b848a46666fa  standard-memory-none  scripts/agents/existing.py
+aad1109e9c8e28c503b1f3dda92250fe5dcf6f3fac83bdfe1e91b848a46666fa  standard-postgres-toy-serve  scripts/agents/existing.py
 ab8174d37dba2da18afc2aecf1656c2178f0a79e2e4b9d82a35efe1d82a57123  event-modelling-memory-none  scripts/agents/dispatch.py
 ab8174d37dba2da18afc2aecf1656c2178f0a79e2e4b9d82a35efe1d82a57123  event-modelling-postgres-toy-serve  scripts/agents/dispatch.py
 ab8174d37dba2da18afc2aecf1656c2178f0a79e2e4b9d82a35efe1d82a57123  standard-memory-none  scripts/agents/dispatch.py

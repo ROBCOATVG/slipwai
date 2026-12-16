@@ -75,6 +75,22 @@ class ListingTest(unittest.TestCase):
         write(self.tree, "docs/design/brand.css", ":root{}")
         self.assertEqual(self.listing()["look"], {"follow": "handed", "files": ["docs/design/brand.css"]})
 
+    def test_a_handed_over_state_said_in_words_is_counted_as_not_drawn(self) -> None:
+        state = '<article class="state" data-decided="person"><h2>{}</h2>{}</article>'
+        write(self.tree, "docs/design/surfaces/feed.html", "<title>Feed</title>"
+              + state.format("Loading", "<p>Two grey <em>placeholder</em> cards.</p>")
+              + state.format("Populated", '<p>Every post.</p><div class="card"><img src="a.png"></div>'))
+        write(self.tree, "docs/design/prototype/index.html", state.format("x", "<p>y</p>"))
+        found = self.listing()
+        self.assertEqual(found["worded"], [{"page": "docs/design/surfaces/feed.html", "states": 2, "worded": 1}])
+        page = self.module.said(found)
+        self.assertIn("docs/design/surfaces/feed.html (2 state(s), 1 in words, not drawn)", page)
+        self.assertIn("the same as the prototype shows it (docs/design/prototype/index.html)", page)
+        (self.tree / "docs/design/prototype/index.html").unlink()
+        self.assertIn("draw it beside the storyboard, in the handed-over look", self.module.said(self.listing()))
+        write(self.tree, "docs/design/surfaces/feed.html", state.format("Populated", "<table></table>"))
+        self.assertIn("every state is drawn: frame them where they lie", self.module.said(self.listing()))
+
     def test_a_project_with_neither_proposes_a_look_and_a_later_feature_keeps_it(self) -> None:
         bare = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, bare, True)

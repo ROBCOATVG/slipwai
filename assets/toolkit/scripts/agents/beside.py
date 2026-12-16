@@ -30,6 +30,7 @@ refuses. Standalone, as everything beside it: a generated project has no slipwai
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -251,6 +252,26 @@ def decision(feature: str, number: str, beside: dict[str, set[str] | None], apar
     ])
 
 
+def recorded(feature: str, number: str, entry: str) -> None:
+    """Write the decision where every decision is written — its own file, `specs/<feature>/decisions/<id>.md`
+    — and render the log from the records, as `make decisions` does. It used to be appended to `decisions.md`
+    alone: an entry in the rendered file that no record holds, which `make check-rendered` refuses until
+    somebody moves it by hand. Where the render cannot run, the entry is appended as it was, so it is never
+    lost."""
+    home = clearance.SPECS / feature
+    record = home / "decisions" / f"{number}.md"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(entry, encoding="utf-8")
+    render = Path(__file__).resolve().parents[1] / "render-fairways.py"
+    if render.is_file():
+        subprocess.run([sys.executable, str(render), "--split"], cwd=clearance.ROOT, check=False,
+                       capture_output=True, text=True)
+    log = home / "decisions.md"
+    said = log.read_text(encoding="utf-8") if log.is_file() else "# Decisions\n"
+    if f"## {number} — " not in said:
+        log.write_text(said.rstrip("\n") + "\n\n" + entry, encoding="utf-8")
+
+
 def finished(charted: dict, feature: str) -> set[str]:
     """The slices already merged, by the evidence clearance reads: nothing is refilled under one."""
     folded_logs = clearance.with_evidence(charted, clearance.folded(clearance.lines(feature)))
@@ -273,10 +294,7 @@ def fill(feature: str = "", why_now: str = "The split's `parallel_ok_with` colum
     split.write_text(rewrite(split.read_text(encoding="utf-8"), rendered(charted, feature, beside, apart)),
                      encoding="utf-8")
     number = next_decision(feature)
-    log = clearance.SPECS / feature / "decisions.md"
-    existing = log.read_text(encoding="utf-8") if log.is_file() else "# Decisions\n"
-    entry = decision(feature, number, beside, apart, set_aside, charted, why_now)
-    log.write_text(existing.rstrip("\n") + "\n\n" + entry, encoding="utf-8")
+    recorded(feature, number, decision(feature, number, beside, apart, set_aside, charted, why_now))
     clearance.GRAPHS.clear()
     alone = sorted(one for one, allowed in beside.items() if allowed is not None and not allowed)
     return (f"beside: filled parallel_ok_with for {sum(1 for a in beside.values() if a is not None)} slice(s) of "

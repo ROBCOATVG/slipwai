@@ -326,7 +326,9 @@ Then what follows, depending on what was in the directory.
   one of these.
 
   **Each surface is its own page, and the storyboard is not one.** `<surface>.html` per surface, its
-  `<title>` naming it, and each state an `<article class="state">` headed by an `<h2>` naming the state — that
+  `<title>` naming it — the surface's own name and nothing after a dash, so `Rate a jumper` and never `Rate a
+  jumper — <the product>`: the board calls a surface by what follows the last dash in its title, and four
+  pages titled for the product were four surfaces with one name — and each state an `<article class="state">` headed by an `<h2>` naming the state — that
   is what the board reads when a person approves the drawing, one verdict per state. The storyboard
   (`storyboard.html`) embeds or links those pages: the ones beside it, or — where a person handed the mock-ups
   over in `docs/design/` — those pages where they are, which the board then reads as the surfaces. A handed-over

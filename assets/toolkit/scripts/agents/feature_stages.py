@@ -158,6 +158,18 @@ def split_for(root: Path, feature: str) -> bool:
     return False
 
 
+def split_written(root: Path, feature: str) -> bool:
+    """Whether `feature` is split: a chart holds its slices *and* its split wrote `story-split.md`.
+
+    The chart alone was the whole of "split", and on the event-modelling profile `make chart` puts the slices
+    there from the model before the split has run. One launch charted, skipped the document because the model
+    already held the order, and cast off a fleet with no slice graph, no surfaces and states per slice and
+    nothing for a card to be called by. The document is the split's own output
+    (`skills/story-splitting/SKILL.md`): without it the split has not run, whatever the chart holds.
+    """
+    return split_for(root, feature) and (root / "specs" / feature / "story-split.md").is_file()
+
+
 def approved_for(root: Path, feature: str) -> bool:
     """Whether a person has given `feature`'s storyboard its verdict and parked nothing: a state approved, or
     the written answer that it has no surface. What the model is made from, so what the model waits on."""

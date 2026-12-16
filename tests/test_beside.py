@@ -255,6 +255,9 @@ class FillTest(Project):
         self.assertRegex(log, r"## D\d+ — Which slices may run beside which")
         self.assertIn("**Status:** awaiting human confirmation", log)
         self.assertIn("`src/main.ts`", log)
+        records = sorted(one.name for one in (self.root / "specs/f/decisions").glob("D*.md"))
+        self.assertEqual(len(records), 1, "the decision is a record of its own, as every decision is")
+        self.assertIn("Which slices may run beside which", (self.root / "specs/f/decisions" / records[0]).read_text())
         self.assertEqual(self.gate().returncode, 0, self.gate().stderr)
         self.assertEqual(section(self.root, {}), [])  # repaired: migrate owes nothing more
         captain = self.load("captain")

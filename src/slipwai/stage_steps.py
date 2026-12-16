@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from . import stage_session
-from .feature_stages import modelled_for, name_in_hand, split_for
+from .feature_stages import modelled_for, name_in_hand, split_for, split_written
 from .feedback import items, untriaged
 from .init_run import (
     CRUISE,
@@ -144,9 +144,13 @@ def launch_steps(where: Path) -> list[Step]:
     feature = name_in_hand(where)
 
     def done() -> bool:
-        return split_for(where, feature) if feature else split(where)
+        return split_written(where, feature) if feature else split(where)
     if not done():
         def unsplit() -> str:
+            if feature and split_for(where, feature) and not done():
+                return (f"The session charted {feature} and wrote no specs/{feature}/story-split.md, so the "
+                        "split has not run and nothing was cast off; continue the build and it carries on "
+                        "from the split.")
             return "" if done() else ("The session ended without a split, so there is nothing to light a "
                                             "captain for; a park in its lines names what you have to decide.")
         steps.append(stage_step(where, "launch", feature, LAUNCH, LAUNCHING, LAUNCHING_ACP, charted, "launch",

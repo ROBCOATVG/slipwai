@@ -62,6 +62,15 @@ def split() -> bool:
     return bool(charted.get("slices"))
 
 
+def unwritten() -> str:
+    """The feature in hand where the chart holds its slices and its split wrote no `story-split.md`, or `""`:
+    charted, and not split whatever the chart holds (`feature_stages.split_written`)."""
+    named = feature()
+    if not named or extension() or not feature_stages.split_for(ROOT, named):
+        return ""
+    return "" if feature_stages.split_written(ROOT, named) else named
+
+
 def chart_and_split() -> int:
     """The upstream stages, in one dispatched session. Its exit status, or a refusal's."""
     try:
@@ -92,6 +101,13 @@ def chart_and_split() -> int:
                   "is nothing to light a captain for; read its "
                   "last lines above — a park there names what a person has to decide", file=sys.stderr)
             return 1
+        if unwritten():
+            print(f"launch: the session charted {unwritten()} and wrote no specs/{unwritten()}/story-split.md, "
+                  "so the split has not run: the chart holding the slices is `make chart` reading the model, and "
+                  "the split's document — its candidates, each slice's surfaces and states, the slice graph — is "
+                  "what the fleet orders and names them by (`skills/story-splitting/SKILL.md`). Nothing was "
+                  "cast off; run the launch again and it carries on from the split", file=sys.stderr)
+            return 1
         return 0
     finally:
         if aside:
@@ -112,7 +128,7 @@ def main(argv: list[str]) -> int:
         print("launch: no specs/<feature>/spec.md to build from. `/draft docs/prd.md` writes one from a product "
               "requirements document, and `/speckit-specify` writes one with you", file=sys.stderr)
         return 2
-    if split():
+    if split() and not unwritten():
         print(f"{feature() or 'the project'} is charted and split already; enabling /cruise and casting off",
               flush=True)
     elif (code := chart_and_split()):

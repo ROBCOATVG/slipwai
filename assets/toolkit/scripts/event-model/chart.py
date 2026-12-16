@@ -206,15 +206,34 @@ def render(model: object, deployables: dict[str, dict], model_path: str = MODEL_
 
 
 def feature_name() -> str:
-    """The feature in flight: the first `specs/` directory with a slice record, else `model`.
+    """The feature the one chart is written under: where it already is, else the first `specs/` directory with
+    a slice record, else the feature in hand, else `model`.
 
-    One chart per project. The model is global, and this writes that one chart here. Which directory is
-    "in flight" is alphabetical order among those with a `slices/` folder, not anything about the work
-    actually underway. A directory that sorts earlier and later gains a `slices/` folder silently becomes
-    the chart's location, and `check-chart` then wants the file at the new path.
+    One chart per project. The model is global, and this writes that one chart here. It used to be the first
+    directory, in alphabetical order, with a `slices/` folder and nothing else — and a first feature has none
+    until its first slice is planned, so its chart went to `specs/model/chart.yaml` and `check-chart` then
+    held a feature nobody had named. So: a chart already written beside a specification stays where it is,
+    which also stops an earlier-sorting directory that later gains a `slices/` folder from moving it; a
+    project with slice records and no chart keeps the old answer; and a feature not yet sliced is the one
+    `.specify/feature.json` names, or the only specification there is.
     """
-    candidates = sorted(path.name for path in SPECS.glob("*/") if (path / "slices").is_dir()) if SPECS.is_dir() else []
-    return candidates[0] if candidates else "model"
+    if not SPECS.is_dir():
+        return "model"
+    held = sorted(path.parent.name for path in SPECS.glob("*/chart.yaml") if (path.parent / "spec.md").is_file())
+    if held:
+        return held[0]
+    sliced = sorted(path.name for path in SPECS.glob("*/") if (path / "slices").is_dir())
+    if sliced:
+        return sliced[0]
+    try:
+        named = json.loads((ROOT / ".specify/feature.json").read_text(encoding="utf-8"))
+        folder = (ROOT / str(named.get("feature_directory") or "")).resolve()
+        if folder.parent == SPECS.resolve() and (folder / "spec.md").is_file():
+            return folder.name
+    except (OSError, ValueError, AttributeError):
+        pass
+    specified = sorted(path.parent.name for path in SPECS.glob("*/spec.md"))
+    return specified[0] if len(specified) == 1 else "model"
 
 
 def chart_path() -> Path:

@@ -427,7 +427,8 @@ def worded_said(found: dict[str, Any]) -> list[str]:
         return [line + " — every state is drawn: frame them where they lie"]
     return [line + " — a state in words is a list of what to draw: draw it beside the storyboard, "
             + (f"the same as the prototype shows it ({PROTOTYPE})" if PROTOTYPE in found["handed"]
-               else "in the handed-over look")]
+               else "in the handed-over look")
+            + "; only a small difference from a drawn state may stay described"]
 
 
 def listing(feature: str, root: Path = ROOT) -> dict[str, Any]:

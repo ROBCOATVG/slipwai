@@ -278,24 +278,32 @@ Then what follows, depending on what was in the directory.
   is drawn or redrawn", and ended with a prototype and no screen. So draw each such surface as a page beside
   the storyboard, `specs/<feature>/mockups/<the same file name>`: the same `<title>`, the same state
   headings in the same order, each article's `data-decided` kept, the handed-over sentence kept as the first
-  line under its heading, and under it **the screen in that state**. Where the prototype shows the state,
+  line under its heading, and under it **the screen in that state** — or, for a small difference, what the
+  next rule allows. Where the prototype shows the state,
   **make it the same**: take that screen's markup and styles from the prototype as it stands in that state
   and set them down as static HTML — the same layout, words, colours and order, nothing reinterpreted,
   because that is what the person approved by playing. Where the prototype does not show the state, draw it
   in the same look, from the sentence and the note. Where no prototype came with it, draw it in the
   handed-over look.
-- **The storyboard is complete: every surface, and every state of it, drawn.** Not drawing a person's
-  mock-up again was never leave to let a gap stand in it, and a review that lists a missing state has not
-  drawn it. When this stage ends, every surface the specification implies has a page, and every state the
-  note names for that surface — the handed-over ones, and the ones the review found missing — is an article
-  on it with the screen in that state. A surface the hand-over has no page for is drawn, in the same look. A
-  state no page has is added as an article of its own with `data-decided="proposed"`. A state the
+- **The storyboard is complete: every screen is on it.** Not drawing a person's mock-up again was never
+  leave to let a gap stand in it, and a review that lists a missing screen has not drawn it. When this stage
+  ends, every surface the specification implies has a page, and every state the note names for that surface
+  — the handed-over ones, and the ones the review found missing — is an article on it. A surface the
+  hand-over has no page for is drawn, in the same look. A state no page has is added as an article of its
+  own with `data-decided="proposed"`. **Every screen is drawn; a small difference may be described.** A
+  state is a screen of its own where a person would see a different screen: another layout, another body of
+  content, a form in place of a list, a dialog, an error in place of the content. Each of those is drawn,
+  and so is every surface's ordinary state. A state that is a drawn one with a small thing different — a
+  banner added, a button greyed out, a line of words changed, a count gone — may be an article that names
+  the drawn state it differs from and says exactly what differs, with the words that appear in quotation
+  marks: `As Populated, with the banner "Voting closed. Ratings are locked." and the baubles greyed out.` No
+  surface is all description, and where you cannot say whether a difference is small, draw it. A state the
   specification or the prototype shows to be wrong — words that differ from the specification's, an action
   with no failure drawn, a rule the prototype gets wrong — is put right, and everything the finding does
   not concern is left exactly as it was handed over. **A question does not leave a screen out.** Where a
   finding needs a person — every Blocker, and anything under `## Questions` — a state that was handed over
-  is drawn as it was handed over, a state that is missing is drawn as you would recommend it and marked
-  `data-decided="proposed"`, and the finding and the question stay open either way: the drawing is what the
+  is drawn as it was handed over, a state that is missing is drawn — or, where it is a small difference,
+  described — as you would recommend it and marked `data-decided="proposed"`, and the finding and the question stay open either way: the drawing is what the
   person answers, not the answer. Under each finding add a line `Drawn: <page> — <state>`, and list every
   addition and change under `## Improved` in `research.md`, one line each: the surface, the state, what
   changed, the finding it answers. A person approving the storyboard is approving those lines with it, so

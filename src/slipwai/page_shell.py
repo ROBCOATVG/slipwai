@@ -29,8 +29,8 @@ from .brand import MARK, favicon, inline, svg
 from .press_feedback import SCRIPT as PRESS_SCRIPT
 from .press_feedback import STYLE as PRESS_STYLE
 
-# budget: 470 — the waiting groups' chips and their row styles landed here with the rest of the sheet;
-# one stylesheet, one document, the bar and its two ways back, the four routes an installable
+# budget: 476 — the waiting groups' chips and their row styles landed here with the rest of the sheet;
+# one stylesheet, one document, the bar (held in view) and its two ways back, the four routes an installable
 # page is made of, and the one button state every page shares: a press that waits on something slow saying
 # so in itself, with the seat every page carries. Splitting the stylesheet out would put the look in one file and the
 # document that is the only reason it exists in another, which is the seam 14.4 removed.
@@ -249,6 +249,12 @@ border:1px solid transparent;border-bottom:none;margin-bottom:-1px}
 nav.tabs a:hover{color:var(--ink)}
 nav.tabs a[aria-current="page"]{background:var(--paper);border-color:var(--rule);color:var(--ink);
 font-weight:500}
+/* A bar of places stays in view as its page scrolls: the board's own, a voyage's tabs, a slice's. Going to
+   another tab from the foot of a long one was a scroll back up to find the bar first. The one link back
+   that a voyage carries in the same element is not a bar, and scrolls away with the page. */
+nav.tabs:has([aria-current="page"]),nav.tabs[role="tablist"],nav.tabs[aria-label="This slice"]{position:sticky;
+top:0;z-index:15;padding-top:6px;background:var(--ground)}
+html{scroll-padding-top:64px}
 """
 
 

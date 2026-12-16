@@ -229,7 +229,15 @@ SCRIPT = BOARD_SCRIPT + """
   if (first || !location.hash) show(first || '', false);
   document.addEventListener('click', event => {
     const tab = event.target.closest('.tabs [data-tab]');
-    if (tab) { show(tab.dataset.tab, true); return; }
+    if (tab) {
+      // With the bar held at the top of the window, the tab chosen starts under it: left where the last
+      // one was scrolled to, a short tab opened past its own end and the page jumped to wherever it fitted.
+      const bar = tab.closest('.tabs'), held = bar.getBoundingClientRect().top <= 1;
+      show(tab.dataset.tab, true);
+      const panel = held && document.querySelector('section.tab:not([hidden])');
+      if (panel) window.scrollTo(0, window.scrollY + panel.getBoundingClientRect().top - bar.offsetHeight);
+      return;
+    }
     const link = event.target.closest('a[href^="#"]');
     const named = link && (link.getAttribute('href').match(/^#tab-([a-z]+)$/) || [])[1];
     if (named && tabs.some(one => one.dataset.tab === named)) { show(named, true); event.preventDefault(); return; }

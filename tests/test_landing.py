@@ -207,7 +207,10 @@ class RedTrunkTest(Harbour):
     def test_a_fix_whose_gate_fails_is_refused_with_why_rather_than_left_waiting(self) -> None:
         self.queue_fix()
         harbourmaster = self.load("harbourmaster")
-        harbourmaster.gate = lambda: [sys.executable, "-c", "import sys; print('verify: red'); sys.exit(1)"]
+        # The fix's own fault: the gate fails with its file in the tree and passes on trunk without it. A gate
+        # that fails on trunk too is trunk's, and the branch waits for it (`test_trunk_fails_by_itself`).
+        harbourmaster.gate = lambda: [sys.executable, "-c", "import os, sys; print('verify: red'); "
+                                                             "sys.exit(1 if os.path.exists('ci.txt') else 0)"]
         landed = harbourmaster.landings()
         self.assertEqual([entry.kind for entry in landed], ["land-refused"], [entry.fields for entry in landed])
         self.assertEqual(list((self.root / ".slipwai/run/landing").glob("*.json")), [], "said once, not every pass")

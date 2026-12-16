@@ -293,6 +293,14 @@ def prompt(job: str, worktree: Path, branch: str, told: dict) -> str:
                 f"{' (' + told['url'] + ')' if told.get('url') else ''}. This is attempt {told['attempt']}.")
         if told.get("log"):
             said += f" The failed run's log is at {told['log']}."
+        if told.get("gate"):
+            # No CI run to read: trunk's CI was green when it was pushed, and the project's own gate, run on
+            # this machine since, fails with nothing new on trunk.
+            said += (f" No CI run shows this: it is the project's own full gate (`make verify`), run on this "
+                     f"machine, that fails on trunk as it stands, and it said: {told['gate']} Run that check "
+                     f"here to see it fail. A gate that passed when trunk was pushed and fails now is often a "
+                     f"test that reads the machine's date or clock, or one timed on a busy machine: make the "
+                     f"test hold whatever the day and the load, without weakening what it asserts.")
         if told.get("slice"):
             said += (f" It went red with the merge of slice {told['slice']} (fairway {told.get('fairway')})"
                      f"{', which moved trunk from ' + told['onto'] if told.get('onto') else ''}; reverting that "
@@ -541,7 +549,8 @@ def trunk_turn(state: str, said: dict, harbour: list[logs.Entry], broke: Callabl
                                        f"mender's {attempts()} attempt(s) did not clear it; the last: {before}. "
                                        f"A person decides what happens; no merge is granted until trunk is green")}
     return {"commit": red, "job": said.get("job", ""), "url": said.get("url", ""), "attempt": attempt,
-            "before": before, **({"note": note} if note else {}), **broke(red)}
+            "before": before, **({"note": note} if note else {}),
+            **({"gate": str(said["gate"])[:4000]} if said.get("gate") else {}), **broke(red)}
 
 
 def stamp(instant: str) -> str:

@@ -229,7 +229,16 @@ SCRIPT = BOARD_SCRIPT + """
   if (first || !location.hash) show(first || '', false);
   document.addEventListener('click', event => {
     const tab = event.target.closest('.tabs [data-tab]');
-    if (tab) { show(tab.dataset.tab, true); return; }
+    if (tab) {
+      // The tab chosen starts under the bar, wherever the page was: left where the last one was scrolled
+      // to, a short tab opened past its own end; and pressed from the top, it opened below the window.
+      const bar = tab.closest('.tabs'), held = bar.getBoundingClientRect().top <= 1;
+      show(tab.dataset.tab, true);
+      const panel = document.querySelector('section.tab:not([hidden])');
+      const top = panel ? panel.getBoundingClientRect().top : 0;
+      if (panel && (held || top > innerHeight * 0.6)) window.scrollTo(0, scrollY + top - bar.offsetHeight);
+      return;
+    }
     const link = event.target.closest('a[href^="#"]');
     const named = link && (link.getAttribute('href').match(/^#tab-([a-z]+)$/) || [])[1];
     if (named && tabs.some(one => one.dataset.tab === named)) { show(named, true); event.preventDefault(); return; }
@@ -723,9 +732,12 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("decisions", f'Decisions<span class="count" data-decisions-unread{"" if decisions[1] else " hidden"}>'
                           f"{decisions[1]} to review</span>", decisions[0]),
             ("next", "Next features", next_features(root, ideas or []))]
-    inner = (f"{where}{band('trunk', trunk)}<div id=\"session-home\" hidden>{landed}</div>"
+    # The bar leads the page and its tabs follow what stands on every one of them: under the strip it was a
+    # window's height down, and nobody could change tab without scrolling to it first.
+    bar, cut, panels = tabs_html(scoped.tabs(tabs) if scoped else tabs).partition("</nav>")
+    inner = (f"{bar}{cut}{where}{band('trunk', trunk)}<div id=\"session-home\" hidden>{landed}</div>"
              f"{'' if adopting else band('expect', expect_card(found))}{band('head', scoped.head) if scoped else ''}"
-             f"{tabs_html(scoped.tabs(tabs) if scoped else tabs)}{scoped.outside if scoped else ''}{console_card()}"
+             f"{panels}{scoped.outside if scoped else ''}{console_card()}"
              f"{agent_panel()}")
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"

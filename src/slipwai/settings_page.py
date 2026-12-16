@@ -55,7 +55,8 @@ SCRIPT = """
     const form = card.querySelector('form'), said = card.querySelector('.said');
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const body = {runs_on: form.runs_on.value, model: form.model ? form.model.value : ''};
+      const body = {runs_on: form.runs_on.value, model: form.model ? form.model.value : '',
+                    model_of: form.model_of ? form.model_of.value : ''};
       const answer = await fetch('/settings/save', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                                     body: JSON.stringify(body)});
       said.textContent = await answer.text(); said.hidden = false;
@@ -167,7 +168,8 @@ def model_field(settings: Settings, now: Launch | None) -> str:
     rows = "".join(f'<option value="{esc(str(v.get("value")))}"{" selected" if v.get("value") == set_to else ""}>'
                    f'{esc(str(v.get("name")))}</option>' for v in options.get("values") or [])
     return (f'<div class="model"><label for="model">{esc(str(options.get("name") or "Model"))}, as '
-            f'{esc(now.name)} offers it</label><select id="model" name="model">{rows}</select></div>')
+            f'{esc(now.name)} offers it</label><select id="model" name="model">{rows}</select>'
+            f'<input type="hidden" name="model_of" value="{esc(now.key)}"></div>')
 
 
 def page(settings: Settings, found: list[Launch], now: Launch | None) -> str:
@@ -246,11 +248,15 @@ def route_post(bridge: Any, where: str, held: dict) -> bool:
         return True
     settings.runs_on = runs_on
     model = str(held.get("model") or "")
-    if model and runs_on != AUTO and not machine_policy.allows_model(runs_on, model):
+    # The model is the agent's whose list it was picked from — the one the page showed, which on Auto is the
+    # agent Auto came to. Saved under *Runs on* it was dropped on Auto, and the page went back to the agent's own.
+    model_of = str(held.get("model_of") or "")
+    model_of = model_of if model_of in keys else "" if runs_on == AUTO else runs_on
+    if model and model_of and not machine_policy.allows_model(model_of, model):
         bridge.send(400, f"{model} is not a model this machine's policy allows", "text/plain; charset=utf-8")
         return True
-    if model and runs_on != AUTO:
-        settings.models[runs_on] = model
+    if model and model_of:
+        settings.models[model_of] = model
     write(settings)
     bridge.send(200, "saved", "text/plain; charset=utf-8")
     return True

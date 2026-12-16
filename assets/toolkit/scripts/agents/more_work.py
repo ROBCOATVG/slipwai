@@ -303,10 +303,28 @@ def carry() -> int:
             print(f"more work: put back {', '.join(back)}, which the stage's commit took with it", flush=True)
 
 
+def again(slug: str) -> str:
+    """A person's *Plan it again*: the idea's tries afresh. What was done.
+
+    Where its chart is on a branch trunk's gate refused, that branch goes back to the gate as it is. It was
+    left refused with its reason wiped, so the next pass sent a session to mend a chart with nothing said to
+    be wrong with it: three such sessions each committed nothing, and the idea was spent again within
+    minutes of being asked for. The gate is what says whether the chart is at fault, and a refusal that was
+    trunk's own failure, or one a person has since dealt with, is answered by asking it again."""
+    import landing  # noqa: PLC0415 — beside this script; asked only where a branch is handed on
+
+    said = state().get(slug, {})
+    branch = str(said.get("branch", ""))
+    if said.get("at") == REFUSED and branch and landing.git("rev-parse", "--verify", "--quiet", branch).returncode == 0:
+        note(slug, tries=0, why="", at=LANDING, handed=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        return f"more work: {landing.hand_on(branch, f'More work {slug}')}"
+    note(slug, tries=0, why="")
+    return start() or f"more work: docs/intake/{slug} has its tries afresh"
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] == ["--again"] and len(argv) == 2:
-        note(argv[1], tries=0, why="")
-        print(start() or f"more work: docs/intake/{argv[1]} has its tries afresh")
+        print(again(argv[1]))
         return 0
     if argv == ["--run"]:
         try:

@@ -66,7 +66,7 @@ class CheckoutTest(BoardTest):
         self.assertIn("This checkout is 3 commits behind the forge's main", band)
         self.assertIn("git pull --ff-only", band)
         page = self.get("/voyage")[1]
-        self.assertLess(page.index('id="checkout"'), page.index('<nav class="tabs" role="tablist"'))
+        self.assertLess(page.index('id="checkout"'), page.index('<section class="tab"'))
 
     def test_commits_only_the_local_trunk_has_are_waiting_on_you_by_subject(self) -> None:
         self.commit("D499: <b>a decision</b> made here", "decision.md")

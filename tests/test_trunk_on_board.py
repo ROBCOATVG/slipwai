@@ -104,8 +104,10 @@ class RedTrunkTest(TrunkBoardTest):
         self.assertIn("No merge is granted until trunk is green", band)
         self.assertIn("has not started yet", band)
         page = self.get("/voyage")[1]
-        self.assertLess(page.index('data-band="trunk"'), page.index('<nav class="tabs" role="tablist"'),
+        self.assertLess(page.index('data-band="trunk"'), page.index('<section class="tab"'),
                         "above the tabs, not in one")
+        self.assertLess(page.index('<nav class="tabs" role="tablist"'), page.index('data-band="trunk"'),
+                        "and the bar leads the page, so a tab is never a scroll away")
         self.assertIn(f"Trunk is red at {RED[:8]}", page)
 
     def test_a_green_trunk_is_quiet_and_turning_red_is_swapped_in_by_the_poll_not_a_reload(self) -> None:

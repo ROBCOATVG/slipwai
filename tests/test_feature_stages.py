@@ -108,8 +108,10 @@ class FurtherFeatureTest(unittest.TestCase):
         self.assertIsNotNone(steps[0].session)
         self.assertEqual(steps[0].about, FURTHER)
         self.chart.write_text(CHART + f"  S2:\n    fairway: a\n    feature: {FURTHER}\n", encoding="utf-8")
+        self.assertEqual(len(launch_steps(self.root)), 3, "charted, and its split wrote no document")
+        (self.root / "specs" / FURTHER / "story-split.md").write_text("# Split\n", encoding="utf-8")
         self.assertEqual([one.argv for one in launch_steps(self.root)][-1], CRUISE)
-        self.assertEqual(len(launch_steps(self.root)), 2, "its own slices are charted: enable and cast off")
+        self.assertEqual(len(launch_steps(self.root)), 2, "charted and split: enable and cast off")
 
     def test_the_storyboard_drawn_is_the_further_feature_s_and_an_earlier_one_is_not_it(self) -> None:
         self.assertEqual(drawing_of(self.root), FURTHER)

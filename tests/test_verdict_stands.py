@@ -79,7 +79,7 @@ class StandsTest(unittest.TestCase):
         record_verdict(self.root, "001-boats", "approved")
         before = fingerprints(self.root)
         self.page("total.html", "Basket", "Changed")
-        self.assertEqual(withdraw(self.root, before), ["Basket — Shown"])
+        self.assertEqual(withdraw(self.root, before), ["total — Shown"], "two pages titled Basket: named by file")
         self.assertIn("- Empty — approved", self.verdicts(), "the other page called Basket keeps its verdict")
 
     def test_a_verdict_from_before_pages_were_recorded_is_matched_by_a_name_only_one_page_has(self) -> None:

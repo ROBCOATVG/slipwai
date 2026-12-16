@@ -7,6 +7,8 @@ folder at the front door. It is read here, in one place, so the Voyage window's 
 upstream stop that approves without a person, and `slipwai brief check` cannot each read a page their own
 way: two readings of "drawn" were once a storyboard the board offered to approve and then could not.
 """
+# budget: 365 — beside the one reading of a page, the one naming of its surface: two pages that share a
+# name are told apart here, where every writer of `mock-states.md` asks, and not in each of them.
 from __future__ import annotations
 
 import hashlib
@@ -43,6 +45,31 @@ def _surface_name(title: str, stem: str) -> str:
         if mark in title:
             title = title.split(mark)[-1].strip()
     return title or stem
+
+
+def surface_names(pages: list[Path]) -> dict[Path, str]:
+    """Each page's surface name, no two the same. A title is read after its last dash (`Mock-up: Orders —
+    Confirmation` is Confirmation), so four pages titled `<surface> — <product>` were four surfaces all
+    called by the product, and `mock-states.md` held four blocks under one name of which every reader kept
+    the last. Pages that share a name are called by the part of their title before the dash, and by their
+    file name where that is shared too."""
+    names = {page: decided_states(page)[0] for page in pages}
+    for name in {one for one in names.values() if list(names.values()).count(one) > 1}:
+        shared = [page for page in pages if names[page] == name]
+        firsts = {page: _first_part(page) for page in shared}
+        distinct = len(set(firsts.values())) == len(shared) and all(firsts.values())
+        for page in shared:
+            names[page] = firsts[page] if distinct else page.stem
+    return names
+
+
+def _first_part(page: Path) -> str:
+    title = _TITLE.search(page.read_text(encoding="utf-8", errors="replace"))
+    plain = re.sub(r"^\s*mock(-?up)?:\s*", "", _plain(title.group(1) if title else ""), flags=re.IGNORECASE)
+    for mark in ("—", " - "):
+        if mark in plain:
+            return plain.split(mark)[0].strip()
+    return ""
 
 
 def decided_states(page: Path) -> tuple[str, list[tuple[str, str]]]:
@@ -144,10 +171,11 @@ def drawn_states(root: Path, feature: str) -> list[tuple[str, list[str]]]:
     home = (root / "specs" / feature / "mockups").resolve()
     if not home.is_dir() or not home.is_relative_to((root / "specs").resolve()):
         raise ValueError(f"nothing drawn under specs/{feature}/mockups")
-    found = [page_states(page) for page in surface_pages(home)]
-    if not found:
+    pages = surface_pages(home)
+    if not pages:
         raise ValueError(f"nothing drawn under specs/{feature}/mockups")
-    return found
+    names = surface_names(pages)
+    return [(names[page], page_states(page)[1]) for page in pages]
 
 
 def record_verdict(root: Path, feature: str, verdict: str, reason: str = "", by: str = "") -> str:
@@ -176,8 +204,10 @@ def record_verdict(root: Path, feature: str, verdict: str, reason: str = "", by:
                for page in planned_pages(home)]
     lines += framed + ([""] if framed else [])
     earlier = named_before(home / "mock-states.md")
-    for page in surface_pages(root / "specs" / feature / "mockups"):
-        name, states = decided_states(page)
+    pages = surface_pages(root / "specs" / feature / "mockups")
+    names = surface_names(pages)
+    for page in pages:
+        name, states = names[page], decided_states(page)[1]
         # A state the earlier verdict named and the page's headings do not — one added by a decision, or one whose
         # heading the reader cannot see — is kept: manda's re-approval of 002 dropped S56's `Changed in another
         # window`, approved under D362, and trunk went red on a split that delivers it.

@@ -87,6 +87,17 @@ def every_state(text: str) -> dict[str, dict[str, str]]:
     return found
 
 
+def doubled(text: str, where: str) -> list[str]:
+    """A surface name that heads two blocks. The readers above keep one block per name, so the later block
+    replaced the earlier and its approved states were gone: four pages all titled for the product were one
+    surface with the last page's states, and three pages' approvals vanished without a word."""
+    names = [heading.group("name") for heading in SURFACE.finditer(text)]
+    return [f"{where}: `## Surface: {name}` heads {names.count(name)} blocks. One surface has one name: a "
+            f"second block under it replaces the first, and the first's approved states are held by nothing. "
+            f"Give each page a `<title>` that is its own surface's name, then approve the storyboard again"
+            for name in sorted(set(names)) if names.count(name) > 1]
+
+
 def built(text: str, lines: re.Pattern[str] = BUILT) -> dict[str, str]:
     """Every name a built surface answers to — its page's title, and each half of `<surface> — <state>` —
     against the page that shows it. Only ever read to say why a slice may not name one. With `PLANNED`, the
@@ -178,6 +189,7 @@ def main() -> int:
         if not split.is_file():
             continue
         checked += 1
+        found.extend(doubled(states.read_text(encoding="utf-8"), states.relative_to(ROOT).as_posix()))
         found.extend(faults(states.read_text(encoding="utf-8"), split.read_text(encoding="utf-8"),
                             split.relative_to(ROOT).as_posix()))
     if found:

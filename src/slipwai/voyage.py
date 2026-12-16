@@ -64,8 +64,8 @@ STROKES = {"done": ("#0f6b6b", "3", ""), "working": ("#8a6d24", "3", ""),
            # Another feature's slice, on a window about one feature: there, and quiet.
            "dim": ("#d6d6d6", "1", "opacity=35;")}
 MODEL = "docs/event-model/model.yaml"
-#: What a slice id looks like, the shape `check-dispatch` reads: `S10`, `L04`, `SB7V`.
-SLICE_ID = r"[A-Z]{1,5}\d{1,3}[A-Z]{0,2}"
+#: What a slice id looks like, the shapes `check-dispatch` reads: `S10`, `L04`, `SB7V`, and `JV-01`.
+SLICE_ID = r"[A-Z]{1,5}-?\d{1,3}[A-Z]{0,2}"
 DRAWIO = "docs/event-model/model.drawio"
 #: draw.io's read-only viewer, and where a copy of it is kept once fetched.
 VIEWER_URL = "https://viewer.diagrams.net/js/viewer-static.min.js"
@@ -81,7 +81,7 @@ def cell_id(slice_id: str) -> str:
 def titles(root: Path, feature: str) -> dict[str, str]:
     """What each slice is called. The chart carries ids and nothing a person would say.
 
-    **The model's `name` first**, `- id: L04` then `name: Name the owner of access removal`, because it is
+    **The model's `name` first**, `- id: L04` and the `name:` among its own keys, because it is
     what the drawio captions the slice with, and a card that called it something else from the picture
     above it would be two names for one thing. Then the split, for a project with no model: the candidates
     table is the one that matters, `| S10 | Appoint a moderator |` under a `Value` heading. The same cell
@@ -108,9 +108,9 @@ def titles(root: Path, feature: str) -> dict[str, str]:
             found[cells[0]] = cells[1]
     model = root / MODEL
     if model.is_file():
-        named = re.findall(rf"^\s*-\s*id:\s*['\"]?({SLICE_ID})['\"]?\s*\n\s+name:\s*['\"]?([^'\"\n]+?)['\"]?\s*$",
+        named = re.findall(rf"^( *)-\s*id:\s*['\"]?({SLICE_ID})['\"]?\s*\n(?:\1  .*\n)*?\1  name:\s*(.+?)\s*$",
                            model.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
-        found.update({slice_id: title.strip() for slice_id, title in named})
+        found.update({slice_id: title.strip("'\"") for _, slice_id, title in named})
     return found
 
 

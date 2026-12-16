@@ -161,6 +161,19 @@ class SettingsPageTest(BoardTest):
         self.assertEqual(read(self.file).models, {"opencode": "b"})
         self.assertIn('<option value="b" selected>B</option>', self.get("/settings")[1])
 
+    def test_a_model_picked_on_auto_is_kept_for_the_agent_auto_came_to(self) -> None:
+        """On Auto the model was dropped at the save, and the page went back to the agent's own choice."""
+        offered = [{"id": "model", "name": "Model", "current": "a", "values": [{"name": "A", "value": "a"},
+                                                                              {"name": "B", "value": "b"}]}]
+        write(Settings(runs_on="opencode", offered={"opencode": offered}), self.file)
+        self.assertIn('<input type="hidden" name="model_of" value="opencode">', self.get("/settings")[1])
+        held = {"runs_on": "auto", "model": "b", "model_of": "opencode"}
+        self.assertEqual(self.post("/settings/save", held)[0], 200)
+        self.assertEqual(read(self.file).models, {"opencode": "b"})
+        # A list shown for one agent is not saved against the agent just chosen in its place.
+        self.assertEqual(self.post("/settings/save", {**held, "runs_on": "goose", "model": "a"})[0], 200)
+        self.assertEqual(read(self.file).models, {"opencode": "a"})
+
 
 if __name__ == "__main__":
     unittest.main()

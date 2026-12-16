@@ -745,6 +745,71 @@ def take_the_merge() -> tuple[bool, str]:
         time.sleep(MERGE_POLL)
 
 
+#: How a refusal begins where it is trunk that fails the gate and not the branch asked about.
+TRUNK_FAILS = "trunk fails the full gate by itself"
+#: Where the gate is run on trunk alone, beside the merge's own scratch worktree, and where what it found is
+#: kept: the commit, why, and when. Kept for a while and not for ever, because a gate can fail by the clock.
+TRUNK_SCRATCH = logs.run_dir(ROOT) / "merge-trunk"
+TRUNK_GATE = logs.run_dir(ROOT) / "trunk-gate.json"
+TRUNK_GATE_HOLDS = 6 * 3600
+
+
+def trunk_gate() -> dict:
+    """What the gate last said of trunk alone on this machine, where that is still worth believing: the commit
+    it was run on, whether it passed, and why not. Nothing once it is older than `TRUNK_GATE_HOLDS`."""
+    try:
+        held = json.loads(TRUNK_GATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    fresh = isinstance(held, dict) and time.time() - float(held.get("at", 0)) < TRUNK_GATE_HOLDS
+    return held if fresh else {}
+
+
+def trunk_fails(onto: str) -> str:
+    """Why trunk fails the project's gate with nothing rebased onto it, or `""` where it passes.
+
+    Asked when a branch's gate has failed. A branch was always blamed for that. One project's trunk began to
+    fail the day after its last merge — a test read the machine's date — while its CI, which had run the day
+    before, still said green. Every branch queued after that was refused for a failure none of them had
+    touched: four pieces of confirmed feedback used all their tries, and the sessions sent to mend each
+    rightly changed nothing. Nothing had looked at trunk since its last push.
+
+    One gate on trunk, in a worktree of its own, kept by commit so a queue of branches asks once."""
+    commit = git("rev-parse", onto).stdout.strip() or onto
+    known = trunk_gate()
+    if known.get("commit") == commit:
+        return str(known.get("why", ""))
+    git("worktree", "remove", "--force", str(TRUNK_SCRATCH))
+    made = git("worktree", "add", "--quiet", "--detach", str(TRUNK_SCRATCH), commit)
+    if made.returncode != 0:
+        return ""  # trunk could not be looked at: the branch is answered as it always was
+    try:
+        done = gated(TRUNK_SCRATCH)
+    finally:
+        git("worktree", "remove", "--force", str(TRUNK_SCRATCH))
+    why = gate_said(done.stdout + done.stderr) if done.returncode != 0 else ""
+    TRUNK_GATE.parent.mkdir(parents=True, exist_ok=True)
+    TRUNK_GATE.write_text(json.dumps({"commit": commit, "why": why, "at": time.time()}), encoding="utf-8")
+    if why:
+        print(f"harbourmaster: trunk at {commit[:8]} fails the full gate by itself: {why[:300]}", flush=True)
+    return why
+
+
+def waiting_on_trunk() -> set[str]:
+    """The queued branches already gated against the trunk that fails by itself, which are not gated again
+    until trunk moves: each gate is a whole `make verify`, and the answer would be the same."""
+    held = trunk_gate()
+    same = held.get("why") and held.get("commit") == git("rev-parse", base()).stdout.strip()
+    return {str(one) for one in held.get("waits") or []} if same else set()
+
+
+def wait_on_trunk(branch: str) -> None:
+    held = trunk_gate()
+    if held:
+        held["waits"] = sorted({*(held.get("waits") or []), branch})
+        TRUNK_GATE.write_text(json.dumps(held), encoding="utf-8")
+
+
 def gated(where: Path) -> subprocess.CompletedProcess[str]:
     """The project's gate in the scratch worktree, renewing the merge ref while it runs.
 
@@ -1221,6 +1286,10 @@ def land(branch: str, spent: dict[str, int], fairway: str = "") -> tuple[str, st
         if done.returncode != 0 and gate_mended(branch, onto, gate_said(done.stdout + done.stderr)):
             done = gated(SCRATCH)
         spent["gate_s"] = spent.get("gate_s", 0) + round(time.monotonic() - started)
+        if done.returncode != 0 and (theirs := trunk_fails(onto)):
+            # Not the branch's failure: trunk fails this gate with nothing rebased onto it. The branch is not
+            # judged, nothing is counted against it, and trunk is red until something lands that mends it.
+            return "", f"{TRUNK_FAILS}, so {branch} was not judged: {theirs}", True, "", False
         if done.returncode != 0:
             # Said where the mender had a hand in the tree, because the branch may pass this gate as it is
             # and a slice told only that the gate failed looks for a fault it does not have.
@@ -1475,6 +1544,12 @@ def watch_trunk() -> tuple[str, list[logs.Entry], str, dict]:
     minute is one nobody reads, and the fifteenth says nothing the first did not.
     """
     verdict, said = trunk_ci(trunk())
+    # Trunk that fails the gate here is red whatever its CI last said: that verdict is of the day it was
+    # pushed, and a gate can start failing with no push at all. Until trunk moves, which is what a mend does.
+    here = trunk_gate()
+    if here.get("why") and here.get("commit") == git("rev-parse", base()).stdout.strip():
+        verdict, said = "red", {"commit": here["commit"], "job": "the full gate, run on this machine", "url": "",
+                                "why": f"trunk fails the full gate by itself: {here['why']}", "gate": here["why"]}
     why = str(said.get("why", ""))
     was = last_trunk_word()
     if verdict == "red" and was != "trunk-red":
@@ -1674,6 +1749,13 @@ def answer(entry: logs.Entry, trunk_state: str = "unverified", trunk_why: str = 
         return [logs.entry("refused", harbour=True, fairway=fairway, request=request, why=owed,
                            resolve=True, slice=slice_id, **spent)]
     commit, fault, resolvable, note = merge(slice_id, spent, fairway)
+    if fault.startswith(TRUNK_FAILS):
+        # The gate that failed was trunk's own (`trunk_fails`): answered as a red trunk is, so the captain
+        # parks until it is green rather than going back into a berth for a failure that is not the slice's.
+        return [logs.entry("refused", harbour=True, fairway=fairway, request=request,
+                           why=f"trunk is red: {fault}. Nothing merges onto it until it is green, and the "
+                               f"queue drains the moment it is",
+                           resolve=False, waiting=GREEN_TRUNK, slice=slice_id, **spent)]
     if fault:
         # `resolve` says whether going back into the berth could change the answer. A captain reads it to
         # decide between another turn and a park, which is the difference between a conflict it can fix and
@@ -1907,7 +1989,16 @@ def landings() -> list[logs.Entry]:
                                     why="not a stage's own branch, so it is not one to land unasked"))
             path.unlink(missing_ok=True)
             continue
+        if branch in waiting_on_trunk():
+            continue  # gated once against this trunk, which fails by itself: it waits for trunk to move
         commit, fault, _resolvable, note = merge_branch(branch)
+        if fault.startswith(TRUNK_FAILS):
+            # Trunk's failure, not this branch's: it stays queued and nothing is written against it. The
+            # branches behind it are still gated, once each, because one of them may be the mend: a queue
+            # that stopped at the first to fail would hold the fix behind the work that waits for it.
+            wait_on_trunk(branch)
+            print(f"harbourmaster: {branch} waits: {fault[:200]}", flush=True)
+            continue
         path.unlink(missing_ok=True)
         if fault:
             found.append(logs.entry("land-refused", harbour=True, branch=branch, why=fault))

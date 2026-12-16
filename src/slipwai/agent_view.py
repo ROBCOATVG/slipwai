@@ -13,7 +13,8 @@ An agent with no conversation says so in a line: `none` on the opener is that li
 
 Remembered across the reload a press makes, so answering from the panel does not close it. On a wide screen
 it sits beside the board, which makes room for it, and opens by itself on the first thing that holds work up;
-on a narrow one it slides over the board when asked for.
+on a narrow one it slides over the board when asked for. A stage the board is running opens it on that
+stage's session, on any screen, until the person closes it.
 """
 from __future__ import annotations
 
@@ -56,6 +57,11 @@ SCRIPT = """
   // The board's own session: its card lives in a hidden holder and is moved in here whole when it is opened,
   // so its log, its reply box and its Stop keep the page's handlers. It goes home before anyone else is shown.
   const session = () => document.getElementById('fitting'), home = document.getElementById('session-home');
+  // When the stage this page loaded on began, or 0 with none running: closing the panel on a running stage
+  // is remembered for that stage alone, so the next one opens it again.
+  const lit = session() && session().querySelector('[data-state]');
+  const going = lit && lit.dataset.state === 'running';
+  const began = going ? Date.now() / 1000 - Number(lit.dataset.seconds || 0) : 0;
   const sendHome = () => { const one = session(); if (one && home && one.parentNode === about) home.appendChild(one); };
   const show = (said, full) => {
     sendHome();
@@ -81,7 +87,8 @@ SCRIPT = """
   };
   document.addEventListener('click', event => {
     if (event.target.closest('[data-agent-close]')) {
-      sendHome(); view.hidden = true; document.body.classList.remove('agent-open'); keep({closed: true}); return; }
+      sendHome(); view.hidden = true; document.body.classList.remove('agent-open');
+      keep({closed: true, shut: began}); return; }
     if (event.target.closest('[data-agent-session], a[href="#fitting"]')) {
       event.preventDefault(); openSession(); return; }
     const opener = event.target.closest('[data-agent-open]');
@@ -94,12 +101,17 @@ SCRIPT = """
   };
   let kept = null;
   try { kept = JSON.parse(sessionStorage.getItem('agent-view') || 'null'); } catch (fault) {}
-  if (kept && kept.session) openSession();
+  // A stage that is running shows what it is saying without a press: its log was in the middle of the page
+  // once, and moved in here it was a draft or a plan going on behind a button nobody knew to press.
+  const shut = kept && kept.closed && began && Math.abs((kept.shut || 0) - began) < 30;
+  const running = began && !shut && (!kept || kept.closed);
+  if (running || (kept && kept.session)) openSession();
   else if (kept && !kept.closed) { const card = asked(kept.key); show(kept, card && card.querySelector('template')); }
   // Nothing remembered, and room beside the board: open on whoever is asking first, so the question, what
   // is known about it and where to answer are on the screen without a press.
   const openers = [...document.querySelectorAll('.ask-card.holds [data-agent-open]')];
-  const first = !kept && window.innerWidth >= 1500 && openers.find(one => JSON.parse(one.dataset.agentOpen).src);
+  const wide = !kept && !running && window.innerWidth >= 1500;
+  const first = wide && openers.find(one => JSON.parse(one.dataset.agentOpen).src);
   if (first) openAgent(first);
 })();
 """

@@ -175,6 +175,13 @@ class InboxTest(unittest.TestCase):
         for kept in ("ask-found", "ask-say", "Show its own lines"):
             self.assertIn(kept, full)
 
+    def test_a_running_stage_opens_the_agent_view_on_its_session(self) -> None:
+        # The log of a draft or a plan was behind a press on "Board session", so a stage ran with nothing said.
+        self.assertIn("if (running || (kept && kept.session)) openSession();", agent_view.SCRIPT)
+        self.assertIn("lit.dataset.state === 'running'", agent_view.SCRIPT)
+        # Closed on a running stage, it stays closed for that stage and no longer.
+        self.assertIn("keep({closed: true, shut: began})", agent_view.SCRIPT)
+
     def test_the_conversation_in_the_agent_view_is_asked_for_as_this_window(self) -> None:
         """One project's captain opened on *This project has no stream called quest*: the frame was fetched
         with no seat, so the board answered for the folder another window was looking at."""

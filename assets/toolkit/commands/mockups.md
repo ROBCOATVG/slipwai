@@ -284,17 +284,24 @@ Then what follows, depending on what was in the directory.
   because that is what the person approved by playing. Where the prototype does not show the state, draw it
   in the same look, from the sentence and the note. Where no prototype came with it, draw it in the
   handed-over look.
-- **A hand-over is improved where the review says it has to be.** Not drawing a person's mock-up again was
-  never leave to let a gap stand in it. Where a finding's resolution needs no person — a state the
-  specification requires and no page has, words that differ from the specification's, an action with no
-  failure drawn, a rule the prototype gets wrong — **draw the resolution in**: the missing state added as an
-  article of its own with `data-decided="proposed"`, the state that was wrong put right, everything the
-  finding does not concern left exactly as it was handed over. Where a finding needs a person — every
-  Blocker, and anything under `## Questions` — draw that state as it was handed over and leave the finding
-  and the question open: drawing one answer is giving it. Under each finding you drew in, add a line
-  `Drawn: <page> — <state>`, and list every improvement under `## Improved` in `research.md`, one line each:
-  the surface, the state, what changed, the finding it answers. A person approving the storyboard is
-  approving those lines with it, so none of them may be missing.
+- **The storyboard is complete: every surface, and every state of it, drawn.** Not drawing a person's
+  mock-up again was never leave to let a gap stand in it, and a review that lists a missing state has not
+  drawn it. When this stage ends, every surface the specification implies has a page, and every state the
+  note names for that surface — the handed-over ones, and the ones the review found missing — is an article
+  on it with the screen in that state. A surface the hand-over has no page for is drawn, in the same look. A
+  state no page has is added as an article of its own with `data-decided="proposed"`. A state the
+  specification or the prototype shows to be wrong — words that differ from the specification's, an action
+  with no failure drawn, a rule the prototype gets wrong — is put right, and everything the finding does
+  not concern is left exactly as it was handed over. **A question does not leave a screen out.** Where a
+  finding needs a person — every Blocker, and anything under `## Questions` — a state that was handed over
+  is drawn as it was handed over, a state that is missing is drawn as you would recommend it and marked
+  `data-decided="proposed"`, and the finding and the question stay open either way: the drawing is what the
+  person answers, not the answer. Under each finding add a line `Drawn: <page> — <state>`, and list every
+  addition and change under `## Improved` in `research.md`, one line each: the surface, the state, what
+  changed, the finding it answers. A person approving the storyboard is approving those lines with it, so
+  none may be missing. The storyboard skill's gap card is for a surface the specification names that you
+  could not draw, with the reason on it; a gap card for a surface or a state you could have drawn is the
+  stage not finished.
 - **Nothing is written under `docs/design/`.** It is what the person handed over, and the record of what
   they approved. A page drawn from it or improved on it is a page beside the storyboard, and `research.md`
   says under `## Framed` which handed-over page each came from.

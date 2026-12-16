@@ -67,6 +67,19 @@ class StageTest(unittest.TestCase):
         self.assertTrue((self.root / ".slipwai" / "stages" / "draft" / "session").is_file(), "kept under the board's")
         self.assertTrue(stage.said()["done"])
 
+    def test_a_stage_that_ended_undone_is_asked_to_carry_on_before_it_is_called_short(self) -> None:
+        left = ["the split is not written", "the split is not written", ""]
+        stage = StageSession(self.root, "draft", "docs/prd.md", launch=STAND_IN, after=lambda: left.pop(0), again=2)
+        fitting = Fitting(self.root, [Step([], "Drafting.", lambda code: f"ended {code}", "draft", session=stage.run)])
+        fitting.thread.start()
+        said = finished(fitting)
+        self.assertEqual(said["code"], 0, "undone twice, done at the third asking")
+        self.assertEqual(sum("Asking the session to carry on." in line for line in said["lines"]), 2)
+        never = StageSession(self.root, "draft", "docs/prd.md", launch=STAND_IN, after=lambda: "still not", again=1)
+        fitting = Fitting(self.root, [Step([], "Drafting.", lambda code: f"ended {code}", "draft", session=never.run)])
+        fitting.thread.start()
+        self.assertEqual(finished(fitting)["code"], 1, "asked once more, and then it is short")
+
     def test_a_question_is_a_card_the_board_answers_and_a_stop_ends_the_stage(self) -> None:
         stage = StageSession(self.root, "draft", "ask", launch=STAND_IN)
         fitting = Fitting(self.root, [Step([], "Drafting.", lambda code: f"ended {code}", "draft", session=stage.run)])

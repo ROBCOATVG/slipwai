@@ -346,7 +346,7 @@ def stages(root: Path, receipt: dict | None = None, fleet: dict | None = None,
 
     launching = step_state(receipt, "launch")
     split = bool(counts)
-    unsplit = behind and not feature_stages.split_for(root, feature)
+    unsplit = (behind and not feature_stages.split_for(root, feature)) or bool(feature_stages.charted_unsplit(root))
     found.append(Stage("chart", "Chart & split", launching or ("done" if split and not unsplit else "todo"),
                        charted[0].relative_to(root).as_posix() if charted else "specs/<feature>/chart.yaml",
                        "make launch (the board's Continue the build)",

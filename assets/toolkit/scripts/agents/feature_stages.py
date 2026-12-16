@@ -170,6 +170,13 @@ def split_written(root: Path, feature: str) -> bool:
     return split_for(root, feature) and (root / "specs" / feature / "story-split.md").is_file()
 
 
+def charted_unsplit(root: Path) -> str:
+    """The feature in hand where a chart holds its slices and its split wrote no document, or `""`: there is
+    a launch to finish and nothing to cast off, whatever the chart holds."""
+    named = name_in_hand(root)
+    return named if named and split_for(root, named) and not split_written(root, named) else ""
+
+
 def approved_for(root: Path, feature: str) -> bool:
     """Whether a person has given `feature`'s storyboard its verdict and parked nothing: a state approved, or
     the written answer that it has no surface. What the model is made from, so what the model waits on."""

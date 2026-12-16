@@ -14,7 +14,8 @@ through it from the board as well.
 """
 from __future__ import annotations
 
-# budget: 410 — a stage run, a turn of conversation and a message queued for one, and the routes that answer them
+# budget: 425 — a stage run, a turn more where it ended undone, a turn of conversation and a message queued
+# for one, and the routes that answer them
 # — the card, the stop, what is said, Carry on and Discard — beside the session they act on; and what a stage
 # says where its agent's handshake is refused for want of a sign-in, which names that agent and how to switch.
 import contextlib
@@ -103,13 +104,20 @@ def init_of(root: Path) -> str:
     return f"{delivery}/init" if isinstance(delivery, str) and delivery not in ("", ".") else "init"
 
 
+#: What a session is told where it ended its turn with the stage's work not done.
+CARRY_ON = ("The stage is not finished: {left}\n\nCarry on from where you stopped, in this turn. If you were "
+            "waiting on a delegate, do not wait again: read what it wrote, or do that part yourself. End the turn "
+            "only when the stage's work is done, or a park says what a person has to decide.")
+
+
 class StageSession:
     """One stage over the protocol: run by a step in place of a child, said into the step's lines, and its
     cards kept here for the page."""
 
     def __init__(self, root: Path, command: str, argument: str = "", launch: Launch | None = None,
                  limit: float = 1800.0, prompt: str = "", before: Callable[[], str] | None = None,
-                 after: Callable[[], str] | None = None, pid: str = "", stage: str | None = None) -> None:
+                 after: Callable[[], str] | None = None, pid: str = "", stage: str | None = None,
+                 again: int = 0) -> None:
         self.root, self.command, self.argument, self.limit = Path(root), command, argument, limit
         self.launch = launch
         #: The words to ask with, for a stage whose script carries its own prompt rather than a command file;
@@ -118,6 +126,9 @@ class StageSession:
         #: Why the stage cannot start, asked before anything is launched; and what the stage left undone,
         #: asked after the agent ended its turn. Each answers a sentence, or nothing where all is well.
         self.before, self.after = before, after
+        #: How many more turns the session is given where `after` says something is left: an agent that ends
+        #: its turn waiting on a delegate has ended the stage, and one launch stopped there, before its split.
+        self.again = again
         #: A pid file under `.slipwai/run/`, as the toolkit's script writes one, so another window of this
         #: project sees the stage running; and what the session is told it is, for the hooks it fires.
         self.pid, self.stage = pid, command if stage is None else stage
@@ -279,6 +290,11 @@ class StageSession:
                 if not loaded:
                     fitting.say("! The stage's session could not be loaded; this reply starts a new one.")
             stop = self.agent.turn(words, self.limit)
+            for _ in range(self.again):
+                if stop != "end_turn" or not self.after or not (left := self.after()):
+                    break
+                fitting.say(f"! {left} Asking the session to carry on.")
+                stop = self.agent.turn(CARRY_ON.format(left=left), self.limit)
             if stop == "end_turn" and self.after and (left := self.after()):
                 fitting.say(f"! {left}")
                 stop = "short"

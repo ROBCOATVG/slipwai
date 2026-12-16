@@ -20,7 +20,7 @@ import checkout_packages  # noqa: F401
 
 from slipwai.assets import TOOLKIT_ROOT
 from slipwai.drawn import drawn_states, record_verdict
-from slipwai.feature_stages import split_for, split_written
+from slipwai.feature_stages import charted_unsplit, split_for, split_written
 
 SCRIPTS = TOOLKIT_ROOT / "scripts"
 CHART = "v: 1\nfeature: 001-vote\nfairways: {}\nmarks: {}\nslices:\n  S1:\n    fairway: voting\n"
@@ -50,6 +50,13 @@ class SplitDocumentTest(Project):
         self.assertFalse(split_written(self.root, "001-vote"), "charted from the model, and no story-split.md")
         (self.feature / "story-split.md").write_text("# Split\n", encoding="utf-8")
         self.assertTrue(split_written(self.root, "001-vote"))
+
+    def test_a_chart_with_no_split_document_is_a_launch_to_finish_and_nothing_to_cast_off(self) -> None:
+        self.assertEqual(charted_unsplit(self.root), "", "nothing charted yet")
+        (self.feature / "chart.yaml").write_text(CHART, encoding="utf-8")
+        self.assertEqual(charted_unsplit(self.root), "001-vote", "the board offered Cast off the fleet here")
+        (self.feature / "story-split.md").write_text("# Split\n", encoding="utf-8")
+        self.assertEqual(charted_unsplit(self.root), "")
 
     def test_a_feature_with_no_slices_charted_is_not_split_by_a_document_alone(self) -> None:
         (self.feature / "story-split.md").write_text("# Split\n", encoding="utf-8")

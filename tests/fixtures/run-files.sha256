@@ -162,6 +162,7 @@
 # why: 2026-12-16 5f2246f619dabd40 existing.py counts the handed-over states that are said in words and not drawn, so /mockups draws them
 # why: 2026-12-16 1145b5d591bb9916 existing.py counts the handed-over states that are said in words and not drawn, so /mockups draws the screens; a small difference may stay described
 # why: 2026-12-16 08ab35791b448a9c a launch needs the split's document, the chart lands under the feature in hand, check-surfaces refuses one name on two blocks, and beside.py writes its decision as a record
+# why: 2026-12-16 294d10cca3ec158a the board and the launch share one rule for charted-and-not-split, and the launch page says a session never ends a turn waiting on a delegate
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -230,6 +231,10 @@
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  standard-memory-none  scripts/extensions/guard_harness.py
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  standard-postgres-toy-serve  scripts/extensions/guard_harness.py
 280b5705fed75cc40bc03299bba57f4751faeebca026cd738af623ff3d009597  event-modelling-memory-none  .github/PULL_REQUEST_TEMPLATE.md
+281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  event-modelling-memory-none  scripts/agents/feature_stages.py
+281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
+281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-memory-none  scripts/agents/feature_stages.py
+281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-postgres-toy-serve  scripts/agents/feature_stages.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-memory-none  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-postgres-toy-serve  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  standard-memory-none  scripts/agents/draft.py
@@ -324,10 +329,6 @@
 59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
 59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  standard-memory-none  scripts/agents/try_it.py
 59018a26d465d2fd5d7a0258b76cdcf292bd5d1e7c57fa10630042e0f547f7cc  standard-postgres-toy-serve  scripts/agents/try_it.py
-598748760c7209630da659ba43c71c2e13d1326e2e693959fcda13db7ae4c060  event-modelling-memory-none  scripts/agents/feature_stages.py
-598748760c7209630da659ba43c71c2e13d1326e2e693959fcda13db7ae4c060  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
-598748760c7209630da659ba43c71c2e13d1326e2e693959fcda13db7ae4c060  standard-memory-none  scripts/agents/feature_stages.py
-598748760c7209630da659ba43c71c2e13d1326e2e693959fcda13db7ae4c060  standard-postgres-toy-serve  scripts/agents/feature_stages.py
 5de00168cc2904860376d0aa6bda1632f17205154987599eca4ae76f70926de1  event-modelling-memory-none  scripts/event-model/validate.ts
 5de00168cc2904860376d0aa6bda1632f17205154987599eca4ae76f70926de1  event-modelling-postgres-toy-serve  scripts/event-model/validate.ts
 62df8776b0632572acdf87f5f0cfff437156dc191ad28282b27149ade66c3874  event-modelling-memory-none  scripts/event-model/board-plan.ts

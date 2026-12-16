@@ -42,7 +42,11 @@ The chart's context answer is the one that shapes the whole fleet, so it follows
 context, `Decided by: host (stage recommendation)` with `Status: awaiting human confirmation`, and the
 question posted to the first fairway's deck log for the board. On the event profile the model is that
 answer: if this session models, it runs `skills/event-modeling/references/nine-steps.md` Step 9 the same
-way. `make check-chart` refuses a split without it. Write
+way. `make check-chart` refuses a split without it. **The session is over when your turn ends, so never end a turn waiting on a delegate.** Nothing wakes this
+session again: one launch started a checklist in the background, said "waiting on the checklist" and ended,
+with the chart rendered and the split never begun. Run a delegate and read its answer in the same turn, or
+do its part yourself, and end only when `specs/<feature>/story-split.md` is written and committed, or a park
+says what a person has to decide. The script and the board both refuse to cast off without that file. Write
 each artefact as the stage produces it. Commit on the current branch when the split is written, say what was
 charted and split, and end. **Never onto trunk while a fleet is running.** The script that started this session has already put it on a branch of its own wherever a harbourmaster is running, and pushes and lands that branch when it ends; never `git switch` to trunk to commit. Typed by a person on trunk while `.slipwai/run/running/harbourmaster.pid` names a live process, `git switch -c launch/<slug>` first: a commit on local trunk that the forge has not got stops the harbourmaster bringing this checkout level, and the board then draws an older project. Do not push: casting off does, because every slice's worktree is cut from the
 remote trunk and a plan that is only in this checkout is a plan no slice can see (`scripts/agents/published.py`). A park is a line and an end, not an exit code: the script reads the tree and says

@@ -149,12 +149,11 @@ def launch_steps(where: Path) -> list[Step]:
         def unsplit() -> str:
             if feature and split_for(where, feature) and not done():
                 return (f"The session charted {feature} and wrote no specs/{feature}/story-split.md, so the "
-                        "split has not run and nothing was cast off; continue the build and it carries on "
-                        "from the split.")
+                        "split has not run and nothing is cast off until it has.")
             return "" if done() else ("The session ended without a split, so there is nothing to light a "
                                             "captain for; a park in its lines names what you have to decide.")
         steps.append(stage_step(where, "launch", feature, LAUNCH, LAUNCHING, LAUNCHING_ACP, charted, "launch",
-                                after=unsplit))
+                                after=unsplit, again=2))
     steps.append(Step([python3(), "scripts/agents/cruise.py", "--set", "enabled=true"], ENABLING, enabled, "launch"))
     steps.append(Step(CRUISE, CRUISING, cast, "launch"))
     return steps

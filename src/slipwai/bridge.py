@@ -68,7 +68,15 @@ from .dials import set_dial
 from .drawn import withdrawn
 from .errors import Busy, GenerationError
 from .feature_close import route_post as feature_post
-from .feature_stages import approved_for, extension_split, in_hand, name_in_hand, split_for, work_in_hand
+from .feature_stages import (
+    approved_for,
+    charted_unsplit,
+    extension_split,
+    in_hand,
+    name_in_hand,
+    split_for,
+    work_in_hand,
+)
 from .feedback_card import act as feedback_act
 from .film import ranged
 from .fleet import board
@@ -154,7 +162,8 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 966 — a hosted board's uploads and who is at it; Try it's Open as route;
+# budget: 977 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
+# who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
 # a person's verdict lets go of the hold their word put on the board, and a verdict withdrawn
@@ -513,8 +522,8 @@ class Bridge(BaseHTTPRequestHandler):
             return ("nothing to continue from here: a specification under specs/, written by `make draft` or "
                     "with the agent, is what the build continues from")
         more = work_in_hand(self.root)[1]  # more work for a feature charted already is split once its slices are
-        if (extension_split(self.root, more) if more else (feature / "chart.yaml").is_file()
-                or split_for(self.root, feature.name)):
+        if (extension_split(self.root, more) if more else ((feature / "chart.yaml").is_file()
+                or split_for(self.root, feature.name)) and not charted_unsplit(self.root)):
             return f"specs/{feature.name} is charted already: what moves it on now is casting off the fleet"
         running = self.fitting.said() if self.fitting else None
         failed = bool(running and running["done"] and running["code"])
@@ -651,7 +660,8 @@ class Bridge(BaseHTTPRequestHandler):
         """Whether the fleet can be cast off from here: a split to work, nothing of it running, and no child
         of this board on the way."""
         idle = not self.fitting or self.fitting.said()["done"]
-        return bool(rows) and not fleet.get("running") and idle and any(row["state"] != "done" for row in rows)
+        return (bool(rows) and not fleet.get("running") and idle and any(row["state"] != "done" for row in rows)
+                and not charted_unsplit(self.root))  # charted, and the split wrote no document: a launch to finish
 
     def made_of(self, rows: list[dict[str, str]], fleet: dict) -> tuple[str, str]:
         """The feature this window is about, and the one-line signature of what its page is built out of —

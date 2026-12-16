@@ -4,11 +4,12 @@ The picture is draw.io's and the file is the project's: what is proved is that t
 caption by the id the renderer gave it, strokes it and nothing else, and hands the file back untouched
 wherever it cannot be sure — and that the words around the picture say what is missing.
 """
-# budget: 680 — who decided each state, the paused chip, beside the fold, the mock-ups, the screenshots and
+# budget: 700 — who decided each state, the paused chip, beside the fold, the mock-ups, the screenshots and
 # the storyboard verdict one voyage page is held to,
 # the design files a storyboard links that the board serves beside it, a step it did not start,
 # and how far into its budget a drawing is, and a fleet at work read as working
 # and a waiting slice's card, opened on its park and its questions with a box aimed at it
+# and a hyphenated slice named from the model
 # and the Queued column a slice waiting for a slot stands in
 # and a slice's stage read off its branch and log, held to the captain's rungs
 # and the stage its berth has open now, which says more than the last rung to leave a file

@@ -260,16 +260,64 @@ It writes `specs/<feature>/mockups/research.md` in that shape, one section per s
 drew on. Questions the spec does not answer go under `## Questions` and the stage copies them to the inbox.
 It opens with the two lines above, `Blockers open: N` and `Questions open: N`.
 
-Then one of two things, depending on what was in the directory.
+Then what follows, depending on what was in the directory.
 
 - **A person handed over mock-ups.** Review each against the note. One finding list per mock-up, in the
-  shape the `/gaps` stage uses, so one triage reads both, in `specs/<feature>/mockups/review.md`. Do not
-  redraw them.
+  shape the `/gaps` stage uses, so one triage reads both, in `specs/<feature>/mockups/review.md`. A mock-up
+  that draws its states and that the review leaves standing is framed where it lies and not drawn again.
 - **A person handed over a prototype** (`docs/design/prototype/index.html`): the drawing they approved by
   playing it. The storyboard embeds it first, as the thing to play, and every surface drawn or reviewed
-  follows its look and layout; a surface page that says a state in words the prototype shows is reviewed
-  against the prototype, not the words. It is not a surface: it has no state articles, the board asks for
-  no verdict on it, and nothing is built from its code.
+  follows its look and layout. It is not a surface: it has no state articles, the board asks for no verdict
+  on it, and nothing is built from its code. **Its screens are the drawings all the same**, and the next
+  rule puts them on the storyboard.
+- **A handed-over state that is said in words is drawn.** The board's first page hands a surface over as a
+  page of state headings with a sentence under each. That is a list of what to draw and not a drawing:
+  `existing.md` counts them under *Design* — `N in words, not drawn` — and an `<article class="state">`
+  holding a heading and prose and nothing of the screen is one wherever it came from. A storyboard that
+  frames such a page shows a person paragraphs to approve; one run framed four of them, wrote "nothing here
+  is drawn or redrawn", and ended with a prototype and no screen. So draw each such surface as a page beside
+  the storyboard, `specs/<feature>/mockups/<the same file name>`: the same `<title>`, the same state
+  headings in the same order, each article's `data-decided` kept, the handed-over sentence kept as the first
+  line under its heading, and under it **the screen in that state** — or, for a small difference, what the
+  next rule allows. Where the prototype shows the state,
+  **make it the same**: take that screen's markup and styles from the prototype as it stands in that state
+  and set them down as static HTML — the same layout, words, colours and order, nothing reinterpreted,
+  because that is what the person approved by playing. Where the prototype does not show the state, draw it
+  in the same look, from the sentence and the note. Where no prototype came with it, draw it in the
+  handed-over look.
+- **The storyboard is complete: every screen is on it.** Not drawing a person's mock-up again was never
+  leave to let a gap stand in it, and a review that lists a missing screen has not drawn it. When this stage
+  ends, every surface the specification implies has a page, and every state the note names for that surface
+  — the handed-over ones, and the ones the review found missing — is an article on it. A surface the
+  hand-over has no page for is drawn, in the same look. A state no page has is added as an article of its
+  own with `data-decided="proposed"`. **Every screen is drawn; a small difference may be described.** A
+  state is a screen of its own where a person would see a different screen: another layout, another body of
+  content, a form in place of a list, a dialog, an error in place of the content. Each of those is drawn,
+  and so is every surface's ordinary state. A state that is a drawn one with a small thing different — a
+  banner added, a button greyed out, a line of words changed, a count gone — may be an article that names
+  the drawn state it differs from and says exactly what differs, with the words that appear in quotation
+  marks: `As Populated, with the banner "Voting closed. Ratings are locked." and the baubles greyed out.` No
+  surface is all description, and where you cannot say whether a difference is small, draw it. A state the
+  specification or the prototype shows to be wrong — words that differ from the specification's, an action
+  with no failure drawn, a rule the prototype gets wrong — is put right, and everything the finding does
+  not concern is left exactly as it was handed over. **A question does not leave a screen out.** Where a
+  finding needs a person — every Blocker, and anything under `## Questions` — a state that was handed over
+  is drawn as it was handed over, a state that is missing is drawn — or, where it is a small difference,
+  described — as you would recommend it and marked `data-decided="proposed"`, and the finding and the question stay open either way: the drawing is what the
+  person answers, not the answer. Under each finding add a line `Drawn: <page> — <state>`, and list every
+  addition and change under `## Improved` in `research.md`, one line each: the surface, the state, what
+  changed, the finding it answers. A person approving the storyboard is approving those lines with it, so
+  none may be missing. The storyboard skill's gap card is for a surface the specification names that you
+  could not draw, with the reason on it; a gap card for a surface or a state you could have drawn is the
+  stage not finished.
+- **Nothing is written under `docs/design/`.** It is what the person handed over, and the record of what
+  they approved. A page drawn from it or improved on it is a page beside the storyboard, and `research.md`
+  says under `## Framed` which handed-over page each came from.
+- **Beside the storyboard, or where they lie — never some of each.** The board reads the pages beside the
+  storyboard where there are any, and the pages it frames only where there are none. So once one surface of
+  this feature has a page beside the storyboard, every `changed` and `new` surface has: a handed-over page
+  that draws its states and needs nothing is copied there as it is, with only its relative links (the look's
+  stylesheet, an image) pointed at where they still are, and the storyboard frames the pages beside it.
 - **The directory was empty** — `existing.md` aside, which is this stage's own list. Draft them: one static HTML file per surface, from the note. No framework and
   no build step, because the point is a file a person opens in a browser and points at. Load
   `skills/frontend-design/SKILL.md` for this, read through *How much rigour a mock-up gets* below, which

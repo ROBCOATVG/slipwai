@@ -485,6 +485,24 @@ class FoldTest(unittest.TestCase):
         self.assertEqual(titles(root, "001-leaver"),
                          {"L04": "Name the owner of access removal", "L05": "Settle an item"})
 
+    def test_a_hyphenated_slice_is_named_from_the_model_wherever_its_name_sits(self) -> None:
+        """One project's ids were `JV-01`, its model put `capability:` between the id and the name, and a
+        name carried an apostrophe: every card came through with an id and no title."""
+        root = Path(tempfile.mkdtemp())
+        (root / "specs/001-vote").mkdir(parents=True)
+        (root / "specs/001-vote/story-split.md").write_text(
+            "| Slice | Value |\n|---|---|\n| JV-01 Enrol the colleagues | who is in |\n"
+            "| JV-03 Post my jumper | a jumper is in |\n", encoding="utf-8")
+        (root / "docs/event-model").mkdir(parents=True)
+        (root / "docs/event-model/model.yaml").write_text(
+            "slices:\n  - id: JV-01\n    capability: sign-in\n    name: Enrol the office's colleagues\n"
+            "    events:\n      - type: Enrolled\n        name: not the slice's\n"
+            "  - id: JV-02\n    capability: sign-in\n    events:\n      - type: Picked\n        name: nested\n"
+            "  - id: JV-04\n    name: 'Rate a jumper'\n", encoding="utf-8")
+        self.assertEqual(titles(root, "001-vote"),
+                         {"JV-01": "Enrol the office's colleagues", "JV-03": "Post my jumper",
+                          "JV-04": "Rate a jumper"})
+
     def test_the_fleet_is_running_only_while_a_pid_it_wrote_is_alive(self) -> None:
         root = Path(tempfile.mkdtemp())
         self.assertFalse(fleet_running(root), "nothing started")

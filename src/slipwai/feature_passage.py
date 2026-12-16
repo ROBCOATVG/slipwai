@@ -45,8 +45,13 @@ def assessing(feature: Feature, receipt: dict | None, mends: dict[str, Any]) -> 
                      "assessed; its branch did not pass the full check and could not be mended")
     if "waiting" in detail:
         return Stage("assessed", "Assessment", "waiting", "", "your yes on the Ingest a feature tab", detail)
-    return Stage("assessed", "Assessment", "working" if feature.state == "assessing" else "todo", "",
-                 "its verdict, and a specification where it is worth one", detail)
+    if feature.state == "assessing":
+        # Agreed, and no session on it: one that was never started, or one the board's restart ended. It read
+        # as working, so an idea nothing was assessing looked like one that was, for as long as nobody pressed.
+        return Stage("assessed", "Assessment", "waiting", "",
+                     "you to press Continue the next feature on the Ingest a feature tab",
+                     f"no session is assessing it — {detail}")
+    return Stage("assessed", "Assessment", "todo", "", "its verdict, and a specification where it is worth one", detail)
 
 
 def stages_of(root: Path, feature: Feature, rows: list[dict[str, str]], held: set[str],

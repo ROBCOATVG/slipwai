@@ -50,10 +50,13 @@ class StripTest(unittest.TestCase):
         idea = Feature("a-demo-mode", "", "assessing", detail="Assessment has not decided.", idea="a-demo-mode")
         found = feature_passage.stages_of(self.root, idea, [], set())
         self.assertEqual([(one.key, one.state) for one in found[:3]],
-                         [("handed", "done"), ("assessed", "working"), ("specification", "todo")])
+                         [("handed", "done"), ("assessed", "waiting"), ("specification", "todo")])
+        self.assertIn("no session is assessing it", found[1].detail)  # not working: nothing is, until a press
+        self.assertIn("Continue the next feature", found[1].next)
         running = feature_passage.stages_of(self.root, idea, [], set(),
                                             {"step": "assess", "done": False, "about": "a-demo-mode"})
         self.assertIn("a session is assessing it now", running[1].detail)
+        self.assertEqual(running[1].state, "working")
         waits = Feature("a-demo-mode", "", "captured", detail="waiting for a yes that this is a new feature",
                         idea="a-demo-mode")
         self.assertEqual(states(feature_passage.stages_of(self.root, waits, [], set()))["assessed"], "waiting")

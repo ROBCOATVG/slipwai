@@ -137,6 +137,28 @@ class MoreWorkTest(unittest.TestCase):
             self.more.main(["--again", "closing-date"])
         self.assertEqual(self.more.state()["closing-date"]["tries"], 0)
 
+    def test_plan_it_again_on_a_refused_chart_sends_the_chart_back_to_the_gate_and_no_session(self) -> None:
+        """One idea was asked for again and spent within minutes: its reason had been wiped, so three sessions
+        were sent to mend a chart with nothing said to be wrong with it."""
+        self.handed_on()
+        with self.harbour("land-refused", why="make: *** [test] Error 1"):
+            self.assertEqual(self.more.due()[2], "repair")
+        handed: list[str] = []
+
+        def hand_on(branch: str, message: str) -> str:
+            handed.append(branch)
+            return "queued again"
+        landing = SimpleNamespace(git=lambda *argv: SimpleNamespace(returncode=0, stdout="", stderr=""),
+                                  hand_on=hand_on)
+        with mock.patch.dict(sys.modules, {"landing": landing}), \
+                mock.patch.object(self.more, "session", side_effect=AssertionError("no session is sent")):
+            said = self.more.again("closing-date")
+        self.assertIn("queued again", said)
+        self.assertEqual(handed, [self.more.state()["closing-date"]["branch"]])
+        kept = self.more.state()["closing-date"]
+        self.assertEqual((kept["at"], kept["tries"], kept["why"]), (self.more.LANDING, 0, ""))
+        self.assertEqual(self.more.due(), ("", "", ""), "the gate's answer is waited for")
+
 
 class StageStartsNoOtherTest(unittest.TestCase):
     """One launch session asked `launch.py --help` what it takes. The script took `--help` for the fleet's

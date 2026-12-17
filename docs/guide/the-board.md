@@ -55,7 +55,11 @@ idea, with a document, with a codebase. The Voyage is a separate window, so that
 
 This is for a person who has no document. Type what the product does. The agent draws a prototype that you
 can click through on the same page, writes the brief beside it, and asks only what it cannot work out. The
-header shows the four steps: describe, walk the states, check, hand over.
+header shows the four steps: describe, walk the states, check, hand over. The agent leads you through them;
+the line under the steps says what the current one is for.
+
+- **Next** moves on when the agent has not. It tells the agent this step is done, and what is still open is
+  written down for the builder rather than asked.
 
 - **The brief, as the start page will read it** counts what the brief has settled and what the build will
   have to assume. Green lines need no question. Amber lines are what the draft will decide and say it did.
@@ -63,8 +67,8 @@ header shows the four steps: describe, walk the states, check, hand over.
 - **Save a copy to send**, under the prototype, downloads it as one file with its styles, scripts and
   pictures inside. Send that file to somebody who is not at this board: it opens in any browser, with a
   strip at the foot saying it is a copy and when it was made. Nothing is uploaded anywhere.
-- **Hand over** appears once the brief has a document, and is marked when the agent says the brief is
-  ready. It opens the next tab with the brief's answers filled in: a confirm page that shows what the brief
+- **Hand over** appears once the agent says the brief is ready: after the states are walked and the brief
+  is checked. It opens the next tab with the brief's answers filled in: a confirm page that shows what the brief
   settled, with every extension on this machine ticked. **Make it** makes the project. **Change something**
   opens the whole form.
 - **New conversation** starts the sketch again. A sketch keeps its conversation, so a window opened later

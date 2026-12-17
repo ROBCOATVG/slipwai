@@ -12,8 +12,8 @@ page and the surface pages' stylesheets load from there, and nothing else does.
 """
 from __future__ import annotations
 
-# budget: 420 — the first page's two faces, the listing and a sketch, their routes, the files a sketch serves,
-# and the brief read as a document; the conversation itself is brief_session.py's.
+# budget: 440 — the first page's two faces, the listing and a sketch with the steps it leads through, their
+# routes, the files a sketch serves, and the brief read as a document; the conversation is brief_session.py's.
 import json
 from pathlib import Path
 from typing import Any
@@ -28,6 +28,15 @@ from .turn_cards import SCRIPT as DRAW
 from .turn_cards import STYLE as CARDS
 
 STEPS = ("Describe", "Walk the states", "Check", "Hand over")
+#: Under the steps, by step: what it is for, the button that moves on, and what that button says for the person.
+#: The words the button sends are the ones `assets/brief/sketch.md` tells the session to take as "this step is done".
+ONWARD = (("Play the drawing on the right and say what to change, until it is what you mean.",
+           "Next: walk the states", "Next step: walk the states."),
+          ("What each screen shows while loading, when empty, when something fails, and offline.",
+           "Next: check the brief", "Next step: check the brief."),
+          ("What the builder can start without asking, and what is worth settling first.",
+           "Next: get it ready to hand over", "Next step: get it ready to hand over."),
+          ("Start a project from the brief once it says it is ready.", "", ""))
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript",
          ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
          ".webp": "image/webp", ".json": "application/json; charset=utf-8", ".md": "text/plain; charset=utf-8",
@@ -41,6 +50,11 @@ STYLE = """
 #sketch nav.steps span{font-size:.82rem;padding:5px 12px;border-radius:8px;background:var(--rule-2);
   color:var(--ink-2)}
 #sketch nav.steps span.now{background:var(--teal);color:#fff;font-weight:500}
+#sketch .onward{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px;font-size:.85rem;
+  color:var(--ink-2)}
+#sketch .onward .hint{flex:1 1 16rem}
+#sketch .onward button{font:inherit;font-size:.84rem;padding:6px 12px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--teal);background:var(--paper);color:var(--teal);font-weight:500}
 #sketch .log{max-height:min(32rem,60vh);min-height:8rem;overflow:auto;display:grid;gap:8px;align-content:start;
   padding:2px 2px 10px}
 #sketch .turn{max-width:min(46rem,92%);padding:8px 12px;border-radius:10px;border:1px solid var(--rule);
@@ -96,7 +110,8 @@ SCRIPT = """
     const go = page.querySelector('button.go'), empty = page.querySelector('.empty');
     const check = page.querySelector('.check'), none = page.querySelector('.none');
     const frame = page.querySelector('iframe'), undrawn = page.querySelector('.undrawn');
-    const steps = page.querySelectorAll('nav.steps span');
+    const steps = page.querySelectorAll('nav.steps span'), onward = JSON.parse(page.dataset.onward);
+    const hint = page.querySelector('.onward .hint'), next = page.querySelector('button.next');
     let at = 0, busy = false, timer = null, drawn = 0, follow = false;
     // What a person just said is what they want to see: the log is taken to its end, and the page with it.
     const bottom = () => { log.scrollTop = log.scrollHeight;
@@ -127,7 +142,12 @@ SCRIPT = """
       none.hidden = said.check.length > 0;
       const written = said.check.length > 0 && !said.check[0].startsWith('requirements document: none')
         && colour(said.check[0]) !== 'refused';
-      hand.hidden = !written; hand.classList.toggle('ready', !!said.ready);
+      // The hand-over waits for the session's ready line: the states walked and the brief checked first.
+      hand.hidden = !(written && said.ready);
+      const [what, label, says] = onward[(said.step || 1) - 1];
+      if (said.step) hint.textContent = said.ready ? onward[3][0] : what;
+      next.textContent = label; next.dataset.says = says;
+      next.hidden = busy || !said.step || said.ready || !label || !written;
       const open = log.querySelectorAll('.turn.permission:not(.done), .turn.question:not(.done)').length;
       const ready = {count: 1, text: 'The brief is ready to hand over', href: '#hand-over'};
       if (window.waiting) waiting.set(open ? {count: open, text: 'The brief asks you something', href: '#brief-log'}
@@ -163,6 +183,7 @@ SCRIPT = """
     };
     page.querySelector('form.ask').addEventListener('submit', event => { event.preventDefault(); ask(input.value); });
     stop.addEventListener('click', () => post('/brief/cancel', {}));
+    next.addEventListener('click', () => ask(next.dataset.says));
     document.addEventListener('brief-say', event => ask(event.detail));  // the fault's own button
     page.querySelector('[data-clear]').addEventListener('click', async () => {
       await post('/brief/reset', {});
@@ -262,13 +283,15 @@ def sketch_page(slug: str) -> str:
     frame = (f'<iframe title="The prototype" src="{played}" data-src="{played}"></iframe>' if has_prototype
              else f'<iframe title="The prototype" hidden data-src="{played}"></iframe>'
                   f'<p class="none undrawn">Nothing drawn yet. Say what the product is.</p>')
-    return (f'<div id="sketch" data-sketch="{esc(slug)}">'
+    return (f'<div id="sketch" data-sketch="{esc(slug)}" data-onward="{esc(json.dumps(ONWARD))}">'
             f'<div><nav class="steps" aria-label="Steps">{steps}</nav>'
             f'<div class="card" style="margin-top:14px"><div class="head"><h2>{esc(slug)}</h2>'
             f'<span class="on">{esc("on " + said["agent"]) if said["agent"] else ""}</span>'
             f'<button type="button" data-clear>New conversation</button></div>'
             f'<div class="log turns" id="brief-log" role="log" aria-live="polite"></div>'
             f'<p class="empty">Say what the product is: who uses it, and what they do with it.</p>'
+            f'<div class="onward"><span class="hint">{esc(ONWARD[now - 1][0])}</span>'
+            f'<button class="next" type="button" hidden></button></div>'
             f'<form class="ask"><input placeholder="Members book one of the club boats for a morning…" '
             f'autocomplete="off" aria-label="Say something"><button class="go" type="submit">Say</button>'
             f'<button class="stop" type="button" hidden>Stop</button></form>'

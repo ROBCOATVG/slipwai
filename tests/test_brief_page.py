@@ -18,7 +18,7 @@ from urllib.parse import quote
 import checkout_packages  # noqa: F401
 from board_fixture import BoardTest
 
-from slipwai import board_settings, brief_session
+from slipwai import board_settings, brief_page, brief_session
 from slipwai.board_settings import Launch
 from slipwai.brief_page import chosen, served
 from slipwai.brief_session import Sketch
@@ -106,11 +106,30 @@ class FirstPageTest(BoardTest):
         home = brief_session.workspace("club-boats") / "brief"
         self.assertIn('href="/brief/read?sketch=club-boats"', said, "the brief can be read as a document")
         self.assertIn(f'<a class="hand-over" id="hand-over" hidden href="/generate?brief={quote(str(home))}">', said,
-                      "a link to the start page with its last field filled, shown once the brief has a document")
+                      "a link to the start page with its last field filled, shown once the brief is ready")
         self.assertIn("Green: the builder can start from it without asking. Amber: what the draft will", said)
         with self.assertRaises(urllib.error.HTTPError, msg="a name that is not one is refused") as refused:
             self.get("/brief?name=%2F..%2F")
         self.assertEqual(refused.exception.code, 400)
+
+    def test_the_page_says_what_the_step_is_for_and_offers_the_next_one(self) -> None:
+        _, said = self.get("/brief?name=Club%20boats")
+        self.assertIn(f'<span class="hint">{brief_page.ONWARD[0][0]}</span>', said, "what step 1 is for")
+        self.assertIn('<button class="next" type="button" hidden></button>', said,
+                      "hidden until something is written: there is nothing to move on from yet")
+        self.assertIn("next.addEventListener('click', () => ask(next.dataset.says));", said,
+                      "the button says the step is done, in the person's name, as a turn of the conversation")
+
+    def test_the_hand_over_waits_for_the_brief_to_say_it_is_ready(self) -> None:
+        _, said = self.get("/brief?name=Club%20boats")
+        self.assertIn("hand.hidden = !(written && said.ready);", said,
+                      "a written brief is not enough: the states are walked and the brief checked first")
+
+    def test_the_session_is_told_what_the_next_button_says(self) -> None:
+        told = brief_session.PROMPT.read_text(encoding="utf-8")
+        for _, label, says in brief_page.ONWARD:
+            if label:
+                self.assertIn(f'"{says}"', told, "the session takes these words as the step being done")
 
     def test_the_line_saying_nothing_is_drawn_goes_when_the_prototype_is_shown(self) -> None:
         _, said = self.get("/brief?name=Club%20boats")

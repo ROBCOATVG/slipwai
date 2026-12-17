@@ -109,7 +109,11 @@ class SeedDoorRunTest(unittest.TestCase):
         self.module.seed(self.root, {}, state, only_new=False)
         self.assertEqual(state["seeded"], [])
         self.assertEqual(state["seed_failed"][0]["step"], "given")
-        self.assertIn("no seed door yet: the Makefile has no seed-service target", state["seed_failed"][0]["said"])
+        said = state["seed_failed"][0]["said"]
+        self.assertIn("no seed door yet: the Makefile has no seed-service target", said)
+        # It fails the story, so it must not say the given is skipped, and it names who adds the door.
+        self.assertNotIn("not applied", said)
+        self.assertIn("slipwai language upgrade", said)
 
     @unittest.skipIf(shutil.which("make") is None, "the door is a Make target, and this machine has no make")
     def test_the_door_is_run_once_with_the_givens_and_a_green_story_s_links_say_given(self) -> None:

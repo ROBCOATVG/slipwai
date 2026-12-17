@@ -118,7 +118,7 @@ def deployables() -> list[dict]:
         seen[kind] += 1
         suffix = "" if first else "_" + name.upper().replace("-", "_")
         found.append({"name": name, "kind": kind, "path": record.get("path", ""), "port": record["port"],
-                      "api": record.get("api", ""),
+                      "api": record.get("api", ""), "language": record.get("language", ""),
                       "target": ("dev" if kind == "service" else "dev-web") if first else f"dev-{name}",
                       "variable": ("PORT" if kind == "service" else "WEB_PORT") + suffix})
     return found
@@ -1346,15 +1346,17 @@ def seed_door(where: Path, env: dict[str, str], service: dict, given: list[dict]
 
     Never through an HTTP route: the door is a process with the store's credentials, appending at the
     stream's current version with an id derived from the event, so a replay records nothing twice. A
-    language whose skeleton has no door yet is said so, which is a need on the language package rather than
-    on the project.
+    language whose skeleton has no door for this store is said so, and the story fails: its steps read what
+    the givens would have written. It is a need on the language package rather than on the project, which a
+    person meets by upgrading that package, so the message says how.
     """
     targets = make_targets(where)
     target = f"seed-{service['name']}" if f"seed-{service['name']}" in targets else "seed" if "seed" in targets else ""
     if not target:
-        return (f"no seed door yet: the Makefile has no seed-{service['name']} target. The {service['name']} "
-                f"language package's next release brings its seed door; until then a story's given is "
-                f"validated by check-try and not applied")
+        language = service.get("language") or "<language>"
+        return (f"no seed door yet: the Makefile has no seed-{service['name']} target, so this story's given "
+                f"events cannot be loaded and the story fails until they can. The door comes with the service's "
+                f"language package, not with a slice: slipwai language upgrade {language}, then slipwai migrate")
     HOME.mkdir(parents=True, exist_ok=True)
     file = HOME / f"given-{service['name']}.json"
     file.write_text(json.dumps(given, indent=2) + "\n", encoding="utf-8")

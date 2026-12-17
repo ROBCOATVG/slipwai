@@ -109,7 +109,21 @@ class SeedDoorRunTest(unittest.TestCase):
         self.module.seed(self.root, {}, state, only_new=False)
         self.assertEqual(state["seeded"], [])
         self.assertEqual(state["seed_failed"][0]["step"], "given")
-        self.assertIn("no seed door yet: the Makefile has no seed-service target", state["seed_failed"][0]["said"])
+        said = state["seed_failed"][0]["said"]
+        self.assertIn("no seed door yet: neither the Makefile nor project.mk has a seed-service target", said)
+        # It fails the story, so it must not say the given is skipped, and it says the fleet builds the door
+        # in the project, with the check the mender lands it by: no person and no release is waited on.
+        self.assertNotIn("not applied", said)
+        self.assertIn("""--check 'text:project.mk:"seed-service:"' and --dark""", said)
+
+    @unittest.skipIf(shutil.which("make") is None, "the door is a Make target, and this machine has no make")
+    def test_a_door_the_project_built_in_its_own_make_file_is_run(self) -> None:
+        (self.root / "Makefile").write_text("dev:\n\t@true\n", encoding="utf-8")
+        (self.root / "project.mk").write_text("seed-service:\n\t@echo $(FILE)> seeded-from.txt\n", encoding="utf-8")
+        state: dict = {}
+        self.module.seed(self.root, dict(os.environ), state, only_new=False)
+        self.assertEqual(state["seeded"], ["001-shop/CU5"], state.get("seed_failed"))
+        self.assertTrue((self.root / "seeded-from.txt").is_file())
 
     @unittest.skipIf(shutil.which("make") is None, "the door is a Make target, and this machine has no make")
     def test_the_door_is_run_once_with_the_givens_and_a_green_story_s_links_say_given(self) -> None:

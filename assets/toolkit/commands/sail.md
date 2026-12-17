@@ -493,6 +493,10 @@ harbourmaster ticks each need against trunk as it ticks a park's, the board grou
 which is what keeps a merged slice's dark story from reading as finished. Where the need is why the slice's story cannot
 seed yet, add `--slice <id> --dark`: the line then names the story it keeps dark, and the harbourmaster
 merges a slice with a story only on a `seeded` line or on that hand-back — never on one about something else.
+**A story that cannot seed for want of a seed door is the fleet's to mend, never a person's**: the project builds
+its own door as a `seed-<service>` target in `project.mk`, the project's own Make file beside the Makefile and
+never included by it, with the check Try it's *no seed door yet* names, and the mender lands it. A language
+package's next release is not something a slice waits on.
 **A slice that reaches the wall it handed back does not park for a person**: where it must wait, its park names
 the same need with the same `check` and `by: fleet`, so the harbourmaster clears it the moment trunk has it. The canonical slot at the feature
 root is a link, never committed.

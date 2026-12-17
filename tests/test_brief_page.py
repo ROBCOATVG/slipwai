@@ -124,6 +124,8 @@ class FirstPageTest(BoardTest):
         _, said = self.get("/brief?name=Club%20boats")
         self.assertIn("hand.hidden = !(written && said.ready);", said,
                       "a written brief is not enough: the states are walked and the brief checked first")
+        self.assertIn("#sketch a.hand-over[hidden]{display:none}", said,
+                      "its own display rule outranks the attribute, so hidden has to be said in the stylesheet")
 
     def test_the_session_is_told_what_the_next_button_says(self) -> None:
         told = brief_session.PROMPT.read_text(encoding="utf-8")

@@ -100,6 +100,7 @@ STYLE = """
 #sketch .legend{color:var(--ink-3);font-size:.78rem;margin:8px 0 0}
 #sketch a.hand-over{display:inline-block;margin-top:12px;font-size:.9rem;padding:8px 14px;border-radius:8px;
   border:1px solid var(--teal);background:var(--teal);color:#fff;text-decoration:none}
+#sketch a.hand-over[hidden]{display:none}  /* the rule above would otherwise draw it while hidden */
 """
 
 SCRIPT = """

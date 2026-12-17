@@ -80,6 +80,32 @@ class StageTest(unittest.TestCase):
         fitting.thread.start()
         self.assertEqual(finished(fitting)["code"], 1, "asked once more, and then it is short")
 
+    def test_a_stage_that_ended_on_a_park_is_not_asked_to_carry_on(self) -> None:
+        # colleague-feed's launch parked on a product question and was told three times it had not finished,
+        # until it wrote a `park` line into a deck log by hand, which stopped that fairway's captain.
+        stage = StageSession(self.root, "launch", launch=STAND_IN, after=lambda: "the split is not written", again=2)
+        with mock.patch.object(StageSession, "parked", return_value="Q1, whether posts are private to a visitor"):
+            fitting = Fitting(self.root, [Step([], "Launching.", lambda code: f"ended {code}", "launch",
+                                               session=stage.run)])
+            fitting.thread.start()
+            said = finished(fitting)
+        self.assertEqual(said["code"], 1, "nothing is cast off on a park")
+        self.assertFalse(any("Asking the session to carry on." in line for line in said["lines"]), said["lines"])
+        self.assertIn("! Parked on what only you can decide: Q1, whether posts are private to a visitor",
+                      said["lines"])
+
+    def test_a_park_is_the_last_parked_line_of_the_agents_last_words(self) -> None:
+        stage = StageSession(self.root, "launch", launch=STAND_IN)
+        self.assertEqual(stage.parked(), "")
+        stage.turns += [{"role": "agent", "kind": "text", "text": "parked: an older one"},
+                        {"role": "agent", "kind": "tool", "text": "Read spec.md"},
+                        {"role": "agent", "kind": "text",
+                         "text": "The chart is pending.\n\n**cruise: parked:** Q1 needs the product owner."},
+                        {"role": "person", "kind": "text", "text": "parked: not the agent's"}]
+        self.assertEqual(stage.parked(), "Q1 needs the product owner.", "markdown around the word is not the why")
+        stage.turns.append({"role": "agent", "kind": "text", "text": "Charted and split."})
+        self.assertEqual(stage.parked(), "", "a park said earlier is not how the session ended")
+
     def test_a_question_is_a_card_the_board_answers_and_a_stop_ends_the_stage(self) -> None:
         stage = StageSession(self.root, "draft", "ask", launch=STAND_IN)
         fitting = Fitting(self.root, [Step([], "Drafting.", lambda code: f"ended {code}", "draft", session=stage.run)])

@@ -14,8 +14,8 @@ through it from the board as well.
 """
 from __future__ import annotations
 
-# budget: 425 — a stage run, a turn more where it ended undone, a turn of conversation and a message queued
-# for one, and the routes that answer them
+# budget: 450 — a stage run, a turn more where it ended undone and none where it ended on a park, a turn of
+# conversation and a message queued for one, and the routes that answer them
 # — the card, the stop, what is said, Carry on and Discard — beside the session they act on; and what a stage
 # says where its agent's handshake is refused for want of a sign-in, which names that agent and how to switch.
 import contextlib
@@ -107,7 +107,14 @@ def init_of(root: Path) -> str:
 #: What a session is told where it ended its turn with the stage's work not done.
 CARRY_ON = ("The stage is not finished: {left}\n\nCarry on from where you stopped, in this turn. If you were "
             "waiting on a delegate, do not wait again: read what it wrote, or do that part yourself. End the turn "
-            "only when the stage's work is done, or a park says what a person has to decide.")
+            "only when the stage's work is done, or where only a person can decide what comes next: then end "
+            "your reply with one line, `parked: <what they have to decide>`. A park is said in your reply; it "
+            "is not written to any log.")
+#: How a session says it stopped on what only a person can decide, in its last words: `parked: <why>`, as
+#: `/cruise` says it (`cruise: parked: <why>`). colleague-feed's launch parked on a product question and was
+#: told three times it had not finished, until it appended a `park` line to a deck log by hand to be seen
+#: parking, and the captain refused the whole log at that line.
+PARKED = re.compile(r"^[\W_]*(?:[\w-]+:\s*)?parked:\s*(?P<why>\S.*)$", re.IGNORECASE | re.MULTILINE)
 
 
 class StageSession:
@@ -247,6 +254,15 @@ class StageSession:
             stage_talk.add(self.root, self.command, {"kind": "delivered", "ids": [one["id"] for one in held]})
         return "\n\n".join(one["text"] for one in held)
 
+    def parked(self) -> str:
+        """What the session parked on, where its last words end on a `parked: <why>` line; else `""`. A park
+        is a stage that ended as it should, on a person's decision, so it is never asked to carry on."""
+        with self.lock:
+            said = next((turn["text"] for turn in reversed(self.turns)
+                         if turn["kind"] == "text" and turn["role"] != "person"), "")
+        found = list(PARKED.finditer(said or ""))
+        return found[-1].group("why").strip(" *_`") if found else ""
+
     def doing(self) -> str:
         """What the stage is doing now, in a line: its latest call, or the start of what it last said."""
         with self.lock:
@@ -291,12 +307,13 @@ class StageSession:
                     fitting.say("! The stage's session could not be loaded; this reply starts a new one.")
             stop = self.agent.turn(words, self.limit)
             for _ in range(self.again):
-                if stop != "end_turn" or not self.after or not (left := self.after()):
+                if stop != "end_turn" or not self.after or self.parked() or not (left := self.after()):
                     break
                 fitting.say(f"! {left} Asking the session to carry on.")
                 stop = self.agent.turn(CARRY_ON.format(left=left), self.limit)
             if stop == "end_turn" and self.after and (left := self.after()):
-                fitting.say(f"! {left}")
+                why = self.parked()
+                fitting.say(f"! Parked on what only you can decide: {why}" if why else f"! {left}")
                 stop = "short"
         except Fault as fault:
             fitting.say(f"! {signed_out(self.root, launch, fault)}" if fault.code == SIGNED_OUT else

@@ -114,3 +114,39 @@ class DeckLineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StageLineTest(DeckLineTest):
+    """A stage's `decision` and `question`: colleague-feed's launch appended both by hand, then a `park` — a
+    harbour-log kind — that every reader refused, and its captain would not start."""
+
+    def test_a_question_goes_to_the_named_fairway_s_log_on_the_chart_slice(self) -> None:
+        done = self.run_line("question", "--feature", "001-club", "--fairway", "tables", "--id", "Q1",
+                             "--what", "Is a booking private to its member?",
+                             "--plain", "Can members see each other's bookings?")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [line] = self.deck()
+        self.assertEqual((line.kind, line.fields["id"], line.fields["slice"], line.fields["plain"]),
+                         ("question", "Q1", "chart", "Can members see each other's bookings?"))
+        self.assertRegex(line.t, r"Z$", "the log's own instant, so it sorts with every other line")
+
+    def test_a_decision_is_written_and_the_feature_found_when_only_one_has_a_spec(self) -> None:
+        (self.tree / "specs/001-club/spec.md").write_text("# Club\n", encoding="utf-8")
+        done = self.run_line("decision", "--fairway", "tables", "--id", "D1", "--what", "One context, Tables.")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([(line.kind, line.fields["id"]) for line in self.deck()], [("decision", "D1")])
+
+    def test_what_a_reader_could_not_use_is_refused_and_nothing_is_written(self) -> None:
+        for argv, said in ((("--fairway", "Tables!", "--id", "Q1"), "not a fairway's name"),
+                           (("--fairway", "tables", "--id", "Q 1"), "not an id"),
+                           (("--fairway", "tables", "--id", "Q1", "--plain", "See FR-001."), "it names 'FR-001'")):
+            done = self.run_line("question", "--feature", "001-club", *argv, "--what", "Who sees it?")
+            self.assertEqual(done.returncode, 1, argv)
+            self.assertIn(said, done.stderr)
+        done = self.run_line("question", "--feature", "002-none", "--fairway", "tables", "--id", "Q1", "--what", "?")
+        self.assertIn("there is no specs/002-none/", done.stderr)
+        self.assertEqual(self.deck(), [])
+
+    def test_there_is_no_door_for_a_park(self) -> None:
+        done = self.run_line("park", "--feature", "001-club", "--fairway", "tables", "--id", "Q1", "--what", "?")
+        self.assertEqual(done.returncode, 2, "a stage says a park; it never writes one")

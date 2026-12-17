@@ -165,6 +165,7 @@
 # why: 2026-12-16 294d10cca3ec158a the board and the launch share one rule for charted-and-not-split, and the launch page says a session never ends a turn waiting on a delegate
 # why: 2026-12-17 dd31c82d8d193242 Try it's no-seed-door message says the story fails and how to add the door
 # why: 2026-12-17 8c046b0c4aa23850 Try it runs a seed door the project built in project.mk, and says the fleet builds one where none exists
+# why: 2026-12-17 51bbf50092dab7ba deck_line.py writes a stage's decision and question; a stage says a park and never writes one
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -174,6 +175,10 @@
 0639d2e298ac70b8787497a37cef08dc9fe109f0dab1c7f745cbd38bccc473a2  event-modelling-postgres-toy-serve  scripts/agents/streams.py
 0639d2e298ac70b8787497a37cef08dc9fe109f0dab1c7f745cbd38bccc473a2  standard-memory-none  scripts/agents/streams.py
 0639d2e298ac70b8787497a37cef08dc9fe109f0dab1c7f745cbd38bccc473a2  standard-postgres-toy-serve  scripts/agents/streams.py
+08922ec0fe4bbd572363e95fc6a0b922976a2548020e17ad0f8b025f4f7e5197  event-modelling-memory-none  scripts/agents/deck_line.py
+08922ec0fe4bbd572363e95fc6a0b922976a2548020e17ad0f8b025f4f7e5197  event-modelling-postgres-toy-serve  scripts/agents/deck_line.py
+08922ec0fe4bbd572363e95fc6a0b922976a2548020e17ad0f8b025f4f7e5197  standard-memory-none  scripts/agents/deck_line.py
+08922ec0fe4bbd572363e95fc6a0b922976a2548020e17ad0f8b025f4f7e5197  standard-postgres-toy-serve  scripts/agents/deck_line.py
 0969da99a0bc2a1b71ed50584560f4588a37567ac63af3ddbaf3c4617ca5621a  event-modelling-memory-none  scripts/event-model/requirements.txt
 0969da99a0bc2a1b71ed50584560f4588a37567ac63af3ddbaf3c4617ca5621a  event-modelling-postgres-toy-serve  scripts/event-model/requirements.txt
 09aa49aafaee94edac06522e24f250d809a09176486ae979b76c9f38f5739e04  event-modelling-memory-none  scripts/agents/registry.json
@@ -357,10 +362,6 @@
 72ac35172c6a00b3ba3ce4528835f1576e7bb20bc951113025263b457d628b3b  event-modelling-postgres-toy-serve  scripts/check-flags.py
 72ac35172c6a00b3ba3ce4528835f1576e7bb20bc951113025263b457d628b3b  standard-memory-none  scripts/check-flags.py
 72ac35172c6a00b3ba3ce4528835f1576e7bb20bc951113025263b457d628b3b  standard-postgres-toy-serve  scripts/check-flags.py
-7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  event-modelling-memory-none  scripts/agents/deck_line.py
-7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  event-modelling-postgres-toy-serve  scripts/agents/deck_line.py
-7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  standard-memory-none  scripts/agents/deck_line.py
-7484176572b8448b4336c758c4beb1eb451c89b9bdec6ae6fd77aaea11c42db1  standard-postgres-toy-serve  scripts/agents/deck_line.py
 766570def37587b025538137fbdd938213dc72b1e72c71a554f017144875b9ea  event-modelling-memory-none  scripts/agents/telegraph.py
 766570def37587b025538137fbdd938213dc72b1e72c71a554f017144875b9ea  event-modelling-postgres-toy-serve  scripts/agents/telegraph.py
 766570def37587b025538137fbdd938213dc72b1e72c71a554f017144875b9ea  standard-memory-none  scripts/agents/telegraph.py

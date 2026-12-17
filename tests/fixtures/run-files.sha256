@@ -164,11 +164,8 @@
 # why: 2026-12-16 08ab35791b448a9c a launch needs the split's document, the chart lands under the feature in hand, check-surfaces refuses one name on two blocks, and beside.py writes its decision as a record
 # why: 2026-12-16 294d10cca3ec158a the board and the launch share one rule for charted-and-not-split, and the launch page says a session never ends a turn waiting on a delegate
 # why: 2026-12-17 dd31c82d8d193242 Try it's no-seed-door message says the story fails and how to add the door
+# why: 2026-12-17 8c046b0c4aa23850 Try it runs a seed door the project built in project.mk, and says the fleet builds one where none exists
 
-031070e9e478525954a5af4f1c570ae1231c7f24052e6f13e99425291cc2130b  event-modelling-memory-none  scripts/agents/try_it.py
-031070e9e478525954a5af4f1c570ae1231c7f24052e6f13e99425291cc2130b  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
-031070e9e478525954a5af4f1c570ae1231c7f24052e6f13e99425291cc2130b  standard-memory-none  scripts/agents/try_it.py
-031070e9e478525954a5af4f1c570ae1231c7f24052e6f13e99425291cc2130b  standard-postgres-toy-serve  scripts/agents/try_it.py
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  standard-memory-none  .githooks/pre-push
@@ -240,6 +237,10 @@
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-memory-none  scripts/agents/feature_stages.py
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-postgres-toy-serve  scripts/agents/feature_stages.py
+2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  event-modelling-memory-none  scripts/agents/try_it.py
+2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
+2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  standard-memory-none  scripts/agents/try_it.py
+2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  standard-postgres-toy-serve  scripts/agents/try_it.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-memory-none  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-postgres-toy-serve  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  standard-memory-none  scripts/agents/draft.py

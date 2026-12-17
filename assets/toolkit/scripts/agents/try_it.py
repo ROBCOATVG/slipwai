@@ -118,7 +118,7 @@ def deployables() -> list[dict]:
         seen[kind] += 1
         suffix = "" if first else "_" + name.upper().replace("-", "_")
         found.append({"name": name, "kind": kind, "path": record.get("path", ""), "port": record["port"],
-                      "api": record.get("api", ""), "language": record.get("language", ""),
+                      "api": record.get("api", ""),
                       "target": ("dev" if kind == "service" else "dev-web") if first else f"dev-{name}",
                       "variable": ("PORT" if kind == "service" else "WEB_PORT") + suffix})
     return found
@@ -695,8 +695,14 @@ def tail(log: Path, lines: int = 12) -> list[str]:
         return []
 
 
-def make_targets(where: Path) -> set[str]:
-    path = where / "Makefile"
+#: The project's own Make targets, beside the generated Makefile and never included by it: what the project
+#: builds for itself where its packages bring nothing, such as a seed door. Not included, so nothing in it can
+#: change what a gate runs, which is why the mender may write it and may not write the Makefile.
+PROJECT_MAKE = "project.mk"
+
+
+def make_targets(where: Path, name: str = "Makefile") -> set[str]:
+    path = where / name
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     return set(re.findall(r"^([a-z][a-z0-9-]*):", text, re.M))
 
@@ -1345,25 +1351,33 @@ def seed_door(where: Path, env: dict[str, str], service: dict, given: list[dict]
     FILE=<json>` — before the first step. `""` where every event went in, else why not.
 
     Never through an HTTP route: the door is a process with the store's credentials, appending at the
-    stream's current version with an id derived from the event, so a replay records nothing twice. A
-    language whose skeleton has no door for this store is said so, and the story fails: its steps read what
-    the givens would have written. It is a need on the language package rather than on the project, which a
-    person meets by upgrading that package, so the message says how.
+    stream's current version with an id derived from the event, so a replay records nothing twice. The
+    door is the language package's where it brings one, in the Makefile; where it does not, the project
+    builds its own, as a target in `project.mk`, and a story waits on nobody's release. Where neither has
+    one the story fails, because its steps read what the givens would have written, and the message says
+    what the fleet builds, so the hand-back is the mender's and never a person's.
     """
-    targets = make_targets(where)
-    target = f"seed-{service['name']}" if f"seed-{service['name']}" in targets else "seed" if "seed" in targets else ""
+    door = f"seed-{service['name']}"
+    found = make_targets(where)
+    target = door if door in found else "seed" if "seed" in found else ""
+    argv = ["make", target]
+    if not target and door in make_targets(where, PROJECT_MAKE):
+        target, argv = door, ["make", "-f", PROJECT_MAKE, door]
     if not target:
-        language = service.get("language") or "<language>"
-        return (f"no seed door yet: the Makefile has no seed-{service['name']} target, so this story's given "
-                f"events cannot be loaded and the story fails until they can. The door comes with the service's "
-                f"language package, not with a slice: slipwai language upgrade {language}, then slipwai migrate")
+        return (f"no seed door yet: neither the Makefile nor {PROJECT_MAKE} has a {door} target, so this story's "
+                f"given events cannot be loaded and the story fails until they can. The project builds its own: "
+                f"hand it back as a need by the fleet, with --check 'text:{PROJECT_MAKE}:\"{door}:\"' and --dark, "
+                f"for a {door} target in {PROJECT_MAKE} (make -f {PROJECT_MAKE} {door} FILE=<json>) that runs a "
+                f"script beside the {service['name']} service, which reads the file's {{stream, event, data}} "
+                f"list and appends each through the service's own event-store adapter at its stream's current "
+                f"version, skipping one already on that stream")
     HOME.mkdir(parents=True, exist_ok=True)
     file = HOME / f"given-{service['name']}.json"
     file.write_text(json.dumps(given, indent=2) + "\n", encoding="utf-8")
     try:
         # Forward slashes whatever the platform: `make` hands the value to a POSIX shell, which reads a Windows
         # path's backslashes as escapes, so the door was handed a file that is not there and always refused.
-        run(["make", target, f"FILE={file.as_posix()}"], where, env, log)
+        run([*argv, f"FILE={file.as_posix()}"], where, env, log)
     except RuntimeError as fault:
         return f"the seed door refused: {fault}"
     return ""

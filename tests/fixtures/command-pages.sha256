@@ -190,6 +190,7 @@
 # Re-taken 2026-12-16 for changelog.d/a-handed-over-state-in-words-is-drawn.md: only the rows for commands/mockups.md moved, deliberately — a handed-over state said in words is drawn beside the storyboard, the same as the prototype shows it, and the storyboard it ends with has every screen drawn, a small difference between states described.
 # Re-taken 2026-12-16 for changelog.d/a-launch-needs-its-split-document.md: only the rows for commands/mockups.md moved, deliberately — a surface page's title is the surface's own name, with nothing after a dash.
 # Re-taken 2026-12-16 for changelog.d/a-launch-that-stops-early-carries-on.md: only the rows for commands/launch.md moved, deliberately — the session never ends a turn waiting on a delegate.
+# Re-taken 2026-12-17 for changelog.d/try-it-says-a-missing-door-fails-the-story.md: only the rows for commands/sail.md moved, deliberately — a story that cannot seed for want of a seed door is the fleet's to mend, in project.mk.
 66d331cb3c5ef22e660804383367ffcd7602a2b9c64b91fe8dfd8c9398f8cbfd  standard  commands/add-frontend.md
 0c5d6f3c16243ec7a2c928dab9502e52ae7ed8d97352c8f188764854f6cec241  standard  commands/add-service.md
 b710d25acf72bb3ebfa9f046a36532e7a915f6a5fac553c917dbffcbb247349d  standard  commands/adversary.md
@@ -214,7 +215,7 @@ f52cc462f054b870d7cc77703468cec8d505f01c1549ee1177ff749d54f90c12  standard  comm
 faad595c4324165e75b0f29d3c603556aad3dffd1445523c5c44602de94a0851  standard  commands/model-delegation-settings.md
 d69d6bbc78b6a19e313b17f9a1e7ba0b72f41458635e4af5f91534a9806ebecd  standard  commands/mutation.md
 2f3e72e0c439f1535d70ebdf1e432e24af73c43255ccffae42d6961fbd3d9c09  standard  commands/sail-settings.md
-185378473c5c31ef9db1f809a5f3a641e85d6ef09d6e8c7b0812d40c9d5d0b58  standard  commands/sail.md
+2d553ee994ab98ce216a1e85b745330910d3df958c72f11b27241b858d6169fc  standard  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  standard  commands/streams.md
 d64bad133291a6f8f721bb9594286b5cacba9959a163fa4cf4c56295f446642f  standard  commands/survey.md
 b48c091dd65e89ed96740ff995bf1e6f6879fb6dcf4737cb4eddf7dd68f0ac4f  standard  commands/triage.md
@@ -246,7 +247,7 @@ faad595c4324165e75b0f29d3c603556aad3dffd1445523c5c44602de94a0851  event  command
 d69d6bbc78b6a19e313b17f9a1e7ba0b72f41458635e4af5f91534a9806ebecd  event  commands/mutation.md
 ccddefe7035c02b19ddf5724bfd52e8cff311e95b094b90282a36ba72cd88c03  event  commands/observe.md
 2f3e72e0c439f1535d70ebdf1e432e24af73c43255ccffae42d6961fbd3d9c09  event  commands/sail-settings.md
-da44bad8e75e142daa988a18fcd8fe508afa6660bc727c3a89f88d4a0cc59fca  event  commands/sail.md
+d8bd03f59bed519001bd98c946b0a75f360dcae2e2a08715fec8bac7eff18dd1  event  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  event  commands/streams.md
 b77b7ec2fc18217961a32d9e15cb8f9c46b7c7ccdba082b141d58da46705e12a  event  commands/survey.md
 b48c091dd65e89ed96740ff995bf1e6f6879fb6dcf4737cb4eddf7dd68f0ac4f  event  commands/triage.md
@@ -278,7 +279,7 @@ faad595c4324165e75b0f29d3c603556aad3dffd1445523c5c44602de94a0851  event-state  c
 d69d6bbc78b6a19e313b17f9a1e7ba0b72f41458635e4af5f91534a9806ebecd  event-state  commands/mutation.md
 ccddefe7035c02b19ddf5724bfd52e8cff311e95b094b90282a36ba72cd88c03  event-state  commands/observe.md
 2f3e72e0c439f1535d70ebdf1e432e24af73c43255ccffae42d6961fbd3d9c09  event-state  commands/sail-settings.md
-75bb45b691d2439a42d4ee8d1e8517e04588a1a235b10cae2d41a2a27e920ceb  event-state  commands/sail.md
+d5b62d1e325913ca1de534ee6c05b4fa0f59dedd18119cad71327b9de7654040  event-state  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  event-state  commands/streams.md
 b77b7ec2fc18217961a32d9e15cb8f9c46b7c7ccdba082b141d58da46705e12a  event-state  commands/survey.md
 b48c091dd65e89ed96740ff995bf1e6f6879fb6dcf4737cb4eddf7dd68f0ac4f  event-state  commands/triage.md
@@ -310,7 +311,7 @@ fca3a03f81b64f98532638a8c10224d9d360029c89ea96243d9f90a57b9d3af9  event-two-serv
 d69d6bbc78b6a19e313b17f9a1e7ba0b72f41458635e4af5f91534a9806ebecd  event-two-services  commands/mutation.md
 a0317f0ffc046b6b69d5373cf2466bc3f9936c7154da47ac25f2df8934edc7cd  event-two-services  commands/observe.md
 34f4725d92c75f8bcefe4a93166e6456a2f642e00937b58a94219c04dfe63096  event-two-services  commands/sail-settings.md
-2d014d49ac9760d515dcb25ba9afffce38ae523317aa6cdb56d694196642316c  event-two-services  commands/sail.md
+51669d1d8d396ae5184b9058dd96edc4e20833c6b33e1e946ad7cd91cdc0cfe6  event-two-services  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  event-two-services  commands/streams.md
 67c2effb5e863122c5022fd14f37a8eaeb68c79f8ab998d421ec2e9d767978cb  event-two-services  commands/survey.md
 0832729afd6dec06832090e0dc4deceb2108573f5009d5159d1508c338c5623f  event-two-services  commands/triage.md
@@ -341,7 +342,7 @@ f52cc462f054b870d7cc77703468cec8d505f01c1549ee1177ff749d54f90c12  standard-manag
 faad595c4324165e75b0f29d3c603556aad3dffd1445523c5c44602de94a0851  standard-managed  commands/model-delegation-settings.md
 d69d6bbc78b6a19e313b17f9a1e7ba0b72f41458635e4af5f91534a9806ebecd  standard-managed  commands/mutation.md
 2f3e72e0c439f1535d70ebdf1e432e24af73c43255ccffae42d6961fbd3d9c09  standard-managed  commands/sail-settings.md
-43be671d92c02f9947f09dc5e87ceafccd9ba492a4cfda599f1d3c7b4c1fb194  standard-managed  commands/sail.md
+4d69876e9ff02ca63b7f214e7e0ac9f00ac3ee4bf292023d6122c7508cadd444  standard-managed  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  standard-managed  commands/streams.md
 d64bad133291a6f8f721bb9594286b5cacba9959a163fa4cf4c56295f446642f  standard-managed  commands/survey.md
 b48c091dd65e89ed96740ff995bf1e6f6879fb6dcf4737cb4eddf7dd68f0ac4f  standard-managed  commands/triage.md
@@ -372,7 +373,7 @@ f52cc462f054b870d7cc77703468cec8d505f01c1549ee1177ff749d54f90c12  no-application
 faad595c4324165e75b0f29d3c603556aad3dffd1445523c5c44602de94a0851  no-applications  commands/model-delegation-settings.md
 5146b36cbdb1e6b5bdc604e8af563b4bfa854bdcb1e4adb3dcfea3fab95def05  no-applications  commands/mutation.md
 2f3e72e0c439f1535d70ebdf1e432e24af73c43255ccffae42d6961fbd3d9c09  no-applications  commands/sail-settings.md
-4e5d8d4f7d1506bc3308660ed64dfbb27b8cd48bdeaa9a4106b44c56d15cbc56  no-applications  commands/sail.md
+ac0e3d241761a61510f079576193751916d10a8c0e6e1c06fb39e2e39b626259  no-applications  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  no-applications  commands/streams.md
 d64bad133291a6f8f721bb9594286b5cacba9959a163fa4cf4c56295f446642f  no-applications  commands/survey.md
 b48c091dd65e89ed96740ff995bf1e6f6879fb6dcf4737cb4eddf7dd68f0ac4f  no-applications  commands/triage.md
@@ -405,7 +406,7 @@ fca3a03f81b64f98532638a8c10224d9d360029c89ea96243d9f90a57b9d3af9  adopted  comma
 5146b36cbdb1e6b5bdc604e8af563b4bfa854bdcb1e4adb3dcfea3fab95def05  adopted  commands/mutation.md
 0a395b265f2700037d8f15e16199d3d187694ba9af1afe40a7f15e95eb79eacb  adopted  commands/observe.md
 34f4725d92c75f8bcefe4a93166e6456a2f642e00937b58a94219c04dfe63096  adopted  commands/sail-settings.md
-15f9c48eb26f18eeae43c0576e7e2ddb0674e89871f74ff3cffaabda261868d1  adopted  commands/sail.md
+3f2c8ffb790e7e823913b1ae3a0a62440b363d975ce0a2e072cb1a181f634753  adopted  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  adopted  commands/streams.md
 67c2effb5e863122c5022fd14f37a8eaeb68c79f8ab998d421ec2e9d767978cb  adopted  commands/survey.md
 0832729afd6dec06832090e0dc4deceb2108573f5009d5159d1508c338c5623f  adopted  commands/triage.md
@@ -437,7 +438,7 @@ f52cc462f054b870d7cc77703468cec8d505f01c1549ee1177ff749d54f90c12  adopted-settle
 faad595c4324165e75b0f29d3c603556aad3dffd1445523c5c44602de94a0851  adopted-settled  commands/model-delegation-settings.md
 5146b36cbdb1e6b5bdc604e8af563b4bfa854bdcb1e4adb3dcfea3fab95def05  adopted-settled  commands/mutation.md
 2f3e72e0c439f1535d70ebdf1e432e24af73c43255ccffae42d6961fbd3d9c09  adopted-settled  commands/sail-settings.md
-ab7110c032065891f2ae225960697e4817a3affb802e679fb8c43ed00e7bb39a  adopted-settled  commands/sail.md
+145003cb74177e0365d7cce42866bf12fed57e3147dab6fcf8df02b8a809537e  adopted-settled  commands/sail.md
 55db6a7d4f4f4db2b6994fedc17648a5acba938097e9108e053448a318984a86  adopted-settled  commands/streams.md
 d64bad133291a6f8f721bb9594286b5cacba9959a163fa4cf4c56295f446642f  adopted-settled  commands/survey.md
 b48c091dd65e89ed96740ff995bf1e6f6879fb6dcf4737cb4eddf7dd68f0ac4f  adopted-settled  commands/triage.md

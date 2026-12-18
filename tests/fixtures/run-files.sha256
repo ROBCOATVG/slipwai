@@ -166,6 +166,7 @@
 # why: 2026-12-17 dd31c82d8d193242 Try it's no-seed-door message says the story fails and how to add the door
 # why: 2026-12-17 8c046b0c4aa23850 Try it runs a seed door the project built in project.mk, and says the fleet builds one where none exists
 # why: 2026-12-17 51bbf50092dab7ba deck_line.py writes a stage's decision and question; a stage says a park and never writes one
+# why: 2026-12-18 3e32dfab5de88c8c existing.py --check refuses a storyboard frame sandboxed without its origin, which renders unstyled behind a hosted board's sign-in
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -231,6 +232,10 @@
 2318e7ab3d0b11990dc4248f2b51a56a420e2f6d0f3d609a55431cdb91af1185  event-modelling-postgres-toy-serve  scripts/extensions/guard_offer.py
 2318e7ab3d0b11990dc4248f2b51a56a420e2f6d0f3d609a55431cdb91af1185  standard-memory-none  scripts/extensions/guard_offer.py
 2318e7ab3d0b11990dc4248f2b51a56a420e2f6d0f3d609a55431cdb91af1185  standard-postgres-toy-serve  scripts/extensions/guard_offer.py
+2409e10648f171968ec5248f808a93388056ade55c6c3edeaf2565564692a282  event-modelling-memory-none  scripts/agents/existing.py
+2409e10648f171968ec5248f808a93388056ade55c6c3edeaf2565564692a282  event-modelling-postgres-toy-serve  scripts/agents/existing.py
+2409e10648f171968ec5248f808a93388056ade55c6c3edeaf2565564692a282  standard-memory-none  scripts/agents/existing.py
+2409e10648f171968ec5248f808a93388056ade55c6c3edeaf2565564692a282  standard-postgres-toy-serve  scripts/agents/existing.py
 24632096c09f55d4ec1cf1b39ee6e9ae5f8466b172fc6f088f09fa821bdccc40  event-modelling-memory-none  scripts/event-model/check.py
 24632096c09f55d4ec1cf1b39ee6e9ae5f8466b172fc6f088f09fa821bdccc40  event-modelling-postgres-toy-serve  scripts/event-model/check.py
 27b866aa62d8ae641b08bce31890e2cbce04f286b1ac0ec5589c92038e7d2b06  event-modelling-memory-none  scripts/extensions/guard_harness.py
@@ -318,10 +323,6 @@
 51dd8f1e1cc453e14983b1ded495981c3f198c8a76a8f7c1199d83ecb32ed1d4  event-modelling-postgres-toy-serve  scripts/event-model/rung.py
 526a3fcaf97d8201724982c3190cf6d4d212f2cfbda0fe2e3219f811d5979962  event-modelling-memory-none  scripts/event-model/drawio.ts
 526a3fcaf97d8201724982c3190cf6d4d212f2cfbda0fe2e3219f811d5979962  event-modelling-postgres-toy-serve  scripts/event-model/drawio.ts
-52ebbb348980e6e2b940c52819d798e3e15e8d55c7b991963a8fe6fe5c6b0198  event-modelling-memory-none  scripts/agents/existing.py
-52ebbb348980e6e2b940c52819d798e3e15e8d55c7b991963a8fe6fe5c6b0198  event-modelling-postgres-toy-serve  scripts/agents/existing.py
-52ebbb348980e6e2b940c52819d798e3e15e8d55c7b991963a8fe6fe5c6b0198  standard-memory-none  scripts/agents/existing.py
-52ebbb348980e6e2b940c52819d798e3e15e8d55c7b991963a8fe6fe5c6b0198  standard-postgres-toy-serve  scripts/agents/existing.py
 52f0245cd6a36d141cbf614ce89c7c36a8770f29ed5928c73741368dd7f93184  event-modelling-memory-none  scripts/event-model/check.ts
 52f0245cd6a36d141cbf614ce89c7c36a8770f29ed5928c73741368dd7f93184  event-modelling-postgres-toy-serve  scripts/event-model/check.ts
 52f8624a4034d945acc3c0a2576112cd461e54818df5a6ae8b4f804eb0a05ee5  event-modelling-memory-none  scripts/agents/published.py

@@ -92,6 +92,8 @@ TARGET = re.compile(r"""(?:src|href)=["']([^"'#?]+\.html)["']""", re.IGNORECASE)
 ARTICLE = re.compile(r'<article\b[^>]*\bclass="[^"]*\bstate\b[^"]*"[^>]*>(.*?)</article>', re.IGNORECASE | re.DOTALL)
 PROSE = re.compile(r"</?(?:h[1-6]|p|em|strong|b|i|a|br|span|code|small|q)\b[^>]*>", re.IGNORECASE)
 PROTOTYPE = "docs/design/prototype/index.html"
+#: An `<iframe>`'s attributes, one at a time: a name, and its value however it is quoted, or none.
+ATTRIBUTE = re.compile(r"""([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?""")
 
 
 def kinds(home: Path) -> dict[Path, str]:
@@ -139,10 +141,35 @@ def unseen(home: Path) -> list[dict[str, str]]:
     return found
 
 
+def opaque(home: Path) -> list[str]:
+    """Each page the storyboard frames in a sandbox that takes its origin away: `sandbox` with neither
+    `allow-same-origin` nor `allow-scripts`. Such a frame asks for the page's stylesheet as a site of its own,
+    so a browser sends no cookie with it; behind a sign-in, as a hosted board is, the stylesheet is refused and
+    the screen is shown as unstyled text — a picture of nothing, put up for a verdict. On a board with no
+    sign-in it renders, which is why it was not seen. `sandbox="allow-same-origin"` keeps the origin and still
+    withholds scripts, forms, popups, navigation and downloads, as `scripts/event-model/page.ts` does. A frame
+    that runs scripts is not read here: it may not have its origin too, and carries its styles itself."""
+    board = home / "storyboard.html"
+    text = board.read_text(encoding="utf-8", errors="replace") if board.is_file() else ""
+    found = []
+    for tag in re.finditer(r"<iframe\b([^<>]*)>", text, re.IGNORECASE):
+        attributes = {match.group(1).lower(): next((value for value in match.groups()[1:] if value is not None), "")
+                      for match in ATTRIBUTE.finditer(tag.group(1))}
+        if "sandbox" not in attributes:
+            continue
+        allowed = attributes["sandbox"].lower().split()
+        if "allow-same-origin" not in allowed and "allow-scripts" not in allowed:
+            found.append(attributes.get("src") or "an <iframe> with no src")
+    return found
+
+
 def held(feature: str, root: Path = ROOT) -> tuple[list[str], list[str]]:
     """The storyboard's marks against what can be checked without judgement: the faults that refuse it, and
     the notes that do not. A fault: an unseen box that draws something, frames a page, or does not say what it
     is known by. Whether a box's *label* says more than is known is a reader's to judge, and is not read here.
+
+    A fault too: a page framed in a sandbox that takes its origin away (`opaque`), which renders on a board
+    with no sign-in and as unstyled text behind one.
 
     A note: a `changed` surface whose original is not framed beside it — the one part of *touched plus
     neighbours* a name can settle. Nothing here counts frames, in either direction: which surfaces are one
@@ -152,6 +179,9 @@ def held(feature: str, root: Path = ROOT) -> tuple[list[str], list[str]]:
     boxes = unseen(home)
     faults = [f"specs/{feature}/{MOCKUPS}/storyboard.html: the box for {one['known']} is marked "
               f"data-picture=\"none\" and {one['fault']}" for one in boxes if one["fault"]]
+    faults += [f"specs/{feature}/{MOCKUPS}/storyboard.html: the frame for {src} is sandboxed without its origin, "
+               f"so behind a sign-in its stylesheet is refused and it shows unstyled: write "
+               f'sandbox="allow-same-origin"' for src in opaque(home)]
     marked = kinds(home)
     framed = {key(part) for page, kind in marked.items() if kind in FRAMED and page.is_file()
               for part in title_of(page).split("—")} | {key(one["known"]) for one in boxes}

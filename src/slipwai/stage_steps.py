@@ -151,7 +151,7 @@ def launch_steps(where: Path) -> list[Step]:
                 return (f"The session charted {feature} and wrote no specs/{feature}/story-split.md, so the "
                         "split has not run and nothing is cast off until it has.")
             return "" if done() else ("The session ended without a split, so there is nothing to light a "
-                                            "captain for; a park in its lines names what you have to decide.")
+                                            "captain for yet.")
         steps.append(stage_step(where, "launch", feature, LAUNCH, LAUNCHING, LAUNCHING_ACP, charted, "launch",
                                 after=unsplit, again=2))
     steps.append(Step([python3(), "scripts/agents/cruise.py", "--set", "enabled=true"], ENABLING, enabled, "launch"))

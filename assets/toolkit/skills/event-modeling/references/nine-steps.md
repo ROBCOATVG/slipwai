@@ -364,7 +364,8 @@ be written down. `make check-chart` refuses the chart without the entry, or with
 With nobody present — a session a script dispatched, `SLIPWAI_STAGE` in its environment — proceed on
 the best-evidenced proposal, record it `Decided by: host (stage recommendation)` at `Status: awaiting human
 confirmation`, and post the question to the board as `commands/chart.md`, *Record the context answer,
-every time*, says: a `question` line with the entry's `D<n>` as its `id`.
+every time*, says: a `question` line with the entry's `D<n>` as its `id`, written by
+`python3 scripts/agents/deck_line.py question`.
 
 ## Output Structure
 

@@ -27,12 +27,26 @@ Both are refused unless the capability is whole and its gates record says `Clear
 `acceptable`), `accepted` under `person` and `demo-due` under `hand`. This door takes only the hand's
 acceptance: a person's is written by the board when they press Accept, so no session can accept as them.
 
+A stage's word to a person had no door either: the chart's context answer, a `decision` taken as it stands
+or a `question` the evidence cannot settle, appended by hand as JSON. colleague-feed's launch wrote two
+that way and then a third, a `park` — a harbour-log kind — that every reader refused, so its captain would
+not start and the board could not count what was waiting. These two lines are the only ones a stage
+writes, and this is where they are written:
+
+    python3 scripts/agents/deck_line.py decision --fairway conversations --id D1 --what "..."
+    python3 scripts/agents/deck_line.py question --fairway conversations --id D1 --what "..." --plain "..."
+
+The feature is `--feature`, else `$SLIPWAI_DECK`, else the one under specs/ with a spec; a question's slice
+is `chart` unless `--slice` says otherwise, so nothing waits on it. A stage never writes a park: it says
+one, as the last line of its reply.
+
 None is a claim the captain takes on trust: a merge is still the harbourmaster's, after the full gate.
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -175,6 +189,47 @@ def capability_line(kind: str, capability: str, feature: str = "", by: str = "")
     return name, logs.entry("accepted", fairway=fairway, capability=capability, by=by)
 
 
+#: A stage's word to a person: what it decided as it stands, or what only the person can settle.
+STAGE_KINDS = ("decision", "question")
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+ID = re.compile(r"^[A-Za-z][\w.-]*$")
+
+
+def stage_feature(feature: str = "") -> str:
+    """The feature a stage's line is about: named, or the captain's deck, or the only one with a spec."""
+    named = feature or os.environ.get("SLIPWAI_DECK", "")
+    if named:
+        if not (ROOT / "specs" / named).is_dir():
+            raise Refused(f"there is no specs/{named}/ to say anything about")
+        return named
+    specced = sorted(path.parent.name for path in (ROOT / "specs").glob("*/spec.md"))
+    if len(specced) != 1:
+        raise Refused("name the feature with --feature: " + (f"specs/ has {', '.join(specced)}" if specced
+                                                           else "no feature under specs/ has a spec.md"))
+    return specced[0]
+
+
+def stage_line(kind: str, fairway: str, ident: str, what: str, slice_id: str = "", plain: str = "") -> logs.Entry:
+    """A `decision` or a `question`, or a refusal naming the field a reader could not use."""
+    if not NAME.match(fairway):
+        raise Refused(f"{fairway!r} is not a fairway's name: lower case, digits and hyphens, as the chart names it")
+    if not ID.match(ident):
+        raise Refused(f"{ident!r} is not an id: one word, as D1 or Q1, that the answer names back")
+    if not what.strip():
+        raise Refused("--what says nothing")
+    said: dict[str, str] = {}
+    if kind == "question":
+        said["slice"] = slice_id or "chart"
+        if plain:
+            if why := logs.unplain(plain):
+                raise Refused(f"--plain is the sentence a person reads first, and {why}")
+            said["plain"] = plain
+    try:
+        return logs.entry(kind, fairway=fairway, id=ident, what=what.strip(), **said)
+    except logs.Unreadable as fault:
+        raise Refused(str(fault)) from fault
+
+
 def write(entry: logs.Entry, feature: str) -> Path:
     path = logs.deck_path(ROOT, feature, str(entry.fields["fairway"]))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -185,7 +240,7 @@ def write(entry: logs.Entry, feature: str) -> Path:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="deck_line", description=__doc__.splitlines()[0])
-    parser.add_argument("kind", choices=("mark-set", "demo", *CAPABILITY_KINDS))
+    parser.add_argument("kind", choices=("mark-set", "demo", *CAPABILITY_KINDS, *STAGE_KINDS))
     parser.add_argument("--slice", default="", dest="slice_id", metavar="ID")
     parser.add_argument("--capability", default="", help="for `accepted` and `demo-due`: as the chart names it")
     parser.add_argument("--mark", default="", help="for `mark-set`: the mark, as the chart names it")
@@ -197,7 +252,24 @@ def main(argv: list[str]) -> int:
                         help="for an `accepted` demo: how many findings were left as tasks in the careen "
                              "because `walks` in harbour.json was reached and none was critical")
     parser.add_argument("--feature", default="", help="the feature, where more than one has a chart")
+    parser.add_argument("--fairway", default="", help="for `decision` and `question`: whose deck log it goes in")
+    parser.add_argument("--id", default="", dest="ident", help="for `decision` and `question`: as D1 or Q1")
+    parser.add_argument("--what", default="", help="for `decision` and `question`: what was decided or is asked")
+    parser.add_argument("--plain", default="", help="for `question`: the sentence a person reads first")
     parsed = parser.parse_args(argv)
+    if parsed.kind in STAGE_KINDS:
+        if not (parsed.fairway and parsed.ident and parsed.what):
+            parser.error(f"{parsed.kind} needs --fairway, --id and --what")
+        try:
+            feature = stage_feature(parsed.feature)
+            entry = stage_line(parsed.kind, parsed.fairway, parsed.ident, parsed.what, parsed.slice_id,
+                               parsed.plain)
+            path = write(entry, feature)
+        except Refused as refused:
+            print(f"deck_line: no `{parsed.kind}` line for {parsed.ident}: {refused}", file=sys.stderr)
+            return 1
+        print(f"{parsed.kind}: {parsed.ident}; the line is in {path.relative_to(ROOT).as_posix()}")
+        return 0
     if parsed.kind in CAPABILITY_KINDS:
         if not parsed.capability:
             parser.error(f"{parsed.kind} needs --capability")

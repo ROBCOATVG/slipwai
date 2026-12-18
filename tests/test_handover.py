@@ -44,7 +44,7 @@ class HandoverTest(unittest.TestCase):
         self.assertEqual(held["who"], "staff", "from Who runs it")
         self.assertTrue(held["purpose"].startswith("A member books one of the club's boats"))
         self.assertEqual((held["language"], held["persistence"], held["write-model"], held["target"]),
-                         ("python", "sqlite", "events", "none"))
+                         ("typescript", "sqlite", "events", "none"))
         self.assertEqual(held["init"], "stand-in")
         self.assertEqual(held["brief"], str(self.folder))
         with mock.patch("slipwai.handover.extensions_offered", return_value=[("codegraph", "CodeGraph", "an index"),
@@ -55,7 +55,7 @@ class HandoverTest(unittest.TestCase):
         self.assertIn("A browser app, drawn from the brief's 3 surfaces.", lines)
         self.assertTrue(any(line.startswith("For staff, an annoyance when it is down") for line in lines), lines)
         self.assertIn("Signed in by the people who work here, and nobody else.", lines)
-        self.assertTrue(any("One service, bookings, in python with a real store in one file" in line for line in lines))
+        self.assertTrue(any("One service, bookings, in typescript with a real store in one file" in line for line in lines))
         self.assertTrue(any(line.startswith("Built with stand-in") for line in lines), lines)
 
     def where(self, said: str) -> None:
@@ -160,7 +160,7 @@ class HandoverTest(unittest.TestCase):
     def test_an_app_this_machine_cannot_write_is_said_and_the_usual_one_is_started(self) -> None:
         self.built_as("flutter — the team knows it")
         held = handover.answers(self.folder)
-        self.assertEqual((held["frontend"], held["language"]), ("react-vite", "python"))
+        self.assertEqual((held["frontend"], held["language"]), ("react-vite", "typescript"))
         lines = handover.said(held)
         self.assertIn("You said it is built as flutter. This machine cannot write that kind of app yet. "
                       "Starting as react-vite for now.", lines)
@@ -172,10 +172,11 @@ class HandoverTest(unittest.TestCase):
         self.assertTrue(any(line.startswith("You said it is built as react.")
                             for line in handover.said(handover.answers(self.folder))))
 
-    def test_a_brief_that_names_no_app_is_answered_as_it_always_was(self) -> None:
+    def test_a_brief_that_names_no_app_writes_its_service_in_the_apps_language(self) -> None:
         self.assertEqual(brief_check.service(self.folder / "prd.md")["built_as"], "")
         held = handover.answers(self.folder)
-        self.assertEqual((held["frontend"], held["language"]), ("react-vite", "python"))
+        self.assertEqual((held["frontend"], held["language"]), ("react-vite", "typescript"),
+                         "not the smallest start's python: that quickstart names one only because it must")
 
     def test_a_brief_with_no_surfaces_and_no_lines_takes_the_plain_defaults(self) -> None:
         bare = Path(tempfile.mkdtemp()) / "notes"
@@ -184,6 +185,7 @@ class HandoverTest(unittest.TestCase):
         held = handover.answers(bare)
         self.assertEqual((held["name"], held["service-name"], held["frontend"], held["who"]),
                          ("notes", "notes", "none", "everyone"))
+        self.assertEqual(held["language"], handover.default_language(), "no app: the catalogue's own default")
         self.assertIn("No browser app: the brief draws no surfaces.", handover.said(held))
         self.assertTrue(any(line.startswith("Who runs it is not said yet") for line in handover.said(held)))
 

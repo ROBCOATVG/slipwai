@@ -29,7 +29,7 @@ from .board_settings import chosen as agent_chosen
 from .board_settings import read
 from .brief_check import clouds, runs_line, sections, service, shape_of
 from .browser_app import frontend_menu
-from .catalog import CATALOG, families
+from .catalog import CATALOG, default_language, families
 from .design_docs import briefed, played
 from .harness import name_of
 from .identity import EVERYONE, STAFF, WHO
@@ -155,12 +155,13 @@ def answers(folder: Path) -> dict[str, str]:
     held["brief"] = str(folder)
     held["name"] = slug_of(folder)
     held["frontend"] = app_of(found, bool(pages))[0]
-    # The smallest start names a language only because it has to name one. Where the brief named the app, its
-    # family's is the one already needed, so the service is written in it too. A place's own quickstart keeps
-    # its language: that one was chosen for the place.
-    family = CATALOG["frontends"].get(held["frontend"], {}).get("family")
-    if found.get("built_as") and start == BASE and family in families():
-        held["language"] = family
+    # The smallest start names a language only because its quickstart has to name one, so the hand-over does
+    # not take it. Where there is an app, its family's is the one already needed, so the service is written in
+    # it too; with no app, the catalogue's own default. A place's own quickstart keeps its language: that one
+    # was chosen for the place.
+    if start == BASE:
+        family = CATALOG["frontends"].get(held["frontend"], {}).get("family")
+        held["language"] = family if family in families() else default_language()
     held[WHO] = STAFF if found.get("used_by") == "staff" else EVERYONE
     words = held["name"].split("-")
     held["service-name"] = words[-1] if len(words) > 1 and len(words[-1]) > 2 else held["name"]

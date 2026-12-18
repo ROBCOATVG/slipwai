@@ -34,10 +34,10 @@ demonstrated. So in that stage, and only there:
   goes on the element that shows the surface, and the cell's badge says the same in words:
 
   ```html
-  <iframe data-surface="built" sandbox src="../../../apps/web/screens/deal-console-deals.html"></iframe>
-  <iframe data-surface="planned" sandbox src="../../001-deals/mockups/export-pack.html"></iframe>
+  <iframe data-surface="built" sandbox="allow-same-origin" src="../../../apps/web/screens/deal-console-deals.html"></iframe>
+  <iframe data-surface="planned" sandbox="allow-same-origin" src="../../001-deals/mockups/export-pack.html"></iframe>
   <div class="unseen" data-surface="built" data-picture="none" data-route="/settings">/settings — built, no picture</div>
-  <iframe data-surface="changed" sandbox src="deal-console.html"></iframe>
+  <iframe data-surface="changed" sandbox="allow-same-origin" src="deal-console.html"></iframe>
   <a data-surface="new" href="export-pack.html" rel="noopener noreferrer">Open in new tab ↗</a>
   ```
 
@@ -137,7 +137,7 @@ Back-link to the parent index (mocks manifest, planning index, etc.).
   - Small badge + filename header.
   - Mock name using the project's heading typography.
   - Short description (1–2 sentences).
-  - A sandboxed `<iframe>` at fixed height (780px works well for primary mocks, 640px for adjacent; adjust to project), or the documented static fallback.
+  - A sandboxed `<iframe>` (`sandbox="allow-same-origin"` for a static mock; see *Embedding safety*) at fixed height (780px works well for primary mocks, 640px for adjacent; adjust to project), or the documented static fallback.
   - "Open in new tab ↗" link with `rel="noopener noreferrer"`.
   - **Audit checklist card** — prompts for each impeccable discipline relevant to the mock: `/critique`, `/clarify`, `/audit`, `/polish`, `/adapt`, `/impeccable harden`, `/distill`. Plus any scope-specific questions ("discoverability of edit affordance?", "loading state mocked?").
 
@@ -200,7 +200,7 @@ Match the local codebase's existing mock or index-page style. Copy the `<style>`
 
 ## Embedding safety
 
-Treat every mock and URL as untrusted content even when it lives in the repository. Prefer relative, reviewed, repository-owned targets; never embed credential-bearing URLs or private third-party pages. Give each iframe a `sandbox` attribute with only the capabilities the mock demonstrably needs. Static mocks need no tokens; interactive mocks commonly need `allow-scripts`, but same-origin untrusted content must not receive both `allow-scripts` and `allow-same-origin`. If that combination is genuinely required, serve it from an isolated origin or use the static fallback.
+Treat every mock and URL as untrusted content even when it lives in the repository. Prefer relative, reviewed, repository-owned targets; never embed credential-bearing URLs or private third-party pages. Give each iframe a `sandbox` attribute with only the capabilities the mock demonstrably needs. A static mock gets `sandbox="allow-same-origin"`, never a bare `sandbox`: a bare one takes the frame's origin away, so its stylesheet is requested as if from another site and no cookie goes with it. On a board behind a sign-in (a hosted one) the stylesheet is refused and the mock shows as unstyled text; on a board with no sign-in it renders, so the fault is not seen where it is drawn. `allow-same-origin` alone still withholds scripts, forms, popups, navigation and downloads, and `python3 scripts/agents/existing.py <feature> --check` refuses a static frame without it. Interactive mocks commonly need `allow-scripts`, but same-origin untrusted content must not receive both `allow-scripts` and `allow-same-origin`. If that combination is genuinely required, serve it from an isolated origin or use the static fallback.
 
 Add a restrictive Content Security Policy to the storyboard itself (normally self-hosted frames/images/styles only, plus the minimum locally justified exceptions). Do not add `allow-top-navigation`, popups, forms, downloads, camera, microphone, or clipboard access merely to make a mock work. If sandboxing or CSP prevents faithful rendering, label the limitation and use a static authority rather than weakening the review page silently.
 

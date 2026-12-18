@@ -149,6 +149,9 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        "hosted_folders",
        # And who is at one that several people share: version 1 had one person at a terminal.
        "people",
+       # And a project deleted, from the voyage's Project tab or the command line, so it can be started again:
+       # version 1 had no board to start one from.
+       "project_removal", "cli_project",
        # And feedback from using it: version 1 had no built product on a board to say anything about.
        "feedback", "feedback_card",
        # And a further feature handed over on it: version 1's only way in was `/sail` in a terminal.

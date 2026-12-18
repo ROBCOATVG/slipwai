@@ -32,7 +32,12 @@ class HandoverTest(unittest.TestCase):
                         mock.patch.object(handover, "agent_chosen", return_value=stand_in),
                         # The catalogue's own default frontend, as a checkout with a language shipped answers it.
                         mock.patch.object(handover, "frontend_menu",
-                                          return_value=(["none", "react-vite"], "react-vite", {}))):
+                                          return_value=(["none", "react-vite"], "react-vite", {})),
+                        # ...and the family that ships it loaded, as on a machine with TypeScript installed.
+                        mock.patch.dict(handover.CATALOG["frontends"],
+                                        {"react-vite": {"family": "typescript", "label": "React and Vite"}}),
+                        mock.patch.object(handover, "families", return_value={"python": ["python"],
+                                                                              "typescript": ["typescript"]})):
             patched.start()
             self.addCleanup(patched.stop)
 
@@ -55,7 +60,8 @@ class HandoverTest(unittest.TestCase):
         self.assertIn("A browser app, drawn from the brief's 3 surfaces.", lines)
         self.assertTrue(any(line.startswith("For staff, an annoyance when it is down") for line in lines), lines)
         self.assertIn("Signed in by the people who work here, and nobody else.", lines)
-        self.assertTrue(any("One service, bookings, in typescript with a real store in one file" in line for line in lines))
+        self.assertTrue(any("One service, bookings, in typescript with a real store in one file" in line
+                            for line in lines))
         self.assertTrue(any(line.startswith("Built with stand-in") for line in lines), lines)
 
     def where(self, said: str) -> None:

@@ -55,6 +55,20 @@ class Local(unittest.TestCase):
         self.assertEqual(project_removal.delete(root, "feed"), "deleted feed, and its 2 worktrees")
         self.assertEqual(sorted(one.name for one in self.home.iterdir()), ["feed-v2", "notes"])
 
+    def test_a_link_inside_is_removed_and_what_it_reaches_is_not(self) -> None:
+        root = made(self.home, "feed")
+        (self.home / "kept").mkdir()
+        (self.home / "kept/notes.md").write_text("mine", encoding="utf-8")
+        try:
+            (root / "logs").symlink_to(self.home / "kept", target_is_directory=True)
+        except OSError:  # Windows without the right to make one
+            self.skipTest("this machine may not make a symlink")
+        (root / "locked.txt").write_text("x", encoding="utf-8")
+        (root / "locked.txt").chmod(0o444)  # as git leaves every object it writes
+        self.assertEqual(project_removal.delete(root, "feed"), "deleted feed")
+        self.assertFalse(root.exists())
+        self.assertEqual((self.home / "kept/notes.md").read_text(encoding="utf-8"), "mine")
+
     def test_only_with_its_name_typed(self) -> None:
         root = made(self.home, "feed")
         with self.assertRaisesRegex(ValueError, "type feed to delete it"):

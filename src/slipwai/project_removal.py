@@ -25,8 +25,11 @@ under the same name starts with nothing of the old one. A repository it was push
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import stat
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -130,6 +133,41 @@ def forgotten(root: Path, bench: Bench | None = None) -> None:
         kept.pop(str(root), None)
 
 
+def is_link(path: Path) -> bool:
+    """Whether `path` is a link to a folder elsewhere: a symlink, or on Windows a junction, which Python 3.11
+    does not call a link and would walk into."""
+    if path.is_symlink():
+        return True
+    if (is_junction := getattr(os.path, "isjunction", None)) is not None:  # Python 3.12 and later
+        return bool(is_junction(path))
+    try:
+        return bool(getattr(os.lstat(path), "st_file_attributes", 0) & 0x400)  # a reparse point
+    except OSError:
+        return False
+
+
+def removed(folder: Path) -> None:
+    """A folder removed, links inside it taken as links and never followed — a worktree's deck logs reach into
+    the project — and on Windows a read-only file, which is every object git writes, made writable first."""
+    for here, folders, _ in os.walk(folder):
+        for name in list(folders):
+            if is_link(one := Path(here) / name):
+                try:
+                    one.unlink()
+                except OSError:
+                    one.rmdir()  # a junction, or a link to a folder on Windows
+                folders.remove(name)
+
+    def writable(function: Any, path: str, _: Any) -> None:
+        os.chmod(path, stat.S_IWRITE)
+        function(path)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(folder, onexc=writable)
+    else:  # pragma: no cover - the older interpreter's spelling
+        shutil.rmtree(folder, onerror=writable)
+
+
 def delete(root: Path, typed: str, bench: Bench | None = None) -> str:
     """Delete the project at `root`, its worktrees with it, where `typed` is its name and nothing is running
     there. Answers what was deleted."""
@@ -140,7 +178,7 @@ def delete(root: Path, typed: str, bench: Bench | None = None) -> str:
         raise Busy(refused)
     gone = worktrees(found)
     for one in [*gone, found]:
-        shutil.rmtree(one)
+        removed(one)
     forgotten(found, bench)
     also = f", and its {len(gone)} worktree{'' if len(gone) == 1 else 's'}" if gone else ""
     return f"deleted {found.name}{also}"

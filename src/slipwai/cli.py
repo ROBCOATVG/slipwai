@@ -1,5 +1,5 @@
 """The command line: one question per answer, asked or passed, and the refusals in between."""
-# budget: 362 — one row of the dispatch table per verb, and every verb the command has is a row here
+# budget: 363 — one row of the dispatch table per verb, and every verb the command has is a row here
 from __future__ import annotations
 
 import argparse
@@ -44,6 +44,7 @@ from .cli_mcp import mcp_main
 from .cli_migrate import migrate_main
 from .cli_offered import resolve_requested_backend
 from .cli_package import package_main
+from .cli_project import project_main
 from .cli_prompts import (
     validate_project_name,
 )
@@ -75,7 +76,7 @@ from .upgrade import main as upgrade_main
 VERBS = ("generate", "add-service", "add-frontend", "describe-service", "migrate", "replay",
          "adopt", "converge", "upgrade", "list", "search", "show", "install", "language", "extension",
          "hooks", "package", "quickstart", "target", "forge", "trust", "channel", "telegraph", "fleet",
-         "bridge", "mcp", "brief", "release-state")
+         "bridge", "mcp", "brief", "release-state", "project")
 
 
 def main() -> None:
@@ -147,7 +148,7 @@ def dispatch(argv: list[str]) -> None:
                       ("quickstart", quickstart_main), ("target", target_main), ("forge", forge_main),
                       ("trust", trust_main), ("channel", channel_main), ("telegraph", telegraph_main),
                       ("fleet", fleet_main), ("bridge", bridge_main), ("mcp", mcp_main), ("brief", brief_main),
-                      ("release-state", release_state_main)):
+                      ("release-state", release_state_main), ("project", project_main)):
         if argv[:1] == [verb]:
             run(argv[1:])
             return

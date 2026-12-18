@@ -125,6 +125,7 @@ from .passage import (
 )
 from .people import hear
 from .post_guard import refusal as cross_site
+from .project_removal import route_post as removal_post
 from .seats import Bench, Outfit, Seat, parameter
 from .settings_page import route_get as settings_get
 from .settings_page import route_post as settings_post
@@ -739,7 +740,7 @@ class Bridge(BaseHTTPRequestHandler):
             where = self.path.partition("?")[0].rstrip("/")
             if brief_post(self, where, held):
                 return
-            if settings_post(self, where, held) or hosted_post(self, where, held):
+            if settings_post(self, where, held) or hosted_post(self, where, held) or removal_post(self, where, held):
                 return
             if where == "/stage/say" and (refused := talking_to(self, str(held.get("command") or ""))):
                 raise ValueError(refused)  # a kept stage is carried on in `talking_to`; another running is a no

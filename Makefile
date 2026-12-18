@@ -60,6 +60,8 @@ SLOW += test_run_folder test_migration_manifest test_extension_projection
 SLOW += test_harbourmaster_stop
 # A repository and a forge per case: the person's checkout kept level with trunk, and the board saying when not.
 SLOW += test_merge_level test_checkout_on_board
+# A git repository and its worktrees per case, and a board served: a project deleted from a hosted board.
+SLOW += test_project_removal
 # A harbourmaster pass over a stream's logs: a stale question and need close themselves (#172).
 SLOW += test_stale_cards
 # Approve and Reject on a card, through the real captain and harbourmaster, and a board served.

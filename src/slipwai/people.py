@@ -74,6 +74,13 @@ def acted(root: Path) -> None:
             _last[Path(root).resolve()] = login
 
 
+def forget(root: Path) -> None:
+    """Who last acted in a project, let go of: the project was deleted, and one made again in its place
+    starts with nobody (`project_removal.py`)."""
+    with _lock:
+        _last.pop(Path(root).resolve(), None)
+
+
 def starter(root: Path | None) -> str:
     """Who an agent started in this project is started for: whoever's request this is, else the last
     person to act there."""

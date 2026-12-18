@@ -232,6 +232,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               # The machine's own folder chooser, which a browser may not be and never could be, and the
               # one control every page that asks for a folder shows.
               "folder_choice", "hosted_folders", "folder_field",
+              # A project deleted, from the voyage's Project tab or the command line, so it can be started again.
+              "project_removal", "cli_project",
               # Where the project stands, read for the board's Voyage window: the stages, the slices, the
               # model, and who answers at each stop of the run.
               # A surface page read as the board reads it, in one place: the Voyage window, the upstream

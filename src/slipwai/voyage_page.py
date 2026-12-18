@@ -46,6 +46,8 @@ from .live_page import STYLE as LIVE_STYLE
 from .page_shell import document, esc
 from .passage import Stage, current, meanwhile
 from .planner_card import STYLE as PLANNER_STYLE
+from .project_removal import SCRIPT as REMOVAL_SCRIPT
+from .project_removal import project_card
 from .screens_card import TITLES, screens_card  # noqa: F401 — the card's names, kept importable here
 from .slice_card import STYLE as SLICE_STYLE
 from .slice_card import (  # noqa: F401 — the card's names, kept importable here
@@ -731,7 +733,8 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
             ("fleet", "Fleet", machinery),
             ("decisions", f'Decisions<span class="count" data-decisions-unread{"" if decisions[1] else " hidden"}>'
                           f"{decisions[1]} to review</span>", decisions[0]),
-            ("next", "Next features", next_features(root, ideas or []))]
+            ("next", "Next features", next_features(root, ideas or [])),
+            ("project", "Project", project_card(root))]
     # The bar leads the page and its tabs follow what stands on every one of them: under the strip it was a
     # window's height down, and nobody could change tab without scrolling to it first.
     bar, cut, panels = tabs_html(scoped.tabs(tabs) if scoped else tabs).partition("</nav>")
@@ -751,6 +754,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
         + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
         + (TRY_SCRIPT if trying else "") + HALT_SCRIPT + LAYOUT_SCRIPT \
         + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] or scoped else "") + INTAKE_SCRIPT \
+        + REMOVAL_SCRIPT \
         + ("" if viewer_fault or not xml else "\n")
     # Named for the project rather than "Voyage": this is a window of its own now, and what a person
     # picks it out by — in the dock, in a window switcher, across two runs open at once — is its title.

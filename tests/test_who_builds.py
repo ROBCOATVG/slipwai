@@ -19,7 +19,7 @@ from slipwai.interview_form import asked_again, form, page
 
 FIXTURE = Path(__file__).parent / "fixtures/brief"
 POLICY = {"harnesses": ["claude", "codex", "opencode"],
-          "models": {"claude": ["haiku", "sonnet"], "codex": ["gpt-6.2-sol"],
+          "models": {"claude": ["sonnet", "haiku"], "codex": ["gpt-6.2-sol"],
                      "opencode": ["foundry/DeepSeek-V4-Pro", "foundry/grok-4.7"]}}
 MACHINE = [Launch("claude", "Claude Code", ("claude",), "here"), Launch("codex", "Codex CLI", ("codex",), "here"),
            Launch("opencode", "opencode", ("opencode",), "here"), Launch("zed", "Zed", (), "not here")]
@@ -86,6 +86,16 @@ class WhoBuildsTest(unittest.TestCase):
         self.assertEqual(who_builds.models("claude"), {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5"})
         self.assertEqual(who_builds.model({"init": "claude"}), "haiku", "the one Settings has")
         self.assertEqual(who_builds.model({"init": "claude", "model": "opus"}), "haiku", "the policy allows no opus")
+
+    def test_nobody_having_picked_it_is_the_first_the_machines_owner_lists(self) -> None:
+        """Claude Code was handed a project on Haiku, for coming first in the alphabet: the board and the
+        specification are the strongest model's work, and the policy lists that one first."""
+        self.assertEqual(who_builds.model({"init": "claude"}), "sonnet", "before a session has begun")
+        settings = Settings(offered={"claude": [{"id": "model", "current": "haiku", "values": [
+            {"name": "Haiku 5.5", "value": "haiku"}, {"name": "Sonnet 5.5", "value": "sonnet"}]}]})
+        write(settings)
+        self.assertEqual(who_builds.model({"init": "claude"}), "sonnet")
+        self.assertEqual(board_settings.model_set(settings, "claude"), "sonnet", "and the board's own sessions")
 
     def test_the_project_keeps_it_and_its_board_sessions_run_on_it(self) -> None:
         root = self.project()

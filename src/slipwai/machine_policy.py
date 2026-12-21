@@ -29,6 +29,9 @@ as it did before this module existed, which is every machine there was. A list n
 everything else is not offered at all: not greyed out, not listed with a reason, because a row a person
 cannot choose is a row that asks to be chosen.
 
+**The order of `harnesses` is the order they are preferred in**: a board nobody has set an agent for runs on the
+first of them this machine can launch.
+
 **A file that cannot be read allows nothing.** A policy that lifted every limit the day somebody left a
 comma out would be a policy that held only while nobody touched it. `fault()` is the sentence the settings
 page says instead.
@@ -105,6 +108,13 @@ def allowed(kind: str) -> set[str] | None:
         return set()
     listed = held.get(kind)
     return {str(one) for one in listed} if isinstance(listed, list) else None
+
+
+def first(kind: str, names: list[str]) -> str:
+    """The one of `names` this machine's owner lists first, or `''` where the policy lists none of them: what is
+    used where nobody has said, so a name added to the end of a list changes nobody's."""
+    listed = read()[0].get(kind)
+    return next((str(one) for one in listed if one in names), "") if isinstance(listed, list) else ""
 
 
 def allows(kind: str, name: str) -> bool:

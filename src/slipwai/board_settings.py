@@ -118,12 +118,15 @@ def chosen(settings: Settings, root: Path | None = None, path: str | None = None
 
 
 def preferred(found: list[Launch], settings: Settings) -> tuple[Launch | None, str]:
-    """What *Auto* picks, and why in a few words: the first agent made ready that needs no sign-in or has had
-    it, then the first made ready at all, then the first this machine has as a binary — on PATH, or installed
-    by the board — then the first that can be launched at all. A package `npx` would fetch comes last: with
-    Node present every such row can be launched, and the first in the registry's order is not the one
-    somebody installed and signed in to."""
+    """What *Auto* picks, and why in a few words: the first this machine's owner lists, where a policy lists
+    them, since one installed later must not move every board to itself; else the first agent made ready that
+    needs no sign-in or has had it, then the first made ready at all, then the first this machine has as a
+    binary — on PATH, or installed by the board — then the first that can be launched at all. A package `npx`
+    would fetch comes last: with Node present every such row can be launched, and the first in the registry's
+    order is not the one somebody installed and signed in to."""
     able = [one for one in found if one.able]
+    if (named := machine_policy.first("harnesses", [one.key for one in able])):
+        return next(one for one in able if one.key == named), "the first this machine's owner lists"
     ready = [one for one in able
              if settings.ready.get(one.key, {}).get("agent") and not settings.ready[one.key].get("fault")]
     signed = [one for one in ready

@@ -16,7 +16,7 @@ from unittest import mock
 import checkout_packages  # noqa: F401
 from board_fixture import BoardTest
 
-from slipwai import board_settings
+from slipwai import board_settings, machine_policy
 from slipwai.board_settings import AUTO, Settings, chosen, launches, model_options, offered, preferred, read, write
 
 
@@ -76,6 +76,14 @@ class ChoiceTest(unittest.TestCase):
         only_npx = [one for one in found if one.key != "opencode"]
         self.assertEqual(preferred(only_npx, Settings())[1], "the first found")
         self.assertEqual(preferred([], Settings()), (None, ""))
+
+    def test_auto_is_the_first_the_machine_s_owner_lists_whatever_is_installed_later(self) -> None:
+        policy = self.file.with_name("policy.json")
+        policy.write_text(json.dumps({"harnesses": ["goose", "codex", "claude", "opencode"]}), encoding="utf-8")
+        with mock.patch.object(machine_policy, "where", lambda: policy):
+            now, why = preferred(launches(self.path), Settings())
+        self.assertEqual((now.key if now else "", why), ("codex", "the first this machine's owner lists"),
+                         "opencode is the one binary here, and goose cannot be launched")
 
     def test_a_choice_that_cannot_be_launched_is_returned_unable_not_replaced(self) -> None:
         now = chosen(Settings(runs_on="goose"), path=self.path)

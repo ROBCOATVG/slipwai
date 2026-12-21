@@ -23,6 +23,7 @@ from typing import Any
 
 from .acp import KEPT, SIGNED_OUT, Fault, Session, kept_session, once, policy
 from .board_settings import Launch, model_set, offered, read
+from .harness import name_of
 from .who_builds import project_model
 
 #: role, kind, text, and the fields the kind carries (`tool`, `plan`, `ask`).
@@ -80,6 +81,18 @@ def tool_fields(update: dict[str, Any]) -> dict[str, Any]:
             "note": noted(update)}
 
 
+#: Beside a kept session's id, the agent it is a session of.
+AGENT = "agent"
+
+
+def kept_agent(kept: Path) -> str:
+    """The key of the agent whose session this folder keeps, or `''` for one kept before that was written down."""
+    try:
+        return (Path(kept) / AGENT).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 class BoardAgent:
     """One agent session for one page's folder."""
 
@@ -110,6 +123,10 @@ class BoardAgent:
                           kept=self.kept)
         session.start()
         kept = kept_session(self.kept)
+        if kept and (theirs := kept_agent(self.kept)) and theirs != self.launch.key:
+            kept = ""  # one agent's session is nothing to another: asked for, it is refused as an invalid id
+            self.say(self.who, "text", f"This conversation was with {name_of(theirs)}. {self.launch.name} cannot open "
+                     "it, so it starts a new one here, from the files as they are.", None)
         self.replaying = True  # a load replays the conversation: each of the person's messages comes whole
         try:
             self.loaded = bool(kept) and session.load(kept)
@@ -117,6 +134,7 @@ class BoardAgent:
             self.replaying = False
         if not self.loaded:
             session.new()
+        (self.kept / AGENT).write_text(self.launch.key + "\n", encoding="utf-8")
         self.session = session
         self.flush()
         settings = read()
@@ -193,6 +211,7 @@ class BoardAgent:
         """Close, and drop the kept id, so the next begin is a new session."""
         self.close()
         (self.kept / "session").unlink(missing_ok=True)
+        (self.kept / AGENT).unlink(missing_ok=True)
 
     def refuse(self, tool_call: dict[str, Any], options: list[dict[str, Any]]) -> str | None:
         """A read-only session's policy: a read or a search is allowed this once; anything else is refused

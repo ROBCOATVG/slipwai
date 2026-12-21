@@ -36,8 +36,8 @@ from pathlib import Path
 from .acp import AGENT_TEXT, kept_session
 from .acp import KEPT as SESSION_KEPT
 from .assets import SLIPWAI, TOOLKIT_ROOT
-from .board_agent import BoardAgent
-from .board_settings import Launch, chosen, read
+from .board_agent import BoardAgent, kept_agent
+from .board_settings import Launch, chosen, launches, read
 from .brief_check import report
 from .console import reading
 from .errors import Busy, GenerationError
@@ -215,7 +215,7 @@ class Sketch:
             if not self.session:
                 self.session = str(uuid.uuid4())
         self.say("person", message)
-        launch = None if self.command else self.launch or chosen(read(), path=self.environment().get("PATH"))
+        launch = None if self.command else self.launched()
         if launch is not None and launch.able:
             prepared(self.home, row_of(launch.key).get("skillsDir"))
             threading.Thread(target=self.drive, args=(launch, message), daemon=True).start()
@@ -232,6 +232,14 @@ class Sketch:
         threading.Thread(target=self.run, args=(argv,), daemon=True).start()
         return "asked"
 
+    def launched(self) -> Launch | None:
+        """The agent this conversation is with: the one it was begun with, where this machine can still launch it,
+        whatever the board's own is by now; else the board's."""
+        path = self.environment().get("PATH")
+        theirs = kept_agent(self.home / SESSION_KEPT) if kept_session(self.home / SESSION_KEPT) else ""
+        found = next((one for one in launches(path) if one.key == theirs and one.able), None) if theirs else None
+        return self.launch or found or chosen(read(), path=path)
+
     def resume(self) -> bool:
         """After the board was restarted: the session this sketch kept, loaded at once, so the page shows the
         conversation again rather than a blank box until the next message. True where a load was started;
@@ -241,7 +249,7 @@ class Sketch:
                 return False
             if not kept_session(self.home / SESSION_KEPT):
                 return False
-            launch = self.launch or chosen(read(), path=self.environment().get("PATH"))
+            launch = self.launched()
             if launch is None or not launch.able:
                 return False
             self.busy = True

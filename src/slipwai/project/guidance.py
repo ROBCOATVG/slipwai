@@ -167,7 +167,10 @@ def agent_guidance(
         # convention: an author who has to derive `FLAG_<KEY>` for themselves eventually derives it wrong.
         deployment = answer(target, AGENT_RULES, default="")
         if shape == "skiff" and (choice := row(target, shape)):
-            deployment = rule("skiff", {"compute": choice["compute"], "database": choice["database"]})
+            # The target's own paragraph is about a pipeline with a staging environment, so a skiff has this in
+            # its place; what the target rules on that holds for either shape is in the row, and follows it.
+            deployment = (rule("skiff", {"compute": choice["compute"], "database": choice["database"]})
+                          + str(choice.get("rules") or ""))
         rules += deployment + rule("flags", {
             "readers": reader_paths(apps), "calls": reader_calls(apps), "cloud": cloud_of(target),
         })

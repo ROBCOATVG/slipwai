@@ -11,6 +11,9 @@ said "nothing signs them in" of an app that is behind one, and Try it ran the ap
 - **`scripts/in-front.py`** in a project, shipped by a target: Try it starts it in front of the browser app and
   opens that address instead.
 
+- **`rules`** in a target's `skiff` row: what its `agent_rules` say that holds without a staging environment too.
+  A skiff's `AGENTS.md` has a paragraph of its own in place of the target's, so such a rule was in a liner alone.
+
 No published target answers either, so nothing changes for `aws` and `azure`.
 
 **Catch-up:** `slipwai migrate` brings the new Try it to an existing project.

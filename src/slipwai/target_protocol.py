@@ -92,7 +92,7 @@ FLAG_TRANSPORTS: TargetMember[Any] = M("flag_transports", False, dict, "the defa
 DEPLOYMENT_SHAPES: TargetMember[Any] = M(
     "deployment_shapes", False, dict,
     "skiff or liner -> compute, database, stacks, scripts, environments, guidance, transition, and "
-    "optionally registry_at_deploy",
+    "optionally registry_at_deploy, and rules an agent is held to that hold for a skiff too",
 )
 
 #: Never required, and answered by no published target: a place that decides who can open what is deployed

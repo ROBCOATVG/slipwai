@@ -22,7 +22,7 @@ import yaml  # type: ignore[import-untyped]
 from slipwai import board_settings, goes_live, handover, interview_page, machine_policy, who_opens
 from slipwai.catalog import CATALOG
 from slipwai.interview_form import asked_again, form, page
-from slipwai.project import deploy_workflow
+from slipwai.project import deploy_workflow, guidance
 from slipwai.scaffold import project_files
 from slipwai.selection import Selection
 from slipwai.services import App
@@ -237,6 +237,13 @@ class GoesLiveTest(unittest.TestCase):
                 self.assertEqual(jobs["production"]["if"], "vars.AUTO_PROMOTE != 'false'",
                                  "and no `always()`: a failed smoke test in staging stops it there")
                 self.follows(yaml.safe_load(project[".github/workflows/production.yml"])["jobs"])
+
+    def test_a_rule_that_holds_for_either_shape_is_in_a_skiffs_guidance_too(self) -> None:
+        self.assertNotIn("Ask at the door", self.generated(goes_live.PRODUCTION)["AGENTS.md"])
+        whole = guidance.row
+        with mock.patch.object(guidance, "row", lambda target, shape: {
+                **(whole(target, shape) or {}), "rules": "- Ask at the door who somebody is.\n"}):
+            self.assertIn("- Ask at the door who somebody is.\n", self.generated(goes_live.PRODUCTION)["AGENTS.md"])
 
     def test_a_failed_release_goes_back_by_itself_in_production_alone(self) -> None:
         parts = {**deploy_workflow.pipeline("azure"), "rolls_back": "true"}

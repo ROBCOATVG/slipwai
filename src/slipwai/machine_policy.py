@@ -30,7 +30,8 @@ everything else is not offered at all: not greyed out, not listed with a reason,
 cannot choose is a row that asks to be chosen.
 
 **The order of `harnesses` is the order they are preferred in**: a board nobody has set an agent for runs on the
-first of them this machine can launch.
+first of them this machine can launch. **The order of a harness's `models` is the same**: where nobody has picked
+one, a session is put on the first of them its agent offers.
 
 **A file that cannot be read allows nothing.** A policy that lifted every limit the day somebody left a
 comma out would be a policy that held only while nobody touched it. `fault()` is the sentence the settings
@@ -136,6 +137,14 @@ def models(harness: str) -> set[str] | None:
     listed = held.get("models")
     mine = listed.get(harness) if isinstance(listed, dict) else None
     return {str(one) for one in mine} if isinstance(mine, list) else None
+
+
+def models_listed(harness: str) -> list[str]:
+    """The models the policy allows one harness in the order it lists them, or none where it sets no limit: the
+    first is what a session runs on where nobody has picked, so the strongest goes first."""
+    listed = read()[0].get("models")
+    mine = listed.get(harness) if isinstance(listed, dict) else None
+    return [str(one) for one in mine] if isinstance(mine, list) else []
 
 
 def allows_model(harness: str, model: str) -> bool:

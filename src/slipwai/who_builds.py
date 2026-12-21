@@ -40,19 +40,19 @@ def models(agent: str) -> dict[str, str]:
     if limit is None:
         return shown
     within = {key: name for key, name in shown.items() if key in limit}
-    return within or {key: key.rpartition("/")[2] for key in sorted(limit)}
+    return within or {key: key.rpartition("/")[2] for key in machine_policy.models_listed(agent)}
 
 
 def model(answers: Mapping[str, str]) -> str:
-    """The model picked, where the agent picked takes it; else the one Settings has for that agent, else the one it
-    runs on by itself, else the first. Another agent's model is no answer to this one."""
+    """The model picked, where the agent picked takes it; else the one Settings has for that agent, else the first
+    the machine's owner lists, else the one it runs on by itself. Another agent's model is no answer to this one."""
     agent = str(answers.get(AGENT) or "")
     found = models(agent)
     if not found:
         return ""
     settings = read()
     current = str((settings.offered.get(agent) or [{}])[0].get("current") or "")
-    said = (str(answers.get(MODEL) or ""), model_set(settings, agent), current)
+    said = (str(answers.get(MODEL) or ""), model_set(settings, agent), *machine_policy.models_listed(agent), current)
     return next((one for one in said if one in found), next(iter(found)))
 
 

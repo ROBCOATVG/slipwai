@@ -170,16 +170,13 @@ def within_policy(key: str, shown: list[dict]) -> list[dict]:
 
 
 def model_set(settings: Settings, key: str) -> str:
-    """The model a session on this agent is set to: the one saved, where the policy still allows it — and
-    where the agent's own choice is one the policy does not, the first it offered that the policy does."""
+    """The model a session on this agent is set to: the one saved, where the policy still allows it; else the first
+    the policy lists that the agent offers. `''`, the agent's own choice, where there is no policy on its models."""
     saved = settings.models.get(key, "")
     if saved and machine_policy.allows_model(key, saved):
         return saved
-    shown = (settings.offered.get(key) or [{}])[0]
-    values = [str(v.get("value")) for v in shown.get("values") or []]
-    if machine_policy.models(key) is None or shown.get("current") in values or not values:
-        return ""
-    return values[0]
+    values = [str(v.get("value")) for v in (settings.offered.get(key) or [{}])[0].get("values") or []]
+    return next((one for one in machine_policy.models_listed(key) if one in values), "")
 
 
 def offered(settings: Settings, key: str, options: list[dict], path: Path | None = None) -> None:

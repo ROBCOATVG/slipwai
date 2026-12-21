@@ -69,9 +69,6 @@ PLACES = {"none": "on this machine, deployed nowhere", "existing": "on infrastru
 #: A cloud starts from the carried quickstart that targets it. Nowhere, or not said, is `BASE`.
 PLATFORM = "existing-platform-service"
 STAFF_TOOL = "internal-tool"
-#: Who signs people in where a brief starts on a place that has no quickstart of its own: the one provider that
-#: needs an account with nobody.
-ISSUER = "keycloak"
 
 
 def starts(place: str) -> str:
@@ -152,8 +149,8 @@ def settled_place(found: dict, pages: bool, picked: str = "") -> tuple[str, str,
 
 def moved(held: dict[str, str], target: str) -> None:
     """The smallest start, taken to a place it was not written for: each answer that place cannot be given is the
-    catalogue's own default there, and somebody signs in the people the brief says use it, because what is
-    deployed has an address."""
+    catalogue's own default there. Who signs people in is not picked: how a product's people sign in is its
+    owner's to say, so the page says that nothing does yet."""
     held["target"] = target
     if not managed(CATALOG, target):
         return
@@ -165,8 +162,6 @@ def moved(held: dict[str, str], target: str) -> None:
         offered = [one for one in options if one != spec["absent"]] if axis_required(axis, target) else options
         if held.get(axis) not in offered:
             held[axis] = axis_default(axis, backend, target)
-        if axis in asks(held[WHO]) and held[axis] == spec["absent"] and ISSUER in offered:
-            held[axis] = ISSUER
 
 
 def app_of(found: dict, pages: bool) -> tuple[str, str]:

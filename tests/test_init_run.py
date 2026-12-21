@@ -19,6 +19,7 @@ from unittest import mock
 import checkout_packages  # noqa: F401
 
 from slipwai.init_run import DECLINED, Fitting, adopted, command, ended, start
+from slipwai.passage import stages
 from slipwai.session_log import folded_line
 from slipwai.stage_steps import launch
 
@@ -50,6 +51,41 @@ def finished(fitting: Fitting, seconds: float = 20.0) -> dict:
             return said
         time.sleep(0.05)
     raise AssertionError(f"`./init` was still running after {seconds}s: {fitting.said()['lines']}")
+
+
+class DeploymentLeftTest(unittest.TestCase):
+    """colleague-feed's Azure was not ready when it was made: `./init` failed on its last step, so what it had
+    written was never committed, and the page said Init was done with no word of the deployment."""
+
+    def made(self, spec_kit: bool) -> Path:
+        root = project(["installing"], code=1)
+        subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
+        for name, value in (("user.name", "p"), ("user.email", "p@x")):
+            subprocess.run(["git", "-C", str(root), "config", name, value], check=True)
+        (root / "infra/bootstrap").mkdir(parents=True)
+        (root / "infra/bootstrap/main.tf").write_text("")
+        if spec_kit:
+            (root / ".specify").mkdir()
+            (root / ".specify/integration.json").write_text('{"default_integration": "codex"}')
+        return root
+
+    def test_what_init_wrote_is_committed_though_the_deployment_was_not_set_up(self) -> None:
+        root = self.made(spec_kit=True)
+        said = finished(start(root, "codex"))
+        self.assertIn("it is not deployed until `make bootstrap` has run here", " ".join(said["lines"]))
+        self.assertEqual(said["code"], 0, said["lines"])
+        tracked = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True,
+                                 check=True).stdout
+        self.assertIn(".specify/integration.json", tracked)
+        init = next(one for one in stages(root) if one.key == "init")
+        self.assertIn("not deployed yet: `make bootstrap` sets that up", init.detail)
+        (root / "infra/bootstrap/terraform.tfstate").write_text("x")
+        self.assertNotIn("not deployed", next(one for one in stages(root) if one.key == "init").detail)
+
+    def test_an_init_that_installed_nothing_still_ends_the_run(self) -> None:
+        said = finished(start(self.made(spec_kit=False), "codex"))
+        self.assertEqual(said["code"], 1)
+        self.assertNotIn("make bootstrap", " ".join(said["lines"]))
 
 
 class CommandTest(unittest.TestCase):

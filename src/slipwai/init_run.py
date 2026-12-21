@@ -33,12 +33,14 @@ from typing import Any
 from . import drawing_budget, harness_cli, step_record
 from .drawn import undrawn, unsurfaced
 from .feature_stages import name_in_hand
+from .harness import SPEC_KIT
 from .logs import run_dir
+from .passage import undeployed as not_deployed
 from .process_alive import alive
 from .session_log import Folder
 from .shell_environment import login_environment
 
-# budget: 776 — one runner for every child the board starts, and the file check an exit code does not make:
+# budget: 792 — one runner for every child the board starts, and the file check an exit code does not make:
 # and what a person says to a stage while it runs, kept for the end of its turn and said then, beside the reply,
 # never after a Stop; and a stage resumed with its own after-check, and a failure before it; and how each step
 # ended, written down for a board that advances (`step_record`), and a drawing that drew nothing said as such;
@@ -154,6 +156,9 @@ class Step:
     #: Whether a failure ends the run there. The gate's does not: the baseline its red first run writes is
     #: still committed, and the run still ends failed.
     stops: bool = True
+    #: Asked of a failure that would end the run: whether what the next steps need is there all the same. An
+    #: `./init` whose last step waits on somebody's cloud has done everything a commit and a draft are about.
+    carries_on: Callable[[], bool] | None = None
     #: A step run in this process rather than as a child — a stage over the Agent Client Protocol
     #: (`stage_session.py`) — given the fitting to say its lines into; its return is the exit status.
     session: Callable[[Any], int] | None = None
@@ -169,7 +174,17 @@ def init_step(where: Path, harness: str, repository: str | None,
               extensions: tuple[str, ...] = (), promote: str | None = None) -> Step:
     return Step(command(harness, repository, extensions, promote),
                 announced(where, harness, repository, extensions, promote),
-                lambda code: ended(code, harness, repository), "init")
+                lambda code: ended(code, harness, repository) + (undeployed(where) if code else ""), "init",
+                carries_on=lambda: (where / SPEC_KIT).is_file())
+
+
+def undeployed(where: Path) -> str:
+    """What a failed `./init` leaves out, where all it left out is the deployment: the project's own work goes on
+    without it, and `make bootstrap` is the whole of what is left."""
+    if not (where / SPEC_KIT).is_file() or not not_deployed(where):
+        return ""
+    return (" Everything but the deployment is done, so the project goes on without it: it is not deployed until "
+            "`make bootstrap` has run here.")
 
 
 def committing(where: Path, argv: list[str]) -> list[Step]:
@@ -413,11 +428,12 @@ class Fitting:
             # How it ended, written down before it is said: what a board advancing by itself presses past.
             self.about = step.about or (first_feature(self.where) if step.key == "surfaces" else "")
             step_record.ended(self.where, step.key, self.about, code)
-            ends = bool(code) and step.stops
+            carried = bool(code) and step.stops and step.carries_on is not None and step.carries_on()
+            ends = bool(code) and step.stops and not carried
             self.say(step.ended(code), code=(code or failed) if ends or last else None)
             if ends:
                 return code
-            failed = failed or code
+            failed = failed or (0 if carried else code)
         return failed
 
     def reply(self, message: str) -> bool:

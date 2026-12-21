@@ -137,7 +137,9 @@ def settled_place(found: dict, pages: bool, picked: str = "") -> tuple[str, str,
     start, why = destination(found, pages)
     if start != BASE or why:
         return start, answered(find(start)).get("target", "none"), why
-    place = named if named in clouds() else "" if named else preferred_target()
+    # "Nowhere yet" that the drawing proposed is nobody's word, and does not outrank where projects here go.
+    said = named and not found.get("runs_guessed")
+    place = named if named in clouds() else "" if said else preferred_target()
     if not place:
         return BASE, "none", ""
     if lacking := place_short_of(place):

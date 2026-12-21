@@ -22,6 +22,7 @@ from .dials import MODELS, PANELS, Dial, Panel, held
 from .dials import dials as dials_of
 from .fleet import NOTHING
 from .page_shell import PLAIN, esc
+from .profiles import rows as profile_rows
 from .telegraph import BAR, MEANS, POSITIONS, SETTINGS, STANDING, bar_of
 from .wheel import MORE, STOPS, asks, known, orders
 
@@ -54,6 +55,8 @@ STYLE = """
 /* Twenty-two stages is a table, not twenty-two dials: a hundred buttons in a tab is a wall. */
 .settings .stages{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;align-items:center}
 .settings .stages span{font-size:.86rem}
+.settings .panel h3{font-size:.86rem;font-weight:500;color:var(--ink-2);margin:4px 0 10px}
+.settings .stages+h3{margin-top:22px}
 .settings .stages select{font:inherit;font-size:.82rem;padding:3px 6px;border-radius:6px;
   border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
 .settings .stages .fell{color:var(--ink-3)}
@@ -133,6 +136,22 @@ def choice(panel: str, key: str, title: str, now: str, values: tuple[str, ...], 
             f'<select data-dial="{esc(panel)}" data-key="{esc(key)}">{options}</select>')
 
 
+def profiles(root: Path, controls: bool) -> str:
+    """What each profile runs on, over the stages that name one. Nothing where no model is known to offer."""
+    found = profile_rows(root)
+    if not found:
+        return ""
+    drawn = "".join(
+        f"<span>{esc(title)}</span>" + (
+            f'<select data-dial="models" data-key="{esc(key)}" aria-label="{esc(title)}">' + "".join(
+                f'<option value="{esc(one)}"{" selected" if one == now else ""}>{esc(name)}</option>'
+                for one, name in values.items()) + "</select>"
+            if controls else f'<span class="fell">{esc(values.get(now, now))}</span>')
+        for key, title, now, values in found)
+    return (f'<h3>What each profile runs on</h3><div class="stages">{drawn}</div>'
+            "<h3>Which profile each stage uses</h3>")
+
+
 def stops_tab(answers: dict[str, str], controls: bool) -> tuple[str, str, str] | None:
     """Who answers at each stop of the run — `.specify/cruise.json`, which `/cruise-settings` writes.
 
@@ -160,7 +179,7 @@ def file_tab(root: Path, one: Panel, controls: bool) -> tuple[str, str, str] | N
     if one is MODELS:
         rows = "".join(choice(one.name, dial.key, dial.title, now.get(dial.key, now.get("default", "")),
                               values, controls) for dial, values in found)
-        body = f'<div class="stages">{rows}</div>'
+        body = f'{profiles(root, controls)}<div class="stages">{rows}</div>'
     else:
         body = '<div class="dials">' + "".join(
             row(one.name, dial, values, now.get(dial.key, ""), controls) for dial, values in found) + "</div>"

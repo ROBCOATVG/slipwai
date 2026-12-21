@@ -22,6 +22,9 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from .profiles import DEFAULT_MODEL, MODELS_CONFIG
+from .profiles import rows as profile_rows
+from .project.cruise_record import SCRIPT as CRUISE_SCRIPT
 from .project.sail_settings import CONFIG as SAIL_CONFIG
 from .project.sail_settings import CYCLES, DELEGATES
 from .project.sail_settings import SCRIPT as SAIL_SCRIPT
@@ -29,7 +32,6 @@ from .project.stage_models import STAGES
 from .shell_environment import login_environment, project_python
 from .wheel import PATIENCE
 
-MODELS_CONFIG = ".specify/models.json"
 MODELS_SCRIPT = "scripts/agents/models.py"
 #: Where a role falls back to when no row names the stage, and the row that sets it.
 DEFAULT = "default"
@@ -61,9 +63,8 @@ SAIL = Panel("sail", "How /sail delegates", SAIL_CONFIG, SAIL_SCRIPT, "",
              "RED-GREEN-REFACTOR cycle opens with. Read before every implementation stage, so a change "
              "here applies to the next one rather than to the one running.")
 MODELS = Panel("models", "Which model runs what", MODELS_CONFIG, MODELS_SCRIPT, "stages",
-               "Each stage of the ladder runs under a role, and the role is mapped to an identifier per "
-               "harness. Changing a stage's role changes which model does that work; a role this project "
-               "has not mapped for your harness falls through to the harness's own default.")
+               "The default model runs the board, and every profile without a model of its own. Each stage below "
+               "runs under a profile. A change to either applies from the next stage, not the one running.")
 PANELS = (SAIL, MODELS)
 
 SAIL_DIALS = (
@@ -132,17 +133,20 @@ def set_dial(root: Path, name: str, key: str, value: str) -> str:
     if panel is None:
         raise ValueError(f"`{name}` is not a settings file this board sets")
     known = {one.key: values for one, values in dials(root, panel)}
+    if panel is MODELS:
+        known |= {row: tuple(values) for row, _, _, values in profile_rows(root)}
     if key not in known:
         raise ValueError(f"`{key}` is not a setting in {panel.config}")
     if value not in known[key]:
         raise ValueError(f"`{value}` is not one of {key}'s values: {', '.join(known[key])}")
-    script = root / panel.script
+    named = CRUISE_SCRIPT if panel is MODELS and key == DEFAULT_MODEL else panel.script
+    script = root / named
     if not script.is_file():
-        raise ValueError(f"{panel.script} is not in this project, so there is nothing to write the "
+        raise ValueError(f"{named} is not in this project, so there is nothing to write the "
                          f"setting. It arrives with `./init`")
     done = subprocess.run([project_python(root), str(script), "--set", f"{key}={value}"],  # noqa: S603 — the
                           cwd=root, capture_output=True, text=True,                  # project's own script
                           timeout=PATIENCE, env=login_environment(), check=False)
     if done.returncode:
-        raise ValueError((done.stderr or done.stdout or f"{panel.script} exited {done.returncode}").strip())
+        raise ValueError((done.stderr or done.stdout or f"{named} exited {done.returncode}").strip())
     return (done.stdout or f"{key} = {value}").strip()

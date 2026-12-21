@@ -99,7 +99,9 @@ do not review them as a hand-over: draw again. `specs/<feature>/mockups/mock-sta
 parked with the person's reason, and that reason is the brief. Answer it, and **only** it, in place and
 under the same file names: change what the reason concerns and leave the rest as it was. A reason about the
 look is a change to the shared stylesheet, not nine surfaces drawn from nothing; a reason about one surface
-is that surface. Where a design direction and a stylesheet already exist under `specs/<feature>/mockups/`
+is that surface. Most of what a person has to say about the specification they say here, where they first
+see it: where the reason goes against `spec.md`, the reason wins, so change the story, the scenarios, the
+requirements and the success criteria it contradicts as well, and say which. Where a design direction and a stylesheet already exist under `specs/<feature>/mockups/`
 (or `docs/design/`), reuse and amend them — a turned-down drawing is not a reason to start a design system.
 The budget above and the capped checking in section 1 hold for a redraw exactly as for a first drawing. Add
 a `## Redrawn` section to `research.md` saying what changed and which part of the reason each change
@@ -110,7 +112,8 @@ answers. Leave `mock-states.md` alone: `surfaces.py` retires it to
 person types under the storyboard comes to it as one more turn, followed by a line beginning *The board
 started this turn*. Answer in that turn. A change they ask for is made there and then, in place and under
 the same file name, as a redraw would make it; the board withdraws any verdict on a page that changed, so
-leave `mock-states.md` alone. A decision they make — an answer to one of `research.md`'s `## Questions`, how
+leave `mock-states.md` alone. Where it goes against `spec.md`, `spec.md` changes in the same turn too. A
+decision they make — an answer to one of `research.md`'s `## Questions`, how
 a finding in the review is settled — is written down in the same turn: an entry of
 `specs/<feature>/decisions.md`, as its own file `specs/<feature>/decisions/D<n>.md` with the log rendered by
 `make decisions`, in the shape `commands/cruise.md` shows, with `Decided by: human`, and the

@@ -69,8 +69,10 @@ class GoesLiveTest(unittest.TestCase):
         # The cloud's tools, which `generate` looks for and nothing here calls.
         (self.area / "bin").mkdir()
         for tool in ("az", "tofu", "gh"):
-            (self.area / "bin" / tool).write_text("#!/bin/sh\n")
-            (self.area / "bin" / tool).chmod(0o755)
+            # Windows finds a command by its extension and never by its mode.
+            for name, text in ((tool, "#!/bin/sh\n"), (f"{tool}.cmd", "@exit /b 0\r\n")):
+                (self.area / "bin" / name).write_text(text)
+                (self.area / "bin" / name).chmod(0o755)
         environment = {**os.environ, "PATH": f"{self.area / 'bin'}{os.pathsep}{os.environ['PATH']}"}
         for patched in (mock.patch.object(board_settings, "SETTINGS", self.area / "board.json"),
                         mock.patch.object(machine_policy, "where", lambda: self.policy),

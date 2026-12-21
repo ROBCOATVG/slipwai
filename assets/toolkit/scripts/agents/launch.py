@@ -80,6 +80,7 @@ def chart_and_split() -> int:
         return 2
     template, why = harness.template(chosen)
     line = template.replace("{prompt}", shlex.quote(harness.prompt_for(chosen, "launch", COMMAND, feature() or None)))
+    line += harness.model_flags(chosen, harness.session_model(chosen))
     print(f"{said}; {why}", flush=True)
     print(f"+ {line}", flush=True)
     # More work for a feature already split: the session charts the slices added for that idea, and no others.

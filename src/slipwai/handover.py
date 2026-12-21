@@ -29,7 +29,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import goes_live, who_opens
+from . import goes_live, who_builds, who_opens
 from .board_settings import chosen as agent_chosen
 from .board_settings import read
 from .brief_check import clouds, sections, service, shape_of
@@ -44,7 +44,6 @@ from .catalog import (
     framework_of,
 )
 from .design_docs import briefed, played
-from .harness import name_of
 from .identity import EVERYONE, INTERNAL, STAFF, WHO, absent, asks
 from .interview_page import chosen, extensions_offered
 from .language_directory import directory
@@ -318,6 +317,6 @@ def said(held: dict[str, str]) -> list[str]:
     lines.append(f"One service, {held.get('service-name', 'service')}, in {held.get('language', '')} with {store}, "
                  f"{TRUTH.get(held.get('write-model', ''), '')}, {place}.")
     lines.append(signs_in(held))
-    lines.append(f"Built with {name_of(held['init'])}: ./init runs here and projects into it."
+    lines.append(who_builds.says(held)
                  if held.get("init") else "./init is left for you to run in a terminal.")
     return lines

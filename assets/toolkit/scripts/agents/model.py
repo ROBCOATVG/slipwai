@@ -185,6 +185,7 @@ def main(argv: list[str]) -> int:
         return 2
     template, why = harness.template(chosen)
     line = template.replace("{prompt}", shlex.quote(asked))
+    line += harness.model_flags(chosen, harness.session_model(chosen))
     print(f"{said}; {why}", flush=True)
     print(f"+ {line}", flush=True)
     environment = {**harness.child_environment(chosen), "SLIPWAI_STAGE": "model"}

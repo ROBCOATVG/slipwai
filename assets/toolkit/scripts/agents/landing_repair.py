@@ -182,6 +182,7 @@ def session(asked: str, where: Path) -> int:
         return 2
     template, _ = harness.template(chosen)
     line = template.replace("{prompt}", shlex.quote(asked))
+    line += harness.model_flags(chosen, harness.session_model(chosen))
     environment = {**harness.child_environment(chosen), "SLIPWAI_STAGE": "repair"}
     return harness.run_session(shlex.split(line), where, environment)
 

@@ -785,7 +785,7 @@ def sail_command(slice_id: str, fairway: str, retry: str = "", berth: Path | Non
     chosen, said = harness.choose()
     template, _ = harness.template(chosen)
     prompt = sail_prompt(chosen, slice_id, fairway, retry, berth, told)
-    line = template.replace("{prompt}", shlex.quote(prompt)) + harness.model_flags(chosen, sail_model())
+    line = template.replace("{prompt}", shlex.quote(prompt)) + harness.model_flags(chosen, sail_model(chosen))
     return harness.program(shlex.split(line)), {**harness.child_environment(chosen), **naming(slice_id, fairway, retry, berth, told)}, \
         said
 
@@ -965,7 +965,7 @@ def starter(slice_id: str, fairway: str, retry: str = "",
         # lean-coffee-club's MT1 was resumed the next morning at 390,000 tokens of context and read all of
         # it again on each of 156 calls, ending at 740,000 — more spent re-reading the day before than on
         # everything it wrote. Only a turn cut short for a message carries on in the session it was in.
-        return drive.Drive(launch, berth or ROOT, environment, prompt, model=sail_model(),
+        return drive.Drive(launch, berth or ROOT, environment, prompt, model=sail_model(row),
                            kept=logs.run_dir(berth or ROOT) / "acp" / slice_id, conversation=home,
                            activity=logs.run_dir(ROOT) / "activity" / fairway / f"{slice_id}.jsonl",
                            fresh=True, harness_key=str((row or {}).get("key") or ""))
@@ -1039,7 +1039,7 @@ def test_workers() -> dict[str, str]:
     return {"SLIPWAI_TEST_WORKERS": str(max(1, (os.cpu_count() or 1) // boilers))}
 
 
-def sail_model() -> str | None:
+def sail_model(row: dict[str, Any] | None) -> str | None:
     """The model the ladder's own session runs on, or None for the harness's default.
 
     `.specify/cruise.json`'s `model`, and deliberately not `models.json`'s: that file maps a *role* to a
@@ -1049,12 +1049,7 @@ def sail_model() -> str | None:
     harness's own default, which is a fact about the run and is said in the turn's line rather than left to
     be inferred from a transcript.
     """
-    try:
-        table = json.loads((ROOT / ".specify/cruise.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError, UnicodeDecodeError):
-        return None
-    named = table.get("model") if isinstance(table, dict) else None
-    return named if isinstance(named, str) and named else None
+    return harness.session_model(row, ROOT)
 
 
 def head(branch: str) -> str:
@@ -1813,7 +1808,7 @@ def skipper_command(slice_id: str, feature: str, fairway: str, asked: list[logs.
     chosen, _said = harness.choose()
     template, _ = harness.template(chosen)
     prompt = skipper_prompt(slice_id, feature, fairway, asked, berth)
-    line = template.replace("{prompt}", shlex.quote(prompt)) + harness.model_flags(chosen, sail_model())
+    line = template.replace("{prompt}", shlex.quote(prompt)) + harness.model_flags(chosen, sail_model(chosen))
     return harness.program(shlex.split(line)), {**harness.child_environment(chosen), **told}
 
 
@@ -1851,7 +1846,7 @@ def skipper_starter(slice_id: str, feature: str, fairway: str, asked: list[logs.
     told = {**naming(slice_id, fairway, "", berth), "SLIPWAI_STAGE": "decide"}
     environment = {**harness.child_environment(row), **drive.acp_environment(row), **told}
     prompt = skipper_prompt(slice_id, feature, fairway, asked, berth)
-    return lambda: drive.Drive(launch, berth or ROOT, environment, prompt, model=sail_model(),
+    return lambda: drive.Drive(launch, berth or ROOT, environment, prompt, model=sail_model(row),
                                kept=logs.run_dir(berth or ROOT) / "acp" / f"{slice_id}-decide")
 
 

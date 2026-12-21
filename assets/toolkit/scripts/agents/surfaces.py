@@ -216,6 +216,7 @@ def main(argv: list[str]) -> int:
     template, why = harness.template(chosen)
     prompt = harness.prompt_for(chosen, "mockups", COMMAND, feature)
     line = template.replace("{prompt}", shlex.quote(prompt))
+    line += harness.model_flags(chosen, harness.session_model(chosen))
     before = set(drawn(feature))
     redraw = turned_down(feature)
     started = time.time()

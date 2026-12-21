@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode
 
-from . import goes_live, handover, who_opens
+from . import goes_live, handover, who_builds, who_opens
 from .brief_session import SKETCHES
 from .catalog import CATALOG
 from .errors import GenerationError
@@ -23,10 +23,12 @@ from .interview_page import (
     WAS,
     Question,
     asked,
+    builder_asked,
     extensions_asked,
     given,
     init_asked,
     live_asked,
+    model_asked,
     opens_asked,
     repository_asked,
 )
@@ -38,7 +40,7 @@ from .targets import first_target, managed, offered_backends
 #: On the confirmation's form, so a change there is answered with the confirmation and not the long form.
 CONFIRMING = "confirming"
 #: What the confirmation asks that the long form is opened with too.
-KEPT = ("target", goes_live.LIVE, who_opens.OPENS, "repository")
+KEPT = (who_builds.AGENT, who_builds.MODEL, "target", goes_live.LIVE, who_opens.OPENS, "repository")
 
 
 def field_html(question: Question) -> str:
@@ -90,7 +92,9 @@ def form(answers: Mapping[str, str], root: Path | None = None) -> str:
     rows = "".join(field_html(question) for question in asked(answers, root))
     rows += (f'<input type="hidden" name="{WAS}" '
              f'value="{esc(given(answers).get("quickstart") or DECLINE)}">')
-    rows += field_html(init_asked(answers, root or Path(".")))
+    handed = init_asked(answers, root or Path("."))
+    rows += field_html(handed)
+    rows += "".join(field_html(one) for one in model_asked({**answers, handed.name: handed.default}))
     # Beside `./init` and not among the generator's flags, because this is `./init`'s own question: the
     # board runs it as a child, and a child has no `/dev/tty` for the menu that would otherwise ask.
     if (offered := extensions_asked(answers)) is not None:
@@ -166,22 +170,12 @@ document.addEventListener('click', async event => {
   } finally { was(); }
   said.scrollTop = said.scrollHeight;
   if (!answer.ok) { said.className = 'said bad'; return; }
-  // Made. This window is the new project's window from here, and the voyage opens beside it rather than
-  // over it: a run is watched for an afternoon and this window is where the next project is started from.
-  // `look` and not this window's seat, so the two are genuinely two — a Look here typed in this one later
-  // moves this one, and the run goes on being watched where it was opened.
+  // Made, and this window goes to its voyage, which shows the rest being finished. It used to open a tab beside
+  // this one, and a browser lets a page do that for only a few seconds after the click that asked: a generate
+  // takes longer, so the tab was refused and the run went on where nobody was looking. Going there itself is
+  // never refused, and Back is this page. `look` and not this window's seat, so a reload is the same project.
   const receipt = await (await fetch('/init.json')).json();
-  const where = '/voyage?look=' + encodeURIComponent(receipt.root);
-  // A browser lets a page open a tab for a few seconds after the click that asked, and a generate takes
-  // longer: the tab was refused without a word, and the run went on where nobody was looking. So the way
-  // there is on the page as well, said as what it is, whether or not the tab opened.
-  const opened = window.open(where, '_blank');
-  const link = document.createElement('a');
-  link.href = where; link.target = '_blank';
-  link.style.cssText = 'display:inline-block;margin-top:10px;font-weight:500';
-  link.textContent = opened ? 'The voyage is open in another tab: open it again'
-                            : 'Open the voyage: the project is being finished there';
-  said.after(link);
+  location.assign('/voyage?look=' + encodeURIComponent(receipt.root));
 });
 """
 
@@ -240,7 +234,8 @@ def confirm(held: Mapping[str, str]) -> str:
     # that is deployed needs all three, and none was on this page.
     placed = where_asked(held)
     target = str(held.get("target") or "")
-    asked_here = [*placed, *live_asked(held, target), *opens_asked(held, target), repository_asked(held)]
+    asked_here = [*builder_asked(held), *placed, *live_asked(held, target), *opens_asked(held, target),
+                  repository_asked(held)]
     shown = {"edit", CONFIRMING, handover.PICKED, *(one.name for one in asked_here)}
     shown |= {"extensions"} if tooling else set()
     hidden = "".join(f'<input type="hidden" name="{esc(key)}" value="{esc(value)}">'
@@ -250,7 +245,7 @@ def confirm(held: Mapping[str, str]) -> str:
     again = urlencode({"brief": folder, "edit": "1", **{key: str(held[key]) for key in KEPT if held.get(key)}})
     return (f'<div class="card" id="interview"><h2>Make {esc(str(held.get("name") or "it"))}</h2>'
             f'<p>From the brief at <code>{esc(folder)}</code>. Everything below was settled there or is the '
-            f'smallest start. Where it runs and how it goes live are yours to pick'
+            f'smallest start. Who builds it, where it runs and how it goes live are yours to pick'
             f'{", and the dev tooling, which is all ticked" if tooling else ""}.</p>'
             f'<ul class="settled">{lines}</ul>'
             f'<form class="ask-page">{hidden}{"".join(field_html(one) for one in asked_here)}'
@@ -282,6 +277,7 @@ def from_brief(folder: str, answers: Mapping[str, str]) -> dict[str, str]:
     one place takes for a store or a sign-in another may not."""
     picked = str(answers.get("target") or "")
     held = {**handover.answers(Path(folder), picked), **{k: v for k, v in answers.items() if k != "brief"}}
+    held[who_builds.MODEL] = who_builds.model(held)
     return {**held, handover.PICKED: "1"} if picked else held
 
 
@@ -291,7 +287,7 @@ def asked_again(answers: Mapping[str, str], root: Path | None = None) -> str:
     that was picked then."""
     if not answers.get(CONFIRMING):
         return form(answers, root)
-    taken = {key: answers[key] for key in (*KEPT, "extensions", "init") if key in answers}
+    taken = {key: answers[key] for key in (*KEPT, "extensions") if key in answers}
     held = from_brief(str(answers.get("brief") or ""), taken)
     usual = repository(held["name"])
     if not managed(CATALOG, held["target"]) and held.get("repository") == usual:

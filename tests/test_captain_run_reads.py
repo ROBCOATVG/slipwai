@@ -39,7 +39,7 @@ ALLOWED = {
     "captain.py:cruising": PROJECT,
     "captain.py:entries": LOGS,
     "captain.py:write": WRITES,
-    "captain.py:sail_model": PROJECT,
+    "harness.py:session_model": PROJECT,
     "captain.py:decide_parked.one": WRITES,
     "captain.py:ledgered": "the dispatch ledger in the slice's berth, a tracked file of the project",
     "captain.py:release_after_publication": LOGS,

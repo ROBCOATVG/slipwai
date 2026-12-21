@@ -52,6 +52,7 @@ def main(argv: list[str]) -> int:
     where = document.relative_to(ROOT).as_posix() if document.is_relative_to(ROOT) else str(document)
     prompt = harness.prompt_for(chosen, "draft", COMMAND, where)
     line = template.replace("{prompt}", shlex.quote(prompt))
+    line += harness.model_flags(chosen, harness.session_model(chosen))
     before = set(specifications())
     print(f"{said}; {why}", flush=True)
     print(f"+ {line}", flush=True)

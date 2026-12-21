@@ -351,6 +351,7 @@ def command(job: str, worktree: Path, branch: str, told: dict) -> tuple[list[str
     chosen, _said = harness.choose()
     template, _ = harness.template(chosen)
     line = template.replace("{prompt}", shlex.quote(prompt(job, worktree, branch, told)))
+    line += harness.model_flags(chosen, harness.session_model(chosen))
     return shlex.split(line), {**environment, **harness.child_environment(chosen)}
 
 

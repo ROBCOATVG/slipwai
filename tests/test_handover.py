@@ -62,7 +62,7 @@ class HandoverTest(unittest.TestCase):
         self.assertIn("For the people who work here, and nothing signs them in yet.", lines)
         self.assertTrue(any("One service, bookings, in typescript with a real store in one file" in line
                             for line in lines))
-        self.assertTrue(any(line.startswith("Built with stand-in") for line in lines), lines)
+        self.assertTrue(any(line.startswith("Run by stand-in") for line in lines), lines)
 
     def where(self, said: str) -> None:
         """The brief's *Who runs it*, with a third line saying where."""

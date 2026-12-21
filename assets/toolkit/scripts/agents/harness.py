@@ -200,6 +200,22 @@ def model_flags(harness: dict[str, Any] | None, model: str | None) -> str:
     return " " + str(flag).replace("{model}", shlex.quote(model))
 
 
+def session_model(harness: dict[str, Any] | None, root: Path | None = None) -> str | None:
+    """The model this project's sessions run on: `.specify/cruise.json`'s `model`, or None for the harness's default.
+
+    Every headless session is started on it, the draft and the storyboard as the ladder is. `model_for` is the
+    harness it was picked for, where the board wrote it: a project whose `./init` is run again for another agent
+    must not hand that one a name only the first knew."""
+    try:
+        table = json.loads(((root or ROOT) / ".specify/cruise.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(table, dict) or not isinstance(table.get("model"), str):
+        return None
+    meant = table.get("model_for")
+    return table["model"] or None if not meant or meant == (harness or {}).get("key") else None
+
+
 def prompt_for(harness: dict[str, Any] | None, command: str, file: Path, argument: str | None = None) -> str:
     """What a session is asked: the slash command, or the words that make any harness read the file."""
     headless = headless_row(harness)

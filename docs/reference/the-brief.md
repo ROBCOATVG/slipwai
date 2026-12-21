@@ -127,10 +127,14 @@ what the build will be when it goes live.
 Where it runs is settled before the project is made because it cannot be changed after: a deployment's
 shape can be moved later (`converge --shape`), but the place it deploys to cannot.
 
-The page a brief is handed over on asks nothing the brief has answered. It asks where the project runs, how it
-goes live and which repository it is pushed to, because those have to be seen before the project exists. It
+The page a brief is handed over on asks nothing the brief has answered. It asks which agent runs its board and the
+default model, where the project runs, how it goes live and which repository it is pushed to, because those have to be
+seen before the project exists. The board's own agent is the one picked; the answer is this project's, and the
+model is kept as `model` in its `.specify/cruise.json`, which every session is started on except a stage whose profile has a model of its own in
+`.specify/models.json`. It
 also keeps the dev tooling — `./init`'s own menu, which no brief can answer — with every extension this machine has ticked;
-untick what the project should not have, then press *Make it*. *Change something* opens the whole form.
+untick what the project should not have, then press *Make it*. Once the project is
+made, the page goes to its voyage. *Change something* opens the whole form.
 
 ## People and facts
 

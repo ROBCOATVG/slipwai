@@ -162,8 +162,9 @@ from .voyage_live import parts as voyage_read
 from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
+from .who_builds import hand as hand_model
 
-# budget: 979 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
+# budget: 981 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
 # who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
@@ -493,6 +494,7 @@ class Bridge(BaseHTTPRequestHandler):
         self.look(where)
         acted(where)  # in the new project, not the folder it was made from: `./init` asks who made it
         self.launched = False
+        hand_model(where, answers)
         out = "\n".join(line for line in (out, given(where, remote_for(answers), repository_for(answers))) if line)
         self.fitting = fit_out(where, None if named == NO_INIT else named, out.splitlines(),
                                repository_for(answers), prd=drafts(answers, where), installs=True,

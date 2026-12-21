@@ -1627,7 +1627,8 @@
         "command": "opencode run {permissions} {prompt}",
         "permissions": "",
         "sandboxPermissions": "--auto",
-        "source": "packages/web/src/content/docs/cli.mdx (the `run` section and flag table) and permissions.mdx (Auto mode, the defaults, `opencode run --auto`) in anomalyco/opencode on dev, read 2026-09-22 (opencode.ai returned HTTP 403)"
+        "source": "packages/web/src/content/docs/cli.mdx (the `run` section and flag table) and permissions.mdx (Auto mode, the defaults, `opencode run --auto`) in anomalyco/opencode on dev, read 2026-09-22 (opencode.ai returned HTTP 403); `--model` / `-m`, provider/model, from the installed 2.2.5's `opencode run --help` and used in a run on 2026-12-21",
+        "modelFlag": "--model {model}"
       },
       "agentFile": {
         "dir": ".opencode/agents",

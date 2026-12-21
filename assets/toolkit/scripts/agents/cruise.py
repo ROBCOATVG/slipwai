@@ -153,6 +153,7 @@ def assign(table: dict[str, Any], assignment: str) -> str:
         table[key] = value
     else:
         table[key] = None if value == "null" else value
+        table.pop(f"{key}_for", None)  # the board's note of the agent it was picked for; this one is said for any
     return f"{key} = {json.dumps(table[key])}"
 
 

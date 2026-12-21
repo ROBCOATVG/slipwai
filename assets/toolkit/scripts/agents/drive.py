@@ -729,7 +729,8 @@ class Drive:
         for option in self.session.agent.config_options:
             if option.get("category") != "model":
                 continue
-            for value in option.get("options") or []:
+            rows = option.get("options") or []
+            for value in [inner for row in rows for inner in (row["options"] if "options" in row else [row])]:
                 if self.model in (value.get("value"), value.get("name")):
                     self.session.set_option(str(option.get("id")), value.get("value"))
                     say(f"session: model {self.model}")

@@ -245,7 +245,7 @@ def confirm(held: Mapping[str, str]) -> str:
     again = urlencode({"brief": folder, "edit": "1", **{key: str(held[key]) for key in KEPT if held.get(key)}})
     return (f'<div class="card" id="interview"><h2>Make {esc(str(held.get("name") or "it"))}</h2>'
             f'<p>From the brief at <code>{esc(folder)}</code>. Everything below was settled there or is the '
-            f'smallest start. Who builds it, where it runs and how it goes live are yours to pick'
+            f'smallest start. Which agent runs it, where it is deployed and how it goes live are yours to pick'
             f'{", and the dev tooling, which is all ticked" if tooling else ""}.</p>'
             f'<ul class="settled">{lines}</ul>'
             f'<form class="ask-page">{hidden}{"".join(field_html(one) for one in asked_here)}'

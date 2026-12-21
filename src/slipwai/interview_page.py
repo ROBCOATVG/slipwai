@@ -59,7 +59,7 @@ from .services import FIRST_SERVICE, FIRST_WEB
 from .shell_environment import login_environment
 from .targets import first_target, managed, offered_backends
 
-# budget: 536 — the shape a brief's two lines give is passed on from here, how it goes live is asked, and
+# budget: 539 — the shape a brief's two lines give is passed on from here, how it goes live is asked, and
 # this is the interview's one list of questions, held in step with the terminal question for
 # question (`InStepTest` walks it), and the half that turns the answers back into the flags `generate` takes.
 # Split, the question and the flag it becomes would be in two files, which is the drift the pairing exists
@@ -246,18 +246,20 @@ def live_asked(answers: Mapping[str, str], target: str) -> list[Question]:
 
 
 def builder_asked(answers: Mapping[str, str]) -> list[Question]:
-    """Which agent builds it, as rows, and its model: the board's own answers, `./init`'s rather than `generate`'s.
-    One agent is not a choice and nor is one model; the page's line names both either way."""
+    """Which agent runs its board, as rows, and the default model: the board's own answers, `./init`'s rather than
+    `generate`'s. One agent is not a choice and nor is one model; the page's line names both either way."""
     found, picked = who_builds.agents(), str(answers.get(who_builds.AGENT) or "")
-    asking = [Question(who_builds.AGENT, "Who builds it", picked, tuple(found), found, kind="radio",
-                       why="for this project; the board's own agent is on the Settings page")] if len(found) > 1 else []
-    return [*asking, *model_asked(answers)]
+    asking = Question(who_builds.AGENT, "Which agent runs this project's board", picked, tuple(found), found,
+                      kind="radio", why="for this project only; what others start with is on the Settings page")
+    return [*([asking] if len(found) > 1 else []), *model_asked(answers)]
 
 
 def model_asked(answers: Mapping[str, str]) -> list[Question]:
     offered = who_builds.models(str(answers.get(who_builds.AGENT) or ""))
-    return [Question(who_builds.MODEL, "On which model", who_builds.model(answers), tuple(offered), offered,
-                     why="every session that builds this project is started on it")] if len(offered) > 1 else []
+    said = (f"runs the board and every stage with no model of its own. {who_builds.exceptions(answers)} "
+            "Change any profile later with /model-delegation-settings.")
+    return [Question(who_builds.MODEL, "Default model", who_builds.model(answers), tuple(offered), offered,
+                     why=said)] if len(offered) > 1 else []
 
 
 def opens_asked(answers: Mapping[str, str], target: str) -> list[Question]:

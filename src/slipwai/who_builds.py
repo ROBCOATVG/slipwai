@@ -1,9 +1,10 @@
-"""Which agent builds a project and on which model, asked on the page before it is made.
+"""Which agent runs a project's board and on which model by default, asked on the page before it is made.
 
 The board's Settings say what its own conversations run on, and a project started from here took that agent
 without being asked and named no model at all. Both are asked here, with the Settings' answer picked, and the
 answer is the project's alone: `./init` is run for the agent, and the model is `.specify/cruise.json`'s, which
-every session the project starts is put on.
+every session the project starts is put on. It is the default and not the whole of it: a stage with a role of its
+own in `.specify/models.json`, the fast ones, runs on what that role names.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from pathlib import Path
 from . import machine_policy
 from .board_settings import launches, model_set, read
 from .harness import from_spec_kit, name_of
+from .project.stage_models import FAST_SEEDED
 
 AGENT, MODEL = "init", "model"
 CONFIG = ".specify/cruise.json"
@@ -54,12 +56,21 @@ def model(answers: Mapping[str, str]) -> str:
     return next((one for one in said if one in found), next(iter(found)))
 
 
+def exceptions(answers: Mapping[str, str]) -> str:
+    """What the default does not decide: the fast profile's model, where a new project names one for this agent."""
+    agent = str(answers.get(AGENT) or "")
+    fast = FAST_SEEDED.get(agent, "")
+    named = models(agent).get(fast, "") if fast and machine_policy.allows_model(agent, fast) else ""
+    does = "The fast profile, which writes and tests the code and walks the demos,"
+    return f"{does} has its own: {named}." if named else f"{does} uses it too until it is given its own."
+
+
 def says(answers: Mapping[str, str]) -> str:
     """The page's line on it."""
     agent = str(answers.get(AGENT) or "")
     picked = model(answers)
-    on = f", on {models(agent)[picked]}" if picked else ""
-    return f"Built with {name_of(agent)}{on}: ./init runs here and projects into it."
+    on = f", on {models(agent)[picked]} by default" if picked else ""
+    return f"Run by {name_of(agent)}{on}: ./init runs here and projects into it."
 
 
 def hand(root: Path, answers: Mapping[str, str]) -> None:

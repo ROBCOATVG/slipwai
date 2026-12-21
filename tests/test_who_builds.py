@@ -62,11 +62,18 @@ class WhoBuildsTest(unittest.TestCase):
         self.assertEqual(self.picked(shown, "init"), ["opencode"])
         self.assertIn('<option value="foundry/DeepSeek-V4-Pro" selected>DeepSeek-V4-Pro</option>', shown)
         self.assertNotIn("gpt-6.2-sol\"", shown, "Codex's model is no answer for opencode")
-        self.assertIn("Built with opencode, on DeepSeek-V4-Pro", shown)
+        self.assertIn("Run by opencode, on DeepSeek-V4-Pro by default", shown)
         again = asked_again({"brief": str(self.folder), "confirming": "1", "init": "opencode",
                              "model": "foundry/grok-4.7"}, self.area)
-        self.assertIn("Built with opencode, on grok-4.7", again)
+        self.assertIn("Run by opencode, on grok-4.7 by default", again)
         self.assertIn("model=foundry%2Fgrok-4.7", again, "the long form is opened with it")
+
+    def test_the_model_is_said_to_be_the_default_and_the_fast_profile_to_have_its_own(self) -> None:
+        def asked(agent: str) -> str:
+            return asked_again({"brief": str(self.folder), "confirming": "1", "init": agent}, self.area)
+        self.assertIn(">Default model</label>", asked("claude"))
+        self.assertIn("walks the demos, has its own: sonnet.", asked("claude"))
+        self.assertIn("walks the demos, uses it too until it is given its own.", asked("opencode"))
 
     def test_the_long_form_asks_the_model_of_the_agent_it_hands_to(self) -> None:
         self.assertIn('<select id="model"', form({"init": "claude"}, self.area))

@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode
 
-from . import goes_live, handover
+from . import goes_live, handover, who_opens
 from .brief_session import SKETCHES
 from .catalog import CATALOG
 from .errors import GenerationError
@@ -27,6 +27,7 @@ from .interview_page import (
     given,
     init_asked,
     live_asked,
+    opens_asked,
     repository_asked,
 )
 from .machine_card import WATCH, lacking_line
@@ -37,7 +38,7 @@ from .targets import first_target, managed, offered_backends
 #: On the confirmation's form, so a change there is answered with the confirmation and not the long form.
 CONFIRMING = "confirming"
 #: What the confirmation asks that the long form is opened with too.
-KEPT = ("target", goes_live.LIVE, "repository")
+KEPT = ("target", goes_live.LIVE, who_opens.OPENS, "repository")
 
 
 def field_html(question: Question) -> str:
@@ -239,7 +240,7 @@ def confirm(held: Mapping[str, str]) -> str:
     # that is deployed needs all three, and none was on this page.
     placed = where_asked(held)
     target = str(held.get("target") or "")
-    asked_here = [*placed, *live_asked(held, target), repository_asked(held)]
+    asked_here = [*placed, *live_asked(held, target), *opens_asked(held, target), repository_asked(held)]
     shown = {"edit", CONFIRMING, handover.PICKED, *(one.name for one in asked_here)}
     shown |= {"extensions"} if tooling else set()
     hidden = "".join(f'<input type="hidden" name="{esc(key)}" value="{esc(value)}">'

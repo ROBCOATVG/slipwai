@@ -19,7 +19,7 @@ from unittest import mock
 import checkout_packages  # noqa: F401
 import yaml  # type: ignore[import-untyped]
 
-from slipwai import board_settings, goes_live, handover, interview_page, machine_policy
+from slipwai import board_settings, goes_live, handover, interview_page, machine_policy, who_opens
 from slipwai.catalog import CATALOG
 from slipwai.interview_form import asked_again, form, page
 from slipwai.project import deploy_workflow
@@ -172,6 +172,28 @@ class GoesLiveTest(unittest.TestCase):
             self.assertEqual(handover.signs_in(customers), "Signed in by everyone it is for, through Keycloak.")
         with mock.patch.object(handover, "framework_of", return_value=None):
             self.assertIn("The service does not check who is calling it yet", handover.signs_in(customers))
+
+    # ── Who can open it, where the target has a say ───────────────────────────────────────────────────
+
+    def test_a_target_that_says_who_can_open_an_app_is_asked_in_its_own_words(self) -> None:
+        said = {"label": "Who can open it", "rows": (("members", "People at Example — they sign in first"),
+                                                       ("anyone", "Anyone with its address")),
+                "says": {"members": "Example signs them in at its door.", "anyone": "Nobody is signed in."},
+                "customers": "anyone"}
+        with mock.patch.object(who_opens, "answer", lambda _target, _member, default=None: said):
+            shown = self.shown()
+            self.assertEqual(Filled(shown).posted[who_opens.OPENS], "members", "its first row")
+            self.assertIn("Example signs them in at its door.", shown)
+            self.assertNotIn("nothing signs them in yet", shown, "the place does, and says so")
+            after = Filled(self.picking(shown, opens="anyone"))
+            self.assertEqual(after.posted[who_opens.OPENS], "anyone")
+            self.assertEqual(interview_page.told_to_init(after.posted), {"SLIPWAI_ACCESS": "anyone"})
+            self.brief("- Used by: staff", "- Used by: customers")
+            self.assertEqual(Filled(self.shown()).posted[who_opens.OPENS], "anyone")
+
+    def test_a_target_that_says_nothing_about_it_is_not_asked(self) -> None:
+        self.assertNotIn(who_opens.OPENS, Filled(self.shown()).posted)
+        self.assertEqual(interview_page.told_to_init({"target": "azure"}), {})
 
     # ── The project that comes out ────────────────────────────────────────────────────────────────────
 

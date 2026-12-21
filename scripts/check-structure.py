@@ -223,7 +223,7 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "trunk_remote",
               "bridge", "bridge_page", "fleet_page", "timeline_page",
               "cli_bridge", "cli_start",
-              "goes_live", "interview_page",
+              "goes_live", "who_opens", "interview_page",
               # The interview's rows, split from its questions at the seam that module's budget names:
               # which control a question gets depends on its kind, never on which flag it becomes.
               "interview_form", "handover",

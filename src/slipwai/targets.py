@@ -54,7 +54,7 @@ from typing import Any
 
 from .assets import PRUNER, this_command
 from .errors import GenerationError
-from .machine_policy import allowed, allows
+from .machine_policy import allowed, allows, preferred_target
 
 # How a cloud refuses a word it has reserved. `anywhere` is a substring anywhere in the name, `word` is the
 # whole word between the separators a project name may contain, and `prefix` is the start of the name only.
@@ -214,6 +214,13 @@ def offered_backends(catalog: dict, target: str) -> list[str]:
     if not allows("targets", target):
         return []
     return [name for name, backend in catalog["backends"].items() if target in backend["targets"]]
+
+
+def first_target(catalog: dict, declared: list[str]) -> str:
+    """Of the targets on offer, the one picked before anybody picks: this machine's policy's, where it names one
+    that is on offer, else the catalogue's default, else the first."""
+    preferred = (preferred_target(), str(catalog["default"]["target"]))
+    return next((name for name in preferred if name in declared), next(iter(declared), preferred[1]))
 
 
 def required_axes(catalog: dict, target: str) -> list[str]:

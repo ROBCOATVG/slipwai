@@ -59,7 +59,7 @@ class HandoverTest(unittest.TestCase):
         lines = handover.said(held)
         self.assertIn("A browser app, drawn from the brief's 3 surfaces.", lines)
         self.assertTrue(any(line.startswith("For staff, an annoyance when it is down") for line in lines), lines)
-        self.assertIn("Signed in by the people who work here, and nobody else.", lines)
+        self.assertIn("For the people who work here, and nothing signs them in yet.", lines)
         self.assertTrue(any("One service, bookings, in typescript with a real store in one file" in line
                             for line in lines))
         self.assertTrue(any(line.startswith("Built with stand-in") for line in lines), lines)
@@ -80,7 +80,8 @@ class HandoverTest(unittest.TestCase):
             lines = handover.said(held)
         self.assertEqual(held["target"], "aws")
         self.assertEqual(held["who"], "staff", "who signs in is still the brief's")
-        self.assertTrue(any(line.endswith("in your AWS account.") for line in lines), lines)
+        self.assertTrue(any(line.endswith("on AWS.") for line in lines), lines)
+        self.assertIn("For staff, an annoyance when it is down.", lines, "how big it is, is asked under the lines")
         self.assertFalse(any("This machine cannot start there" in line for line in lines), lines)
 
     def test_a_place_this_machine_cannot_reach_starts_on_the_laptop_and_says_what_it_needs(self) -> None:

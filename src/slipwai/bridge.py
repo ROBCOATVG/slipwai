@@ -95,9 +95,9 @@ from .init_run import start as fit_out
 from .init_run import stop as stop_fleet
 from .intake_card import route_get as intake_get
 from .intake_card import route_post as intake_post
-from .interview_form import drafts, form, from_query
+from .interview_form import asked_again, drafts, from_query
 from .interview_form import page as interview
-from .interview_page import NO_INIT, destination, elected_in, remote_for, repository_for
+from .interview_page import NO_INIT, destination, elected_in, promote_for, remote_for, repository_for
 from .interview_page import run as generate
 from .landing_page import landing
 from .page_shell import (
@@ -163,7 +163,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 977 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
+# budget: 978 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
 # who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
@@ -495,7 +495,8 @@ class Bridge(BaseHTTPRequestHandler):
         out = "\n".join(line for line in (out, given(where, remote_for(answers), repository_for(answers))) if line)
         self.fitting = fit_out(where, None if named == NO_INIT else named, out.splitlines(),
                                repository_for(answers), prd=drafts(answers, where), installs=True,
-                               extensions=elected_in(answers), committed=publishing(where))
+                               extensions=elected_in(answers), committed=publishing(where),
+                               promote=promote_for(answers))
         return "\n".join(self.fitting.said()["lines"]) if self.fitting else out
 
     def active_feature(self) -> Path | None:
@@ -755,7 +756,7 @@ class Bridge(BaseHTTPRequestHandler):
             if where == "/generate/ask":
                 # The questions again, for the answers given so far: one of them decides what the next one
                 # offers, and which that is, is the catalogue's business and not the browser's.
-                self.send(200, form({str(a): str(b) for a, b in held.items()}, self.root))
+                self.send(200, asked_again({str(a): str(b) for a, b in held.items()}, self.root))
                 return
             if where == "/generate/run":
                 answers = {str(a): str(b) for a, b in held.items()}

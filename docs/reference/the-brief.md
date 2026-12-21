@@ -118,14 +118,18 @@ cloud whose package is not installed is still read as naming it.
 It does so only where this machine can reach the place: the quickstart's languages and its target are
 installed, and the target's own tools are on the PATH. Where any is missing, the hand-over starts on this
 machine and says what it needs ("You said AWS. This machine cannot start there yet: it needs the AWS CLI").
-On a target the keel deploys, the shape the first two lines give is passed to `generate --shape`; on this
-machine nothing is deployed, and the page says what the build will be when it goes live.
+The place is picked first on the page, and any other can be picked there. A brief that does not say starts on
+this machine, or where the machine's [policy](a-hosted-board.md) says projects go. On a target the keel
+deploys, the first two lines pick how it goes live: a test environment with production held, or production
+alone for a staff tool whose outage is an annoyance. On this machine nothing is deployed, and the page says
+what the build will be when it goes live.
 
 Where it runs is settled before the project is made because it cannot be changed after: a deployment's
 shape can be moved later (`converge --shape`), but the place it deploys to cannot.
 
-The page a brief is handed over on asks nothing the brief has answered. The one thing it keeps is the dev
-tooling — `./init`'s own menu, which no brief can answer — with every extension this machine has ticked;
+The page a brief is handed over on asks nothing the brief has answered. It asks where the project runs, how it
+goes live and which repository it is pushed to, because those have to be seen before the project exists. It
+also keeps the dev tooling — `./init`'s own menu, which no brief can answer — with every extension this machine has ticked;
 untick what the project should not have, then press *Make it*. *Change something* opens the whole form.
 
 ## People and facts

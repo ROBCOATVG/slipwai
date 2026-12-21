@@ -19,6 +19,8 @@ directory so the account the board runs as cannot change it.
   "harnesses": ["claude", "codex"],
   "models": {"claude": ["opus", "sonnet"]},
   "targets": ["none", "azure"],
+  "target": "azure",
+  "repository": "https://github.com/example/{name}",
   "installs": false,
   "sign_in": false,
   "origin": "https://board.example.org",
@@ -33,6 +35,8 @@ directory so the account the board runs as cannot change it.
 | `harnesses` | The harnesses this machine may use. Any other is not listed on the Settings page, is not picked by Auto, cannot be saved, and is refused by `adopt --integration`. `make check-agents` fails in a project initialised for one |
 | `models` | For each harness, the model identifiers allowed. The Settings page lists only those. A session whose agent starts on another model is moved to the first one allowed. A fleet stage mapped to another model in `.specify/models.json` runs on the host model, and says so |
 | `targets` | The deployment targets offered. Any other is left off every list, and `generate` and `adopt` refuse it by name |
+| `target` | The one of those picked before anybody picks, on the hand-over page, the form and the terminal. A brief that says where it runs is still taken at its word. Without it, that is this machine |
+| `repository` | Where a project that deploys is pushed when nobody has said, with `{name}` for the project's name. It fills in the hand-over page's repository, and stands in for one left empty on the form |
 | `installs` | `false` removes every Install button from the Settings page: the one beside an agent, and the ones for tools on the *This machine* card, which then says the machine's administrator installs what is missing. The board refuses either install if it is asked for anyway |
 | `sign_in` | `false` removes the agents' Sign in buttons from the Settings page |
 | `origin` | The address a browser reaches the board at when a gateway stands in front of it. The board takes a POST from this origin and still refuses every other one |

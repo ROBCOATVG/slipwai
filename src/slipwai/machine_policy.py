@@ -14,6 +14,8 @@ as cannot edit it:
       "harnesses": ["claude", "codex"],
       "models": {"claude": ["opus", "sonnet"]},
       "targets": ["none", "existing"],
+      "target": "existing",
+      "repository": "https://github.com/example/{name}",
       "installs": false,
       "sign_in": false,
       "origin": "https://board.example.org",
@@ -41,6 +43,11 @@ with `{port}` where the number goes. `projects` is the one folder a hosted board
 with it, nobody at the board is asked for a path on a machine they cannot see (`hosted_folders.py`). The
 project's own `scripts/agents/machine.py` reads the same file,
 because those scripts cannot import the keel.
+
+**`target` is where a project goes when nobody has said**, one of the targets allowed. Without it that is the
+catalogue's default, this machine. `repository` is where a project that deploys is pushed when nobody has said,
+with `{name}` for the project's own: a hosted board's projects belong to one organisation, and a project with no
+repository is one that is never deployed.
 
 **`person` is who is at the board, where a gateway in front of it has checked.** Several people share a
 hosted board, and the gateway that signed them in passes the login on in `header`. The board believes it
@@ -124,6 +131,19 @@ def models(harness: str) -> set[str] | None:
 def allows_model(harness: str, model: str) -> bool:
     limit = models(harness)
     return limit is None or model in limit
+
+
+def preferred_target() -> str:
+    """The target a project goes to when nobody has said, or `''` where the policy names none it allows."""
+    named = str(read()[0].get("target") or "")
+    return named if named and allows("targets", named) else ""
+
+
+def repository(name: str) -> str:
+    """Where a project of this name is pushed when nobody has said, or `''`: the policy's `repository` with the
+    name in it."""
+    template = str(read()[0].get("repository") or "")
+    return template.replace("{name}", name) if name and "{name}" in template else ""
 
 
 def off(switch: str) -> bool:

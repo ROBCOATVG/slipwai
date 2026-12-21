@@ -105,6 +105,15 @@ def until_bootstrapped(target: str) -> str:
             f"cloud is ready keeps a green trunk, and the first push after the bootstrap deploys.")
 
 
+def puts_back(target: str) -> str:
+    """The sentence that says a failed release goes back by itself, where the pipeline does that."""
+    if not dict(answer(target, PIPELINE, default={})).get("rolls_back"):
+        return ""
+    return (" A release that fails its smoke test in production is put back by itself, to the last one that worked, "
+            "and the run stays red; the database keeps what the failed release did to it, and a first release has "
+            "nothing to go back to.")
+
+
 def production_readme(target: str, services: list[App], web: list[App], shape: str = "liner") -> str:
     """The README's account of where this project goes to production, for a project that goes anywhere."""
     if target == "existing":
@@ -116,7 +125,7 @@ def production_readme(target: str, services: list[App], web: list[App], shape: s
 ## Production
 
 This project's skiff deploys one production environment. Every verified main-branch commit builds and
-pushes immutable images, deploys production and proves its endpoint with a smoke check. There is no
+pushes immutable images, deploys production and proves its endpoint with a smoke check.{puts_back(target)} There is no
 staging promotion step. Compute is {choice['compute']}; the database is {choice['database']}.
 
 ```sh
@@ -149,7 +158,7 @@ staging has already run, and the apply happens on the runner with the deploy rol
 `make bootstrap AUTO_PROMOTE=true` changes this project's mind, in either direction.
 
 When a release is wrong, `.github/workflows/rollback.yml` is started by hand from the Actions tab with the
-environment to roll back; it re-applies the release before the current one and proves it the same way.
+environment to roll back; it re-applies the release before the current one and proves it the same way.{puts_back(target)}
 `infra/` is the whole of the infrastructure — OpenTofu, {nouns["runtime"]} — [`docs/deployment.md`](docs/deployment.md) draws it for this project's services, and
 [`docs/adr/0002-production-target.md`](docs/adr/0002-production-target.md) is why each part is what it is, with what it costs.
 

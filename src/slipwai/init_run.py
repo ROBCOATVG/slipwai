@@ -38,7 +38,7 @@ from .process_alive import alive
 from .session_log import Folder
 from .shell_environment import login_environment
 
-# budget: 768 — one runner for every child the board starts, and the file check an exit code does not make:
+# budget: 773 — one runner for every child the board starts, and the file check an exit code does not make:
 # and what a person says to a stage while it runs, kept for the end of its turn and said then, beside the reply,
 # never after a Stop; and a stage resumed with its own after-check, and a failure before it; and how each step
 # ended, written down for a board that advances (`step_record`), and a drawing that drew nothing said as such;
@@ -79,7 +79,7 @@ SCRIPT = "init"
 
 
 def command(harness: str | None = None, repository: str | None = None,
-            extensions: tuple[str, ...] = ()) -> list[str]:
+            extensions: tuple[str, ...] = (), promote: str | None = None) -> list[str]:
     """`./init`, with the agent named where somebody has named one, the forge where somebody has, and the
     extensions somebody checked.
 
@@ -92,20 +92,24 @@ def command(harness: str | None = None, repository: str | None = None,
     `/dev/tty` and prints nothing where there is none, so every `./init` this board has ever run elected
     nothing — silently, because an empty capture is indistinguishable from a person checking no boxes.
     A `--extension` given here is an explicit answer, and `./init` never second-guesses one.
+
+    `promote` is whether production waits for a person, `true` or `false`, which the target's bootstrap would
+    otherwise ask on that same missing terminal and take as yes.
     """
     return [f"./{SCRIPT}", *(["--integration", harness] if harness else []),
             *(["--repository", repository] if repository else []),
+            *(["--auto-promote", promote] if promote else []),
             *(word for key in extensions for word in ("--extension", key))]
 
 
 def announced(root: Path, harness: str | None, repository: str | None = None,
-              extensions: tuple[str, ...] = ()) -> str:
+              extensions: tuple[str, ...] = (), promote: str | None = None) -> str:
     """The line said before it starts, wherever it is about to start.
 
     The whole command, extensions included, because that is what makes an election visible: a person who
     checked three boxes sees the three flags go by, and one who checked none sees that too.
     """
-    return (f"Running {' '.join(command(harness, repository, extensions))} in {root} — it installs Spec Kit "
+    return (f"Running {' '.join(command(harness, repository, extensions, promote))} in {root} — it installs Spec Kit "
             f"for the coding agent, so it reaches the network once, here.")
 
 
@@ -162,8 +166,9 @@ class Step:
 
 
 def init_step(where: Path, harness: str, repository: str | None,
-              extensions: tuple[str, ...] = ()) -> Step:
-    return Step(command(harness, repository, extensions), announced(where, harness, repository, extensions),
+              extensions: tuple[str, ...] = (), promote: str | None = None) -> Step:
+    return Step(command(harness, repository, extensions, promote),
+                announced(where, harness, repository, extensions, promote),
                 lambda code: ended(code, harness, repository), "init")
 
 
@@ -513,14 +518,14 @@ class Fitting:
 
 def start(where: Path, harness: str | None = None, said: list[str] | None = None,
           repository: str | None = None, prd: bool = False, extensions: tuple[str, ...] = (),
-          committed: tuple[Step, ...] = (), installs: bool = False) -> Fitting:
+          committed: tuple[Step, ...] = (), installs: bool = False, promote: str | None = None) -> Fitting:
     """`./init` begun in the background, then `committed` — what goes once its work is a commit — and the
     draft after them, where a PRD came with the answers and an agent was named to draft with. Returned
     rather than awaited: what it says is read by polling."""
     missing = harness_cli.parts(harness) if installs else []  # the harness's own command, where the board asks
     steps = ([*(Step(*part, "init", stops=False) for part in missing),
-              init_step(where, harness, repository, extensions),
-              *committing(where, command(harness, repository, extensions)), *committed] if harness else [])
+              init_step(where, harness, repository, extensions, promote),
+              *committing(where, command(harness, repository, extensions, promote)), *committed] if harness else [])
     if steps and prd:
         steps.append(draft_step(where))
     fitting = Fitting(where, steps, said)

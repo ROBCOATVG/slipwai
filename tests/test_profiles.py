@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -97,7 +98,8 @@ class ProfilesTest(unittest.TestCase):
         for name in ("models.py", "registry.json"):
             (self.root / "scripts/agents" / name).write_bytes((TOOLKIT_ROOT / "scripts/agents" / name).read_bytes())
         done = subprocess.run([sys.executable, str(self.root / "scripts/agents/models.py"), "implement-shipwright"],
-                              capture_output=True, text=True, check=True)
+                              capture_output=True, encoding="utf-8", check=True,
+                              env={**os.environ, "PYTHONUTF8": "1"})  # it prints an arrow, which Windows' own page lacks
         self.assertIn("fast → host model — `fast` has no model of its own for `codex`, so it runs on the host model",
                       done.stdout)
 

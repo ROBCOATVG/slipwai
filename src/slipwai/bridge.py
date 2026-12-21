@@ -123,7 +123,7 @@ from .passage import (
     storyboards,
     surfaces,
 )
-from .people import hear
+from .people import acted, hear
 from .post_guard import refusal as cross_site
 from .project_removal import route_post as removal_post
 from .seats import Bench, Outfit, Seat, parameter
@@ -163,7 +163,7 @@ from .voyage_live import route_get as voyage_get
 from .voyage_page import now_said
 from .wheel import set_stop
 
-# budget: 978 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
+# budget: 979 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
 # who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
@@ -491,6 +491,7 @@ class Bridge(BaseHTTPRequestHandler):
         where = destination(answers, self.root)
         named = answers.get("init") or NO_INIT
         self.look(where)
+        acted(where)  # in the new project, not the folder it was made from: `./init` asks who made it
         self.launched = False
         out = "\n".join(line for line in (out, given(where, remote_for(answers), repository_for(answers))) if line)
         self.fitting = fit_out(where, None if named == NO_INIT else named, out.splitlines(),

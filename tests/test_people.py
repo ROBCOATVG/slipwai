@@ -14,11 +14,12 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import checkout_packages  # noqa: F401
 
-from slipwai import machine_policy, people, talk
+from slipwai import bridge, machine_policy, people, talk
 from slipwai.assets import TOOLKIT_ROOT
 from slipwai.talk_page import speaker
 
@@ -161,6 +162,18 @@ class HookTest(unittest.TestCase):
 
     def test_a_name_that_is_no_login_is_left_off(self) -> None:
         self.assertNotIn("Co-Authored-By", self.commit({"SLIPWAI_PERSON": "alice>; x"}))
+
+    def test_what_starts_in_a_new_project_is_started_for_whoever_made_it(self) -> None:
+        """`./init` runs after the request has ended, in a folder nobody had acted in: it was told of nobody, and
+        an app whose creator is let in first had no creator."""
+        self.hosted()
+        made = Path(tempfile.mkdtemp()) / "shop"
+        board = SimpleNamespace(root=made.parent, look=lambda _where: None, launched=True, fitting=None)
+        with mock.patch.object(bridge, "fit_out", return_value=None), \
+                mock.patch.object(bridge, "destination", return_value=made), \
+                mock.patch.object(bridge, "publishing", return_value=()):
+            self.as_("luke-gee", bridge.Bridge.land, board, {"name": "shop", "target": "none"}, "made")
+        self.assertEqual(contextvars.Context().run(people.environment, made)["SLIPWAI_PERSON"], "luke-gee")
 
 
 if __name__ == "__main__":

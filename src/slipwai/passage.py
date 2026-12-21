@@ -17,7 +17,7 @@ stage that stops for a person *by design* is indistinguishable, from the outside
 `Stage.expect` is that sentence: roughly how long, and whether it will stop for you. It is written here
 beside the state rather than in the page, because the stage is what knows it.
 """
-# budget: 460 — the stages, the surfaces a storyboard shows when they were handed over, and the storyboard read
+# budget: 461 — the stages, the surfaces a storyboard shows when they were handed over, and the storyboard read
 # both ways: states waiting on a person, and a drawing turned down whole that waits on being drawn again
 # and the Slices step's two kinds of wanting a person: attention while work goes on, and stopped,
 # and a build merged whole said as merged, with what it has not yet been shown said as not shown
@@ -90,6 +90,14 @@ def harness_of(root: Path) -> str:
         return ", ".join(str(key) for key in keys if key)
     except (OSError, ValueError, AttributeError):
         return ""
+
+
+def undeployed(root: Path) -> str:
+    """That a project made to be deployed has nowhere to be deployed to yet, or `""`. `./init` sets the place up as
+    its last step, and one that could not read here as done, with nothing on the page saying the app had none."""
+    stack = root / "infra/bootstrap"
+    return " — not deployed yet: `make bootstrap` sets that up" \
+        if stack.is_dir() and not (stack / "terraform.tfstate").is_file() else ""
 
 
 def specifications(root: Path) -> list[Path]:
@@ -265,7 +273,8 @@ def stages(root: Path, receipt: dict | None = None, fleet: dict | None = None,
 
     init = step_state(receipt, "init") or ("done" if harness else "todo")
     found.append(Stage("init", "Init", init, ".specify/integration.json", "./init --integration <agent>",
-                       f"Spec Kit, {harness}" if harness else "installs Spec Kit for the agent",
+                       (f"Spec Kit, {harness}{undeployed(root)}" if harness
+                        else "installs Spec Kit for the agent"),
                        expect="A few minutes, over the network: Spec Kit installed, then the skills and "
                               "commands projected into the agent. It does not stop for you."))
 

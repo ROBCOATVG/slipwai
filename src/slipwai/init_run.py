@@ -31,11 +31,11 @@ from pathlib import Path
 from typing import Any
 
 from . import drawing_budget, harness_cli, step_record
-from .harness import SPEC_KIT
-from .passage import undeployed as not_deployed
 from .drawn import undrawn, unsurfaced
 from .feature_stages import name_in_hand
+from .harness import SPEC_KIT
 from .logs import run_dir
+from .passage import undeployed as not_deployed
 from .process_alive import alive
 from .session_log import Folder
 from .shell_environment import login_environment

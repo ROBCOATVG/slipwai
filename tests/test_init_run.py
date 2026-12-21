@@ -74,7 +74,8 @@ class DeploymentLeftTest(unittest.TestCase):
         said = finished(start(root, "codex"))
         self.assertIn("it is not deployed until `make bootstrap` has run here", " ".join(said["lines"]))
         self.assertEqual(said["code"], 0, said["lines"])
-        tracked = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True).stdout
+        tracked = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True,
+                                 check=True).stdout
         self.assertIn(".specify/integration.json", tracked)
         init = next(one for one in stages(root) if one.key == "init")
         self.assertIn("not deployed yet: `make bootstrap` sets that up", init.detail)

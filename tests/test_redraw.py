@@ -33,9 +33,9 @@ class RedrawTest(unittest.TestCase):
     def feature(self, name: str) -> Path:
         home = self.root / "specs" / name / "mockups"
         home.mkdir(parents=True)
-        (home.parent / "spec.md").write_text("# Feed\n")
-        (home / "feed.html").write_text("<title>Feed</title><h2>Empty</h2><h2>Full</h2>")
-        (home / "storyboard.html").write_text("<title>Storyboard</title>")
+        (home.parent / "spec.md").write_text("# Feed\n", encoding="utf-8")
+        (home / "feed.html").write_text("<title>Feed</title><h2>Empty</h2><h2>Full</h2>", encoding="utf-8")
+        (home / "storyboard.html").write_text("<title>Storyboard</title>", encoding="utf-8")
         return home
 
     def ended(self, fitting: Fitting) -> dict:
@@ -54,7 +54,8 @@ class RedrawTest(unittest.TestCase):
         self.assertEqual(said["code"], 0, said["lines"])
         self.assertIn("The surfaces are drawn.", " ".join(said["lines"]))
         self.assertEqual(disapproved(self.root), "", "the new drawing has no verdict yet")
-        self.assertIn("no switcher (ever)", (home / "disapproved.md").read_text(), "and the old one is kept")
+        self.assertIn("no switcher (ever)", (home / "disapproved.md").read_text(encoding="utf-8"),
+                      "and the old one is kept")
 
     def test_a_redraw_that_changed_nothing_is_asked_again_and_then_said_to_have_failed(self) -> None:
         """colleague-feed's was called drawn four seconds after it was turned down, with nothing changed."""
@@ -78,7 +79,7 @@ class RedrawTest(unittest.TestCase):
         self.assertEqual(self.ended(draw(self.root, None, "feed"))["code"], 0)
         record_verdict(self.root, "feed", "approved")
         self.assertEqual(redraw.reason(self.root, "feed"), "")
-        self.assertFalse(json.loads((self.root / "board.json").read_text()).get("models"))
+        self.assertFalse(json.loads((self.root / "board.json").read_text(encoding="utf-8")).get("models"))
 
 
 if __name__ == "__main__":

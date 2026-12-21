@@ -41,11 +41,14 @@ class ProfilesTest(unittest.TestCase):
 
     def made_for(self, agent: str) -> None:
         who_builds.hand(self.root, {"init": agent})
-        (self.root / ".specify/integration.json").write_text(json.dumps({"integration": agent,
-                                                                              "installed_integrations": [agent]}))
+        recorded = json.dumps({"integration": agent, "installed_integrations": [agent]})
+        (self.root / ".specify/integration.json").write_text(recorded, encoding="utf-8")
+
+    def asked(self) -> str:
+        return (self.root / "asked.txt").read_text(encoding="utf-8")
 
     def roles(self, agent: str) -> dict:
-        return json.loads((self.root / ".specify/models.json").read_text())["roles"][agent]
+        return json.loads((self.root / ".specify/models.json").read_text(encoding="utf-8"))["roles"][agent]
 
     def test_a_new_project_s_profiles_have_the_models_the_machine_s_owner_names(self) -> None:
         self.made_for("opencode")
@@ -82,24 +85,24 @@ class ProfilesTest(unittest.TestCase):
         self.made_for("opencode")
         (self.root / "scripts/agents").mkdir(parents=True)
         for name in ("models.py", "cruise.py"):
-            (self.root / "scripts/agents" / name).write_text(RECORDER)
+            (self.root / "scripts/agents" / name).write_text(RECORDER, encoding="utf-8")
         set_dial(self.root, "models", "opencode.fast", STRONG)
-        self.assertTrue((self.root / "asked.txt").read_text().endswith(f"models.py --set opencode.fast={STRONG}"))
+        self.assertTrue(self.asked().endswith(f"models.py --set opencode.fast={STRONG}"))
         set_dial(self.root, "models", "model", FLASH)
-        self.assertTrue((self.root / "asked.txt").read_text().endswith(f"cruise.py --set model={FLASH}"))
+        self.assertTrue(self.asked().endswith(f"cruise.py --set model={FLASH}"))
         for key, value in (("opencode.fast", "gpt"), ("claude.fast", "sonnet"), ("model", "gpt")):
             with self.assertRaises(ValueError):
                 set_dial(self.root, "models", key, value)
 
     def test_the_project_s_script_says_an_unset_profile_runs_and_on_what(self) -> None:
         self.made_for("codex")
-        (self.root / "project.json").write_text("{}")
+        (self.root / "project.json").write_text("{}", encoding="utf-8")
         (self.root / "scripts/agents").mkdir(parents=True)
         for name in ("models.py", "registry.json"):
             (self.root / "scripts/agents" / name).write_bytes((TOOLKIT_ROOT / "scripts/agents" / name).read_bytes())
         done = subprocess.run([sys.executable, str(self.root / "scripts/agents/models.py"), "implement-shipwright"],
                               capture_output=True, encoding="utf-8", check=True,
-                              env={**os.environ, "PYTHONUTF8": "1"})  # it prints an arrow, which Windows' own page lacks
+                              env={**os.environ, "PYTHONUTF8": "1"})  # the arrow it prints
         self.assertIn("fast → host model — `fast` has no model of its own for `codex`, so it runs on the host model",
                       done.stdout)
 

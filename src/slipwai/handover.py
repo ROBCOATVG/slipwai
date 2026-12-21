@@ -29,7 +29,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import goes_live
+from . import goes_live, who_opens
 from .board_settings import chosen as agent_chosen
 from .board_settings import read
 from .brief_check import clouds, sections, service, shape_of
@@ -228,6 +228,8 @@ def answers(folder: Path, picked: str = "") -> dict[str, str]:
         moved(held, target)
     if goes_live.asks(target):
         held[goes_live.LIVE] = goes_live.suggested(str(folder))
+    if who_opens.rows(target):
+        held[who_opens.OPENS] = who_opens.opens({"brief": str(folder)}, target)
     if managed(CATALOG, target):
         held["repository"] = repository(held["name"])
     words = held["name"].split("-")
@@ -245,6 +247,9 @@ def answers(folder: Path, picked: str = "") -> dict[str, str]:
 def signs_in(held: dict[str, str]) -> str:
     """Who signs in, and whether anything makes them yet. The page said "the people who work here, and nobody
     else" of a project with no sign-in at all; deployed, that is an open door described as a locked one."""
+    # A place that decides who can open what is deployed there says it itself.
+    if said_there := who_opens.says(held, held.get("target", "")):
+        return said_there
     who = "the people who work here" if held.get(WHO) == STAFF else "everyone it is for"
     given = {axis: held.get(axis) or absent(axis) for axis in asks(held.get(WHO) or EVERYONE)}
     issuer = next((one for axis, one in given.items() if one != absent(axis)), "")

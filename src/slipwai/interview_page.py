@@ -32,7 +32,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import goes_live, identity, machine_policy, quickstart
+from . import goes_live, identity, machine_policy, quickstart, who_opens
 from .assets import DEFAULT_OUTPUT, relaunch
 from .brief_check import service, shape_of
 from .browser_app import frontend_menu
@@ -59,7 +59,7 @@ from .services import FIRST_SERVICE, FIRST_WEB
 from .shell_environment import login_environment
 from .targets import first_target, managed, offered_backends
 
-# budget: 509 — the shape a brief's two lines give is passed on from here, how it goes live is asked, and
+# budget: 521 — the shape a brief's two lines give is passed on from here, how it goes live is asked, and
 # this is the interview's one list of questions, held in step with the terminal question for
 # question (`InStepTest` walks it), and the half that turns the answers back into the flags `generate` takes.
 # Split, the question and the flag it becomes would be in two files, which is the drift the pairing exists
@@ -185,7 +185,7 @@ def asked(answers: Mapping[str, str], root: Path | None = None) -> list[Question
     if len(declared) > 1:
         said.append(Question("target", "Production target", target, declared,
                              {name: str(CATALOG["targets"][name]["label"]) for name in declared}))
-    said += live_asked(answers, target)
+    said += [*live_asked(answers, target), *opens_asked(answers, target)]
     languages = tuple(family for family, members in known.items() if set(members) & set(offered))
     uninstalled, _unreachable = not_installed_languages()
     said.append(Question("language", "Language", language, languages, unavailable=uninstalled))
@@ -243,6 +243,13 @@ def live_asked(answers: Mapping[str, str], target: str) -> list[Question]:
     said = goes_live.live(answers, target)
     return [Question(goes_live.LIVE, goes_live.LABEL, said, tuple(name for name, _ in goes_live.ROWS),
                      dict(goes_live.ROWS), kind="radio")] if said else []
+
+
+def opens_asked(answers: Mapping[str, str], target: str) -> list[Question]:
+    """Who can open it, where the target has a say in that: its own question, in its own words."""
+    offered = who_opens.rows(target)
+    return [Question(who_opens.OPENS, str(who_opens.declared(target)["label"]), who_opens.opens(answers, target),
+                     tuple(offered), offered, kind="radio")] if offered else []
 
 
 def starting_from(answers: Mapping[str, str]) -> list[Question]:
@@ -453,6 +460,11 @@ def promote_for(answers: Mapping[str, str]) -> str | None:
     """Whether production waits for a person, as `./init --auto-promote` takes it; nothing where the target does
     not leave it to be asked, or there is no test environment to promote from."""
     return goes_live.promotes(goes_live.live(answers, chosen(answers)["target"]))
+
+
+def told_to_init(answers: Mapping[str, str]) -> dict[str, str]:
+    """What `./init` is told of the answers it has no flag for, as environment."""
+    return who_opens.told(answers, chosen(answers)["target"])
 
 
 def remote_for(answers: Mapping[str, str]) -> str:

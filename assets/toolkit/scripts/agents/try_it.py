@@ -23,6 +23,10 @@ fetched its keys from refuses every token the browser was given. On the host the
 every flag the code reads, `on` — handed to each process and never written to a file. Trying the app cannot
 change what ships.
 
+**What will stand in front of it, in front of it.** A deployment target may put something between the browser
+and the app, and an app that is told things by it cannot be tried without them. Where the target ships
+`scripts/in-front.py`, that runs in front of the browser app and is what the board opens.
+
 **The data the slices' examples describe.** Each slice that has a `try-it.json` beside its `quickstart.md`
 is a story of API calls, made as the user it names. They go through the front door, so a record seeded here
 is one the app would have accepted from a person.
@@ -87,6 +91,13 @@ PEOPLE = "specs/*/people/*.json"
 #: nothing else here can know it exists. Each is `{"name", "run": [argv], "answers": url}`, run from the
 #: workspace with the apps' settings, and started before them so a service that reaches one at start finds it.
 ALONGSIDE = "docker/try-it/alongside.json"
+#: A program a deployment target ships to stand in front of the browser app, as something will where it is
+#: deployed. `--environment` prints, as JSON, what the apps are told because of it; `--listen <port> --to <url>`
+#: serves the app at `url` on `port` and answers at `IN_FRONT_ANSWERS` once it does.
+IN_FRONT = "scripts/in-front.py"
+IN_FRONT_ANSWERS = "/.in-front"
+#: How far past the browser app's own port the program in front of it listens.
+IN_FRONT_STEP = 100
 PERSON_FIELDS = ("username", "name", "password", "realm")
 DECLARED_FLAGS = ROOT / "infra/service/flags.auto.tfvars"
 DECLARED = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\"", re.M)
@@ -430,6 +441,7 @@ def environment(where: Path) -> dict[str, str]:
         value = "off" if key in off else "on"
         env[f"FLAG_{spelled}"] = value
         env[f"VITE_FLAG_{spelled}"] = value
+    env.update(told_in_front(where))
     env.pop("WEB_HOST", None)
     if machine.hosted():  # the browser is on another machine: the app answers on every address, by its name
         env["WEB_HOST"] = "0.0.0.0"  # noqa: S104 — reached only through the gateway the policy names
@@ -850,6 +862,46 @@ def start_alongside(where: Path, env: dict[str, str], pids: dict, state: dict) -
             time.sleep(1)
 
 
+def in_front(where: Path) -> int | None:
+    """The port the program in front of the browser app listens on, or None where there is nothing in front."""
+    web = next((app for app in deployables() if app["kind"] == "web"), None)
+    return web["port"] + offset() + IN_FRONT_STEP if web and (where / IN_FRONT).is_file() else None
+
+
+def told_in_front(where: Path) -> dict[str, str]:
+    """What the apps are told because of the program in front, which is the program's to say."""
+    if in_front(where) is None:
+        return {}
+    done = subprocess.run([sys.executable, IN_FRONT, "--environment"], cwd=where, capture_output=True, text=True,
+                          check=False)
+    try:
+        said = json.loads(done.stdout) if not done.returncode else None
+    except ValueError:
+        said = None
+    if not isinstance(said, dict):
+        raise RuntimeError(f"{IN_FRONT} --environment did not print one JSON object: {done.stderr.strip()[-300:]}")
+    return {str(name): str(value) for name, value in said.items()}
+
+
+def start_in_front(where: Path, env: dict[str, str], state: dict) -> None:
+    """Start the program in front, once the app behind it answers, and wait for it to."""
+    port = in_front(where)
+    if port is None:
+        return
+    behind = f"http://localhost:{port - IN_FRONT_STEP}"
+    log = HOME / "in-front.log"
+    with log.open("w", encoding="utf-8") as out:
+        child = subprocess.Popen([sys.executable, IN_FRONT, "--listen", str(port), "--to", behind], cwd=where, env=env,
+                                 stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    state["pids"] = {**(state.get("pids") or {}), "in-front": child.pid}
+    write_state(state)
+    waited = time.monotonic()
+    while not answers(f"http://localhost:{port}{IN_FRONT_ANSWERS}"):
+        if not alive(child.pid) or time.monotonic() - waited > PATIENCE:
+            raise RuntimeError("what stands in front of the app did not answer: " + " / ".join(tail(log, 3)))
+        time.sleep(0.5)
+
+
 def beyond_the_gateway() -> list[str]:
     """The apps a browser would be sent to on a port a hosted machine's gateway does not forward: every web
     app, or the first service where the project has no web app. None on a machine the browser sits at."""
@@ -899,6 +951,7 @@ def start_apps(where: Path, env: dict[str, str], state: dict) -> None:
             if time.monotonic() - waited > PATIENCE:
                 raise RuntimeError(f"{app['name']} did not answer at {address} within {PATIENCE}s")
             time.sleep(2)
+    start_in_front(where, env, state)
 
 
 def held_by_others(where: Path) -> bool:
@@ -933,6 +986,8 @@ def make_room(where: Path, state: dict) -> None:
 def ports_of(where: Path) -> list[int]:
     """Every port Try it serves on: each app's, moved by the offset, and each declared process's `answers`."""
     found = [app["port"] + offset() for app in deployables()]
+    if front := in_front(where):
+        found.append(front)
     for one in alongside(where):
         try:
             port = urllib.parse.urlparse(str(one.get("answers", ""))).port
@@ -1616,7 +1671,7 @@ def up(state: dict, log: Path, fresh: bool, keep_data: bool) -> None:
         shown = web or service
         state.update(state="ready", step="ready", people=people(where), flags=flag_states(where),
                      new=whats_new(commit, state.get("previous", ""), state), capabilities=capability_rows(state),
-                     url=machine.preview(shown["port"] + offset()) if shown else "",
+                     url=machine.preview(in_front(where) or shown["port"] + offset()) if shown else "",
                      hands_sign_in=hands_sign_in(where))
         write_state(state)
     except (RuntimeError, OSError, subprocess.CalledProcessError, KeyError, ValueError) as fault:

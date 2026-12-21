@@ -167,6 +167,7 @@
 # why: 2026-12-17 8c046b0c4aa23850 Try it runs a seed door the project built in project.mk, and says the fleet builds one where none exists
 # why: 2026-12-17 51bbf50092dab7ba deck_line.py writes a stage's decision and question; a stage says a park and never writes one
 # why: 2026-12-18 3e32dfab5de88c8c existing.py --check refuses a storyboard frame sandboxed without its origin, which renders unstyled behind a hosted board's sign-in
+# why: 2026-12-21 44fad30e3b277ebe Try it starts scripts/in-front.py in front of the browser app where a deployment target ships one; with none, as before
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -247,10 +248,6 @@
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-memory-none  scripts/agents/feature_stages.py
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-postgres-toy-serve  scripts/agents/feature_stages.py
-2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  event-modelling-memory-none  scripts/agents/try_it.py
-2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
-2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  standard-memory-none  scripts/agents/try_it.py
-2b90e9b8b2d1366c82123d86e72a2a931a24d1613fad064147afb5f79d87e57f  standard-postgres-toy-serve  scripts/agents/try_it.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-memory-none  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  event-modelling-postgres-toy-serve  scripts/agents/draft.py
 31fecb52ddcdb82e2c2e1e6e0eba6f8352b9f8677b157d1f426ff65cbe53098e  standard-memory-none  scripts/agents/draft.py
@@ -401,6 +398,10 @@
 81599b69c6dc8a0579bf57b926cb68c3ccee10da234ee559338fb839a0c15470  standard-postgres-toy-serve  scripts/agents/drawing_budget.py
 821f84c24cfa46e50179e2999306ce2b7c4999b02147f5f977e52e2325b7d930  event-modelling-memory-none  init
 821f84c24cfa46e50179e2999306ce2b7c4999b02147f5f977e52e2325b7d930  standard-memory-none  init
+8345fb3f142ab2f99806d49aebc09b2ccc2761af75eb3f4214fde56911d57add  event-modelling-memory-none  scripts/agents/try_it.py
+8345fb3f142ab2f99806d49aebc09b2ccc2761af75eb3f4214fde56911d57add  event-modelling-postgres-toy-serve  scripts/agents/try_it.py
+8345fb3f142ab2f99806d49aebc09b2ccc2761af75eb3f4214fde56911d57add  standard-memory-none  scripts/agents/try_it.py
+8345fb3f142ab2f99806d49aebc09b2ccc2761af75eb3f4214fde56911d57add  standard-postgres-toy-serve  scripts/agents/try_it.py
 86738d3e275d5bf14528f900c4366d19b11206c5b8fda8b33de76086fe834f82  event-modelling-memory-none  scripts/event-model/package.json
 86738d3e275d5bf14528f900c4366d19b11206c5b8fda8b33de76086fe834f82  event-modelling-postgres-toy-serve  scripts/event-model/package.json
 8858776d582cdf8288b54f726332df78adc8b6f02a0c761f309df0bcc0561b41  event-modelling-memory-none  scripts/event-model/mermaid.ts

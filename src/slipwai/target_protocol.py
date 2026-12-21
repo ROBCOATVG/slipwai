@@ -92,12 +92,16 @@ FLAG_TRANSPORTS: TargetMember[Any] = M("flag_transports", False, dict, "the defa
 DEPLOYMENT_SHAPES: TargetMember[Any] = M(
     "deployment_shapes", False, dict,
     "skiff or liner -> compute, database, stacks, scripts, environments, guidance, transition, and "
-    "optionally registry_at_deploy",
+    "optionally registry_at_deploy, and rules an agent is held to that hold for a skiff too",
 )
+
+#: Never required, and answered by no published target: a place that decides who can open what is deployed
+#: there says so here, in its own words (`who_opens.py`). Its scripts do what the answer means.
+ACCESS: TargetMember[Any] = M("access", False, dict, "who can open an app here: its question, rows, what each means")
 
 PROTOCOL: tuple[TargetMember[Any], ...] = (
     SHAPES, SCRIPTS, DOCS_PAGES, TOOLS, IMAGE_REGISTRY, PIPELINE, README_WORDS, AGENT_RULES, ADD_COMMANDS,
-    REGION, PREREQUISITES, FLAG_TRANSPORTS, DEPLOYMENT_SHAPES, SETUP,
+    REGION, PREREQUISITES, FLAG_TRANSPORTS, DEPLOYMENT_SHAPES, SETUP, ACCESS,
 )
 
 #: What each dict-shaped member has to have in it, because the keel reads each of these by name. A member
@@ -121,6 +125,8 @@ KEYS: dict[str, tuple[str, ...]] = {
     ADD_COMMANDS.name: ("service", "web"),
     # The transport every project on this target has, and — where the target offers a second one — its name.
     FLAG_TRANSPORTS.name: ("default",),
+    # The question, its answers in the order they are shown, and the sentence the page says for each.
+    ACCESS.name: ("label", "rows", "says"),
 }
 
 #: What a dict-shaped member may also hold, read by the keel where it is there and never owed. Absent, the

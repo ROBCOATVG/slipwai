@@ -97,7 +97,7 @@ from .intake_card import route_get as intake_get
 from .intake_card import route_post as intake_post
 from .interview_form import asked_again, drafts, from_query
 from .interview_form import page as interview
-from .interview_page import NO_INIT, destination, elected_in, promote_for, remote_for, repository_for
+from .interview_page import NO_INIT, destination, elected_in, promote_for, remote_for, repository_for, told_to_init
 from .interview_page import run as generate
 from .landing_page import landing
 from .page_shell import (
@@ -496,7 +496,7 @@ class Bridge(BaseHTTPRequestHandler):
         self.fitting = fit_out(where, None if named == NO_INIT else named, out.splitlines(),
                                repository_for(answers), prd=drafts(answers, where), installs=True,
                                extensions=elected_in(answers), committed=publishing(where),
-                               promote=promote_for(answers))
+                               promote=promote_for(answers), told=told_to_init(answers))
         return "\n".join(self.fitting.said()["lines"]) if self.fitting else out
 
     def active_feature(self) -> Path | None:

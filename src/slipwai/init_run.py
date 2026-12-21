@@ -38,7 +38,7 @@ from .process_alive import alive
 from .session_log import Folder
 from .shell_environment import login_environment
 
-# budget: 773 — one runner for every child the board starts, and the file check an exit code does not make:
+# budget: 776 — one runner for every child the board starts, and the file check an exit code does not make:
 # and what a person says to a stage while it runs, kept for the end of its turn and said then, beside the reply,
 # never after a Stop; and a stage resumed with its own after-check, and a failure before it; and how each step
 # ended, written down for a board that advances (`step_record`), and a drawing that drew nothing said as such;
@@ -298,6 +298,7 @@ class Fitting:
     def __init__(self, where: Path, steps: list[Step] | None = None, said: list[str] | None = None) -> None:
         self.where = where
         self.steps = list(steps or [])
+        self.told: dict[str, str] = {}  # added to every child's environment
         self.lines: list[str] = [*(said or []), self.steps[0].announced if self.steps else DECLINED]
         self.dropped = 0  # lines said and since let go of, so `since` keeps meaning the same thing
         self.step = self.steps[0].key if self.steps else ""
@@ -325,7 +326,7 @@ class Fitting:
         # The login shell's environment, as `generate`'s child is given it: a board started by a login
         # service has `PATH=/usr/bin:/bin`, and `./init` run with that found neither brew nor uv nor the
         # cloud's own tools on a machine that had every one of them, and fell through to the system pip.
-        env = {**login_environment(root=self.where), **PLAIN}
+        env = {**login_environment(root=self.where), **PLAIN, **self.told}
         shape: dict = {"cwd": self.where, "stdin": subprocess.DEVNULL, "stderr": subprocess.STDOUT, "env": env}
         if sys.platform == "win32":  # pragma: no cover — the pty path is what every other platform takes
             child = subprocess.Popen(windows_argv(argv, env.get("PATH", "")), stdout=subprocess.PIPE, **shape)
@@ -518,7 +519,8 @@ class Fitting:
 
 def start(where: Path, harness: str | None = None, said: list[str] | None = None,
           repository: str | None = None, prd: bool = False, extensions: tuple[str, ...] = (),
-          committed: tuple[Step, ...] = (), installs: bool = False, promote: str | None = None) -> Fitting:
+          committed: tuple[Step, ...] = (), installs: bool = False, promote: str | None = None,
+          told: dict[str, str] | None = None) -> Fitting:
     """`./init` begun in the background, then `committed` — what goes once its work is a commit — and the
     draft after them, where a PRD came with the answers and an agent was named to draft with. Returned
     rather than awaited: what it says is read by polling."""
@@ -529,6 +531,7 @@ def start(where: Path, harness: str | None = None, said: list[str] | None = None
     if steps and prd:
         steps.append(draft_step(where))
     fitting = Fitting(where, steps, said)
+    fitting.told = told or {}  # the answers `./init` has no flag for
     fitting.thread.start()
     return fitting
 

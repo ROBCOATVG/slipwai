@@ -174,6 +174,24 @@ class ProtocolTest(unittest.TestCase):
         self.assertIn("earlier: hello again", said, "the agent replayed the history it kept")
         self.assertEqual(said[-1], "Drawn: after", "and the role was not given twice")
 
+    def test_a_conversation_stays_with_the_agent_it_was_begun_with(self) -> None:
+        """colleague-feed's was Codex's, and opencode, installed later, was asked for it: "Invalid session ID"."""
+        self.sketch.ask("first")
+        self.settle()
+        other = Launch("codex", "Codex CLI", self.launch.argv, "")
+        again = Sketch("club-boats")
+        self.addCleanup(again.reset)
+        with mock.patch.object(brief_session, "chosen", return_value=other):
+            with mock.patch.object(brief_session, "launches", return_value=[other, self.launch]):
+                self.assertEqual(again.launched(), self.launch)
+            with mock.patch.object(brief_session, "launches", return_value=[other]):
+                self.assertEqual(again.launched(), other, "the first agent is gone from this machine")
+                again.ask("after")
+                said = [t["text"] for t in self.settle_on(again)["turns"] if t["kind"] == "text"]
+        self.assertTrue(any(line.startswith("This conversation was with stand-in. Codex CLI cannot open it")
+                            for line in said), said)
+        self.assertNotIn("earlier: hello again", said, "the other's session was not asked for")
+
     def test_with_nothing_to_launch_the_page_says_where_to_look(self) -> None:
         held = Sketch("club-boats")
         with mock.patch.object(brief_session, "chosen", return_value=None), \

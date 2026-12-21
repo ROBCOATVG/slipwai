@@ -16,6 +16,10 @@ app would start a project that has to be started again. So a `- Built as:` line 
 machine can write is that app, and the smallest start is then written in that app's own language where its
 family writes services too: one toolchain to install and gate, not two.
 
+**Where it runs and how it goes live are the two things the page asks.** A person has to see them before the
+project exists, and pick: a brief says who uses it and seldom where, and whether a change goes live by itself
+is nobody's to guess. So the brief, or this machine's policy, only decides what is picked first.
+
 Where it runs has to be settled here. A deployment's shape can be moved after generation; the place it
 deploys to cannot, so a brief that named a cloud and was generated on the laptop would have to start again.
 """
@@ -25,23 +29,35 @@ import re
 import shutil
 from pathlib import Path
 
+from . import goes_live
 from .board_settings import chosen as agent_chosen
 from .board_settings import read
-from .brief_check import clouds, runs_line, sections, service, shape_of
+from .brief_check import clouds, sections, service, shape_of
 from .browser_app import frontend_menu
-from .catalog import CATALOG, default_language, families
+from .catalog import (
+    CATALOG,
+    axis_default,
+    axis_options,
+    axis_required,
+    default_language,
+    families,
+    framework_of,
+)
 from .design_docs import briefed, played
 from .harness import name_of
-from .identity import EVERYONE, STAFF, WHO
-from .interview_page import extensions_offered
+from .identity import EVERYONE, INTERNAL, STAFF, WHO, absent, asks
+from .interview_page import chosen, extensions_offered
 from .language_directory import directory
 from .language_install import builtin, installed
 from .loaded_targets import answer, loaded
+from .machine_policy import preferred_target, repository
 from .quickstart import Quickstart, answered, carried, find
 from .shell_environment import login_environment
 from .target_protocol import TOOLS
-from .targets import managed
+from .targets import managed, offered_backends
 
+#: On the page's own answers: that a person picked where it runs, so no line explains the pick.
+PICKED = "picked"
 #: The builder's defaults for a project that starts from a brief: the smallest start there is.
 BASE = "laptop-trial"
 SLUG = re.compile(r"[^a-z0-9._-]+")
@@ -52,7 +68,10 @@ PLACES = {"none": "on this machine, deployed nowhere", "existing": "on infrastru
 #: Another team's platform, as the quickstart that starts there; a staff screen there is the internal tool.
 #: A cloud starts from the carried quickstart that targets it. Nowhere, or not said, is `BASE`.
 PLATFORM = "existing-platform-service"
-INTERNAL = "internal-tool"
+STAFF_TOOL = "internal-tool"
+#: Who signs people in where a brief starts on a place that has no quickstart of its own: the one provider that
+#: needs an account with nobody.
+ISSUER = "keycloak"
 
 
 def starts(place: str) -> str:
@@ -72,7 +91,12 @@ def short_of(one: Quickstart) -> list[str]:
     which its setup script does when `./init` runs."""
     have = {*families(), *installed(directory()), *builtin()}
     lacking = [f"the {each.name} language" for each in one.languages if each.name not in have]
-    target = answered(one).get("target", "")
+    return [*lacking, *place_short_of(answered(one).get("target", ""))]
+
+
+def place_short_of(target: str) -> list[str]:
+    """What this machine lacks to start on a target: its package, and its own tools."""
+    lacking: list[str] = []
     if target in CATALOG["targets"] and not managed(CATALOG, target):
         return lacking
     if target not in loaded():
@@ -93,7 +117,7 @@ def destination(found: dict, pages: bool) -> tuple[str, str]:
     if not name:
         return BASE, ""
     if name == PLATFORM and found.get("used_by") == "staff" and pages:
-        name = INTERNAL
+        name = STAFF_TOOL
     lacking = short_of(find(name))
     if not lacking:
         return name, ""
@@ -102,6 +126,47 @@ def destination(found: dict, pages: bool) -> tuple[str, str]:
             if place in clouds() else "a platform another team runs")
     return BASE, (f"You said {said}. This machine cannot start there yet: it needs {needs}. "
                   f"Starting on this machine for now.")
+
+
+def settled_place(found: dict, pages: bool, picked: str = "") -> tuple[str, str, str]:
+    """The quickstart to start from, the target it goes to, and the line saying why that is not the place named.
+
+    What a person picked on the page is where it goes. Otherwise the brief's place; otherwise the one this
+    machine's policy names; otherwise this machine. Only a place the brief itself names starts from the quickstart
+    carried for it, whose language and framework somebody chose for that place; any other is the smallest start
+    moved there (`moved`), in the language the brief's app is written in."""
+    named = str(found.get("runs_on") or "")
+    if picked and picked != named:
+        return BASE, picked, ""
+    start, why = destination(found, pages)
+    if start != BASE or why:
+        return start, answered(find(start)).get("target", "none"), why
+    place = named if named in clouds() else "" if named else preferred_target()
+    if not place:
+        return BASE, "none", ""
+    if lacking := place_short_of(place):
+        return BASE, "none", (f"This machine cannot start on {goes_live.place(place)} yet: it needs "
+                              f"{' and '.join(lacking)}. Starting on this machine for now.")
+    return BASE, place, ""
+
+
+def moved(held: dict[str, str], target: str) -> None:
+    """The smallest start, taken to a place it was not written for: each answer that place cannot be given is the
+    catalogue's own default there, and somebody signs in the people the brief says use it, because what is
+    deployed has an address."""
+    held["target"] = target
+    if not managed(CATALOG, target):
+        return
+    if not set(families().get(held.get("language", ""), ())) & set(offered_backends(CATALOG, target)):
+        held.pop("language", None)
+    backend = chosen(held)["backend"]
+    for axis, spec in CATALOG["axes"].items():
+        options = axis_options(axis, backend, target)
+        offered = [one for one in options if one != spec["absent"]] if axis_required(axis, target) else options
+        if held.get(axis) not in offered:
+            held[axis] = axis_default(axis, backend, target)
+        if axis in asks(held[WHO]) and held[axis] == spec["absent"] and ISSUER in offered:
+            held[axis] = ISSUER
 
 
 def app_of(found: dict, pages: bool) -> tuple[str, str]:
@@ -142,15 +207,16 @@ def purpose_of(document: Path | None) -> str:
     return paragraph[:300]
 
 
-def answers(folder: Path) -> dict[str, str]:
-    """Every answer the start page can give itself from this brief, over the quickstart's it starts from."""
+def answers(folder: Path, picked: str = "") -> dict[str, str]:
+    """Every answer the start page can give itself from this brief, over the quickstart's it starts from.
+    `picked` is where a person said it runs, on the page this fills in."""
     try:
         document, rest = briefed(folder)
     except Exception:  # noqa: BLE001 — a folder that will not sort is still one the form can be given
         document, rest = None, []
     pages = [one for one in rest if one.parent.name == "surfaces" and one.suffix.lower() == ".html"]
     found = service(document) if document else {}
-    start = destination(found, bool(pages))[0]
+    start, target, _why = settled_place(found, bool(pages), picked)
     held = dict(answered(find(start)))
     held["brief"] = str(folder)
     held["name"] = slug_of(folder)
@@ -163,6 +229,12 @@ def answers(folder: Path) -> dict[str, str]:
         family = CATALOG["frontends"].get(held["frontend"], {}).get("family")
         held["language"] = family if family in families() else default_language()
     held[WHO] = STAFF if found.get("used_by") == "staff" else EVERYONE
+    if held.get("target") != target:
+        moved(held, target)
+    if goes_live.asks(target):
+        held[goes_live.LIVE] = goes_live.suggested(str(folder))
+    if managed(CATALOG, target):
+        held["repository"] = repository(held["name"])
     words = held["name"].split("-")
     held["service-name"] = words[-1] if len(words) > 1 and len(words[-1]) > 2 else held["name"]
     held["purpose"] = purpose_of(document)
@@ -173,6 +245,30 @@ def answers(folder: Path) -> dict[str, str]:
     # and a project that quietly had none was the omission `./init`'s silent menu used to make.
     held["extensions"] = ",".join(key for key, _, _ in extensions_offered())
     return held
+
+
+def signs_in(held: dict[str, str]) -> str:
+    """Who signs in, and whether anything makes them yet. The page said "the people who work here, and nobody
+    else" of a project with no sign-in at all; deployed, that is an open door described as a locked one."""
+    who = "the people who work here" if held.get(WHO) == STAFF else "everyone it is for"
+    given = {axis: held.get(axis) or absent(axis) for axis in asks(held.get(WHO) or EVERYONE)}
+    issuer = next((one for axis, one in given.items() if one != absent(axis)), "")
+    open_door = (" Until then anyone who has its address can open it."
+                 if managed(CATALOG, held.get("target", "")) else "")
+    if not issuer:
+        return f"For {who}, and nothing signs them in yet.{open_door}"
+    axis = next(axis for axis, one in given.items() if one == issuer)
+    label = str(CATALOG["axes"][axis]["options"].get(issuer, {}).get("label", issuer))
+    provider = label.split(" — ")[0]
+    # The external login is the browser app's and works; whether the service checks what it is handed is a
+    # framework's to do, and a service with none has it still to write.
+    if axis != INTERNAL and "NOT implemented" in label and framework_of(chosen(held)["backend"]) is None:
+        return (f"Signed in by {who}, through {provider}, in the browser. The service does not check who is calling "
+                f"it yet: that has to be built before real data goes in.")
+    if axis == INTERNAL and "NOT implemented" in label:
+        return (f"For {who}. {provider} is set up for them, but the sign-in itself is not written: it has to be "
+                f"built before real data goes in.{open_door}")
+    return f"Signed in by {who}, through {provider}."
 
 
 def said(held: dict[str, str]) -> list[str]:
@@ -190,14 +286,15 @@ def said(held: dict[str, str]) -> list[str]:
     if not shape:
         lines.append("Who runs it is not said yet; the first build starts small, one environment.")
     elif managed(CATALOG, target):
-        # Not `capitalize`, which lowers everything after the first letter, the cloud's own name among it.
-        lines.append(runs_line(found).replace("runs for: ", "For ", 1) + ".")
+        # Not how big it is or where: the page asks both under these lines, and what is picked there stands.
+        down = "an annoyance" if found["when_down"] == "annoyance" else "an emergency"
+        lines.append(f"For {found['used_by']}, {down} when it is down.")
     else:
         # Sized only where something is deployed: on the laptop, the size is what it will be when it goes live.
         down = "an annoyance" if found["when_down"] == "annoyance" else "an emergency"
         size = "one environment" if shape == "skiff" else "the full stack, with a staging environment"
         lines.append(f"For {found['used_by']}, {down} when it is down: when it goes live it will be {size}.")
-    note = destination(found, bool(pages))[1]
+    note = "" if held.get(PICKED) else settled_place(found, bool(pages))[2]
     if note:
         lines.append(note)
     play = " and the prototype you played, which the surfaces follow" if played(folder) else ""
@@ -217,11 +314,10 @@ def said(held: dict[str, str]) -> list[str]:
     store = STORES.get(held.get("persistence", ""), held.get("persistence", ""))
     target = held.get("target", "")
     # A place that is a package says its own name: the catalogue's label for it, never a word of this keel's.
-    place = PLACES.get(target) or f"on {CATALOG['targets'].get(target, {}).get('label', target)}"
+    place = PLACES.get(target) or f"on {goes_live.place(target)}"
     lines.append(f"One service, {held.get('service-name', 'service')}, in {held.get('language', '')} with {store}, "
                  f"{TRUTH.get(held.get('write-model', ''), '')}, {place}.")
-    lines.append("Signed in by the people who work here, and nobody else." if held.get(WHO) == STAFF
-                 else "Signed in by everyone it is for, through one identity provider.")
+    lines.append(signs_in(held))
     lines.append(f"Built with {name_of(held['init'])}: ./init runs here and projects into it."
                  if held.get("init") else "./init is left for you to run in a terminal.")
     return lines

@@ -69,7 +69,9 @@ the line under the steps says what the current one is for.
   strip at the foot saying it is a copy and when it was made. Nothing is uploaded anywhere.
 - **Hand over** appears once the agent says the brief is ready: after the states are walked and the brief
   is checked. It opens the next tab with the brief's answers filled in: a confirm page that shows what the brief
-  settled, with every extension on this machine ticked. **Make it** makes the project. **Change something**
+  settled and asks what it cannot: where the project runs, how it goes live (production only, or a test
+  environment first, with production waiting for you or not) and its repository, each with the likeliest
+  answer picked, and every extension on this machine ticked. **Make it** makes the project. **Change something**
   opens the whole form.
 - **New conversation** starts the sketch again. A sketch keeps its conversation, so a window opened later
   shows the same turns.

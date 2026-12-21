@@ -32,7 +32,7 @@ from .catalog import (
 )
 from .errors import GenerationError
 from .naming import check_context, check_name
-from .targets import offered_backends
+from .targets import first_target, offered_backends
 
 
 def validate_project_name(name: str) -> None:
@@ -258,7 +258,7 @@ def prompt_target() -> str:
     when that is more than one place: one answer is not a choice. Asked right after the foundation, because the
     answer decides the menus that follow."""
     declared = [name for name in CATALOG["targets"] if offered_backends(CATALOG, name)]
-    default = CATALOG["default"]["target"] if CATALOG["default"]["target"] in declared else declared[0]
+    default = first_target(CATALOG, declared)
     if len(declared) == 1:
         return default
     print("\nProduction target:")

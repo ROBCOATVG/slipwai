@@ -114,6 +114,31 @@ def waiting(target: str, job: str, condition: str = "") -> str:
             f"    if: {f'{condition} && ' if condition else ''}{ready}\n")
 
 
+def proved(target: str, environment: str) -> str:
+    """The last steps of every job that deploys: the smoke test, and in production what a failure there does.
+
+    Production is where a failure is somebody's, and with no test environment it is the first place one shows, so
+    the release before goes back by itself and the run stays red. In staging nothing is put back: a broken test
+    environment is what there is to look at, and the production job needs this one, so nothing goes past it.
+
+    Only for a target that says its `make smoke` can be taken at its word (`rolls_back`): one that asks a sleeping
+    environment once would have the pipeline put back releases that work. `make rollback` fails where there is
+    nothing earlier, which is a first release, and says so.
+    """
+    smoke = f"make smoke URL=$(make -s url ENV={environment})"
+    if environment != "production" or not pipeline(target).get("rolls_back"):
+        return f"      - run: {smoke}\n"
+    return f"""      - id: smoke
+        run: {smoke}
+      # The run stays failed. The next push to main deploys forward again.
+      - name: Put back the last release that worked
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          make rollback ENV={environment}
+          {smoke}
+"""
+
+
 def deploy_job(
     environment: str, needs: str, web: bool, target: str, condition: str = "", *, registry: bool = False,
 ) -> str:
@@ -139,8 +164,7 @@ def deploy_job(
         with:
           tofu_version: {TOFU_VERSION}
 {node}{cloud['credentials']}{login}      - run: make deploy ENV={environment}
-      - run: make smoke URL=$(make -s url ENV={environment})
-"""
+{proved(target, environment)}"""
 
 
 def cloud_environment(target: str, auth0: bool) -> str:
@@ -273,8 +297,7 @@ env:
         with:
           tofu_version: {TOFU_VERSION}
 {node}      - run: make deploy ENV=production
-      - run: make smoke URL=$(make -s url ENV=production)
-"""
+{proved(target, "production")}"""
 
 
 def rollback_workflow(target: str, auth0: bool, shape: str = "liner") -> str:

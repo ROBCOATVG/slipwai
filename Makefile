@@ -48,6 +48,7 @@ SLOW += test_observe_model
 SLOW += test_two_machines
 SLOW += test_harbourmaster
 SLOW += test_deployment_shapes
+SLOW += test_goes_live
 SLOW += test_design_docs
 SLOW += test_clearance_evidence
 SLOW += test_captain_watch

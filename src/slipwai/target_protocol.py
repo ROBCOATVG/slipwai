@@ -105,7 +105,10 @@ PROTOCOL: tuple[TargetMember[Any], ...] = (
 KEYS: dict[str, tuple[str, ...]] = {
     # The deploy workflow's own parts. The shape around them — `verify` on `main`, one apply at a time,
     # apply then smoke, production behind `AUTO_PROMOTE`, a rollback that re-applies the release before —
-    # is the promise and not the cloud, so a target supplies the parts and never the job.
+    # is the promise and not the cloud, so a target supplies the parts and never the job. Two more are a
+    # target's to add: `configured`, the variable whose absence skips the pipeline, and `rolls_back`, anything
+    # but empty where its `make smoke` waits for an environment to wake and proves the release just deployed,
+    # so that a failure in production may put the release before back by itself.
     PIPELINE.name: ("cli", "credentials", "build_cli", "registry_login", "environment"),
     # The cloud a person signs in to, what the registry is called, one of its addresses as an example, and
     # what `infra/` runs a service as. Four words `scripts/deploy.py`'s comment block is written round.

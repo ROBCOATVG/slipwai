@@ -29,7 +29,7 @@ from .brand import MARK, favicon, inline, svg
 from .press_feedback import SCRIPT as PRESS_SCRIPT
 from .press_feedback import STYLE as PRESS_STYLE
 
-# budget: 476 — the waiting groups' chips and their row styles landed here with the rest of the sheet;
+# budget: 478 — the waiting groups' chips and their row styles landed here with the rest of the sheet;
 # one stylesheet, one document, the bar (held in view) and its two ways back, the four routes an installable
 # page is made of, and the one button state every page shares: a press that waits on something slow saying
 # so in itself, with the seat every page carries. Splitting the stylesheet out would put the look in one file and the
@@ -237,6 +237,8 @@ form.ask-page .check input{margin:3px 0 0;accent-color:var(--teal)}
 form.ask-page .check span{font-size:.86rem;line-height:1.35}
 form.ask-page input,form.ask-page select{font:inherit;padding:8px 10px;border:1px solid var(--rule);
 border-radius:8px;background:var(--paper);color:var(--ink);width:100%;max-width:460px}
+form.ask-page .check b{font-weight:600}
+form.ask-page .settled-place{margin:0;max-width:720px;background:var(--teal-soft);border-radius:8px;padding:10px 12px}
 form.ask-page .no{color:var(--brass);font-size:.8rem}
 pre.said{background:var(--ground);border-radius:8px;padding:10px 12px;font-family:var(--mono);
 font-size:.8rem;white-space:pre-wrap;overflow-x:auto;margin:10px 0 0}

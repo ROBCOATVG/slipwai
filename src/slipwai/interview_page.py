@@ -32,7 +32,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import identity, quickstart
+from . import goes_live, identity, machine_policy, quickstart
 from .assets import DEFAULT_OUTPUT, relaunch
 from .brief_check import service, shape_of
 from .browser_app import frontend_menu
@@ -57,9 +57,9 @@ from .harness import detect, keys, name_of
 from .language_directory import directory as extension_directory
 from .services import FIRST_SERVICE, FIRST_WEB
 from .shell_environment import login_environment
-from .targets import managed, offered_backends
+from .targets import first_target, managed, offered_backends
 
-# budget: 490 — the shape a brief's two lines give is passed on from here, and
+# budget: 509 — the shape a brief's two lines give is passed on from here, how it goes live is asked, and
 # this is the interview's one list of questions, held in step with the terminal question for
 # question (`InStepTest` walks it), and the half that turns the answers back into the flags `generate` takes.
 # Split, the question and the flag it becomes would be in two files, which is the drift the pairing exists
@@ -82,6 +82,7 @@ class Question:
     default: str = ""
     choices: tuple[str, ...] = ()
     labels: Mapping[str, str] = field(default_factory=dict)
+    #: `radio` for a choice whose every row has to be read before one is picked. Otherwise
     #: `text`, or `file` for the one answer that is a document rather than a word — the browser reads it and
     #: sends its text, and `run` writes that back to a file for the flag the terminal takes a path in.
     kind: str = "text"
@@ -135,8 +136,7 @@ def chosen(answers: Mapping[str, str]) -> dict[str, str]:
     answers = given(answers)
     profile = answers.get("profile") or str(CATALOG["default"]["profile"])
     declared = [name for name in CATALOG["targets"] if offered_backends(CATALOG, name)]
-    preferred = str(CATALOG["default"]["target"])
-    target = answers.get("target") or (preferred if preferred in declared else next(iter(declared), preferred))
+    target = answers.get("target") or first_target(CATALOG, declared)
     offered = offered_backends(CATALOG, target)
     known = families()
     languages = [family for family, members in known.items() if set(members) & set(offered)]
@@ -185,6 +185,7 @@ def asked(answers: Mapping[str, str], root: Path | None = None) -> list[Question
     if len(declared) > 1:
         said.append(Question("target", "Production target", target, declared,
                              {name: str(CATALOG["targets"][name]["label"]) for name in declared}))
+    said += live_asked(answers, target)
     languages = tuple(family for family, members in known.items() if set(members) & set(offered))
     uninstalled, _unreachable = not_installed_languages()
     said.append(Question("language", "Language", language, languages, unavailable=uninstalled))
@@ -235,6 +236,13 @@ def asked(answers: Mapping[str, str], root: Path | None = None) -> list[Question
                              "it follows it rather than inventing one. The folder's shape is "
                              "docs/reference/the-brief.md"))
     return said
+
+
+def live_asked(answers: Mapping[str, str], target: str) -> list[Question]:
+    """How it goes live, where the target leaves it to be asked: `--shape` and `./init`'s `--auto-promote`."""
+    said = goes_live.live(answers, target)
+    return [Question(goes_live.LIVE, goes_live.LABEL, said, tuple(name for name, _ in goes_live.ROWS),
+                     dict(goes_live.ROWS), kind="radio")] if said else []
 
 
 def starting_from(answers: Mapping[str, str]) -> list[Question]:
@@ -311,6 +319,8 @@ def flags(answers: Mapping[str, str], root: Path | None = None) -> list[str]:
     argv = [held["name"], "--profile", held["profile"], "--target", held["target"],
             "--backend", held["backend"], "--frontend", held["frontend"],
             "--service-name", held["service-name"], "--output", held["output"]]
+    if goes_live.LIVE in names:
+        argv += ["--shape", goes_live.shape_for(held[goes_live.LIVE])]
     if held.get("purpose"):
         argv += ["--purpose", held["purpose"]]
     contexts = [name.strip() for name in held.get("context", "").split(",") if name.strip()]
@@ -336,7 +346,7 @@ def flags(answers: Mapping[str, str], root: Path | None = None) -> list[str]:
     # and elects the extensions it names, neither of which is an answer to a question on this form.
     if (name := held.get("quickstart", DECLINE)) != DECLINE:
         argv += ["--quickstart", name]
-    if remote := (answers.get("repository") or "").strip():  # its forge is asked what this machine needs
+    if remote := repository_for(answers) or remote_for(answers):  # its forge is asked what this machine needs
         argv += ["--remote", remote]
     return argv
 
@@ -420,11 +430,12 @@ def repository_asked(answers: Mapping[str, str]) -> Question:
     with a repository in mind has it in mind now. What the target changes is the line under it, and whether
     `./init` is handed the answer at all.
     """
+    usual = machine_policy.repository("<the project's name>")
     return Question(
         "repository", "Repository to push to", answers.get("repository", ""), optional=True,
         why="a URL on GitHub or Gitea, created if it is missing. This target configures its pipeline on the "
             "repository the project is pushed to, so `./init` pushes there as its last step; left empty, "
-            "`./init --repository <url>` picks it up whenever you like."
+            + (f"it is {usual}." if usual else "`./init --repository <url>` picks it up whenever you like.")
             if managed(CATALOG, chosen(answers)["target"]) else
             "this target bootstraps no pipeline, so nothing is pushed: the board adds it as `origin`, where the "
             "fleet reads trunk's CI before every merge. Left empty, the board asks before the fleet sails.")
@@ -433,8 +444,15 @@ def repository_asked(answers: Mapping[str, str]) -> Question:
 def repository_for(answers: Mapping[str, str]) -> str | None:
     """The repository to hand `./init`, and nothing where this project's `./init` has no flag to take it:
     a target that bootstraps nothing never had one, and the flag would reach Spec Kit and be refused."""
-    named = (answers.get("repository") or "").strip()
-    return named if named and managed(CATALOG, chosen(answers)["target"]) else None
+    if not managed(CATALOG, chosen(answers)["target"]):
+        return None
+    return (answers.get("repository") or "").strip() or machine_policy.repository(answers.get("name") or "") or None
+
+
+def promote_for(answers: Mapping[str, str]) -> str | None:
+    """Whether production waits for a person, as `./init --auto-promote` takes it; nothing where the target does
+    not leave it to be asked, or there is no test environment to promote from."""
+    return goes_live.promotes(goes_live.live(answers, chosen(answers)["target"]))
 
 
 def remote_for(answers: Mapping[str, str]) -> str:
@@ -448,7 +466,8 @@ def brief_flags(answers: Mapping[str, str], folder: Path) -> list[str]:
     is a deployment's, and `generate` refuses one for a project that goes nowhere."""
     flags = ["--brief", str(folder)]
     carried(folder)  # the prototype a person played goes with the brief, so the builder draws to match it
-    if managed(CATALOG, chosen(answers)["target"]):
+    # Where the page asked how it goes live, the answer is the shape, and the brief only picked it first.
+    if managed(CATALOG, chosen(answers)["target"]) and not answers.get(goes_live.LIVE):
         flags += shape_flag(folder)
     return flags
 

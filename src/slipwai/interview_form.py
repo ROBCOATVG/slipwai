@@ -10,10 +10,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from urllib.parse import parse_qs, quote
+from urllib.parse import parse_qs, quote, urlencode
 
-from . import handover
+from . import goes_live, handover
 from .brief_session import SKETCHES
+from .catalog import CATALOG
 from .errors import GenerationError
 from .folder_field import SCRIPT as CHOOSING
 from .folder_field import folder_field
@@ -25,10 +26,18 @@ from .interview_page import (
     extensions_asked,
     given,
     init_asked,
+    live_asked,
     repository_asked,
 )
 from .machine_card import WATCH, lacking_line
+from .machine_policy import repository
 from .page_shell import WORKS, document, esc
+from .targets import first_target, managed, offered_backends
+
+#: On the confirmation's form, so a change there is answered with the confirmation and not the long form.
+CONFIRMING = "confirming"
+#: What the confirmation asks that the long form is opened with too.
+KEPT = ("target", goes_live.LIVE, "repository")
 
 
 def field_html(question: Question) -> str:
@@ -42,6 +51,19 @@ def field_html(question: Question) -> str:
             f'{" checked" if name in question.default.split(",") else ""}>'
             f"<span>{esc(question.labels.get(name, name))}</span></label>" for name in question.choices
         ) + "</div>"
+    elif question.kind == "radio":
+        # Every row on the page, for the same reason: what a choice does is read before it is made. Asked again
+        # on a change, since the lines around it repeat what was picked.
+        def row(name: str) -> str:
+            head, _, rest = question.labels.get(name, name).partition(" — ")
+            return (f'<label class="check"><input type="radio" id="{esc(question.name)}-{esc(name)}" '
+                    f'name="{esc(question.name)}" value="{esc(name)}"{" checked" if name == question.default else ""}'
+                    f' data-asks><span><b>{esc(head)}</b>{f" — {esc(rest)}" if rest else ""}</span></label>')
+        asking = (f'<div class="checks" role="radiogroup" aria-label="{esc(question.label)}">'
+                  + "".join(row(name) for name in question.choices) + "</div>")
+        no = "".join(f'<div class="no">{esc(name)} — {esc(line)}</div>' for name, line in question.unavailable.items())
+        why = f'<div class="why">{esc(question.why)}</div>' if question.why else ""
+        return f'<div class="q"><b>{esc(question.label)}</b>{asking}{why}{no}</div>'
     elif question.choices:
         options = "".join(
             f'<option value="{esc(name)}"{" selected" if name == question.default else ""}>'
@@ -116,7 +138,10 @@ document.addEventListener('change', async event => {
   const files = chosen && chosen.files.length ? chosen.files : null;
   const answer = await post('/generate/ask', false);
   if (!answer.ok) return;
+  const at = event.target.id;
   document.getElementById('interview').outerHTML = await answer.text();
+  const same = at && document.getElementById(at);
+  if (same) same.focus();  // a radio moved by the arrow keys goes on from where it was
   const again = document.getElementById('prd');
   if (again && files) again.files = files;
 });
@@ -210,18 +235,69 @@ def confirm(held: Mapping[str, str]) -> str:
     # The dev tooling is the one choice kept on this page, every row ticked: it is `./init`'s own question
     # and the brief cannot answer it, so it is asked here rather than elected silently or not at all.
     tooling = extensions_asked(held)
+    # Where it runs, how it goes live and the repository: asked, with the likeliest answer picked. A project
+    # that is deployed needs all three, and none was on this page.
+    placed = where_asked(held)
+    target = str(held.get("target") or "")
+    asked_here = [*placed, *live_asked(held, target), repository_asked(held)]
+    shown = {"edit", CONFIRMING, handover.PICKED, *(one.name for one in asked_here)}
+    shown |= {"extensions"} if tooling else set()
     hidden = "".join(f'<input type="hidden" name="{esc(key)}" value="{esc(value)}">'
-                     for key, value in held.items() if key != "edit" and (key != "extensions" or not tooling))
+                     for key, value in {**held, CONFIRMING: "1"}.items() if key not in shown or key == CONFIRMING)
+    choice = goes_live.sentence(str(held.get(goes_live.LIVE) or ""), target)
     folder = str(held.get("brief") or "")
+    again = urlencode({"brief": folder, "edit": "1", **{key: str(held[key]) for key in KEPT if held.get(key)}})
     return (f'<div class="card" id="interview"><h2>Make {esc(str(held.get("name") or "it"))}</h2>'
             f'<p>From the brief at <code>{esc(folder)}</code>. Everything below was settled there or is the '
-            f'smallest start; the dev tooling is the one thing left to you, and it is all ticked.</p>'
+            f'smallest start. Where it runs and how it goes live are yours to pick'
+            f'{", and the dev tooling, which is all ticked" if tooling else ""}.</p>'
             f'<ul class="settled">{lines}</ul>'
-            f'<form class="ask-page">{hidden}{field_html(tooling) if tooling else ""}</form>'
+            f'<form class="ask-page">{hidden}{"".join(field_html(one) for one in asked_here)}'
+            f'<p class="settled-place" id="settled-place">{esc(choice)}</p>'
+            f'{field_html(tooling) if tooling else ""}</form>'
             f'<div class="ask"><button class="go" id="generate">Make it</button>'
-            f'<a class="quiet-link" href="/generate?brief={quote(folder)}&amp;edit=1">Change something</a>'
+            f'<a class="quiet-link" href="/generate?{esc(again)}">Change something</a>'
             f'{reading_link(Path(folder))}</div>'
             f'<pre class="said" id="said" data-tail hidden></pre></div>')
+
+
+def where_asked(held: Mapping[str, str]) -> list[Question]:
+    """Where it runs, as rows: every place on offer that this machine can start on, and what the others need.
+    One place is not a choice, and is not asked."""
+    offered = [name for name in CATALOG["targets"] if offered_backends(CATALOG, name)]
+    lacking = {name: handover.place_short_of(name) for name in offered if managed(CATALOG, name)}
+    ready = [name for name in offered if not lacking.get(name) or name == held.get("target")]
+    if len(ready) < 2:
+        return []
+    ready.sort(key=lambda name: (name != first_target(CATALOG, offered), not managed(CATALOG, name)))
+    return [Question("target", "Where it runs", str(held.get("target") or ""), tuple(ready),
+                     {name: goes_live.place_row(name) for name in ready}, kind="radio",
+                     unavailable={goes_live.place(name): f"this machine needs {' and '.join(needs)}"
+                                  for name, needs in lacking.items() if needs and name not in ready})]
+
+
+def from_brief(folder: str, answers: Mapping[str, str]) -> dict[str, str]:
+    """The answers a brief gives, with a person's own over them. A place they picked settles the rest again: what
+    one place takes for a store or a sign-in another may not."""
+    picked = str(answers.get("target") or "")
+    held = {**handover.answers(Path(folder), picked), **{k: v for k, v in answers.items() if k != "brief"}}
+    return {**held, handover.PICKED: "1"} if picked else held
+
+
+def asked_again(answers: Mapping[str, str], root: Path | None = None) -> str:
+    """The card again, for the answers given so far: the confirmation where that is what is on the page, else the
+    form. Of the confirmation only what it asks is taken back; every other answer on it was settled for the place
+    that was picked then."""
+    if not answers.get(CONFIRMING):
+        return form(answers, root)
+    taken = {key: answers[key] for key in (*KEPT, "extensions", "init") if key in answers}
+    held = from_brief(str(answers.get("brief") or ""), taken)
+    usual = repository(held["name"])
+    if not managed(CATALOG, held["target"]) and held.get("repository") == usual:
+        held["repository"] = ""  # filled in for a place that deploys, and this one does not
+    elif managed(CATALOG, held["target"]) and not held.get("repository"):
+        held["repository"] = usual
+    return confirm(held)
 
 
 def reading_link(folder: Path) -> str:
@@ -237,7 +313,7 @@ def page(answers: Mapping[str, str], title: str = "Start from a PRD", root: Path
     From a brief it is a confirmation first, and the questions only on *Change something*."""
     folder = str(answers.get("brief") or "").strip()
     if folder:
-        held = {**handover.answers(Path(folder)), **{k: v for k, v in answers.items() if k != "brief"}}
+        held = from_brief(folder, answers)
         if not answers.get("edit"):
             return document(title, "from the brief", confirm(held), SCRIPT, now="/generate")
         answers = {k: v for k, v in held.items() if k != "edit"}

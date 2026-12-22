@@ -96,7 +96,7 @@ sequenceDiagram
   participant P as You, on the board
   S->>S: meets what only a person can decide
   alt a stage
-    S-->>P: reply ends "parked: ..."; nothing is cast off
+    S-->>P: reply ends "parked: ...", and nothing is cast off
   else a slice
     S-->>C: reply ends "cruise: parked: ...", or its gate is missed
     C->>C: writes parked, with a cause and needs

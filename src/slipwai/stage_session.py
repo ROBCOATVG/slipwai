@@ -60,7 +60,9 @@ TALKING = ("The board started this turn because the person said the above to you
            "Answer it. Where they ask to see or change something, change it now, in the files the stage "
            "wrote. Where they decide something — answer a question you left open, settle a finding — write "
            "it down in this turn where the command says such things are kept, and mark the question "
-           "answered where you asked it; saying it is not recording it. Never mark anything approved: "
+           "answered where you asked it; saying it is not recording it. Where what they say goes against the "
+           "specification, their word wins: change the specification's own lines in this turn as well, or the "
+           "next stage builds what they said no to. Never mark anything approved: "
            "that verdict is the person's, given on the board.")
 
 
@@ -124,7 +126,7 @@ class StageSession:
     def __init__(self, root: Path, command: str, argument: str = "", launch: Launch | None = None,
                  limit: float = 1800.0, prompt: str = "", before: Callable[[], str] | None = None,
                  after: Callable[[], str] | None = None, pid: str = "", stage: str | None = None,
-                 again: int = 0) -> None:
+                 again: int = 0, redraw: str = "") -> None:
         self.root, self.command, self.argument, self.limit = Path(root), command, argument, limit
         self.launch = launch
         #: The words to ask with, for a stage whose script carries its own prompt rather than a command file;
@@ -136,6 +138,7 @@ class StageSession:
         #: How many more turns the session is given where `after` says something is left: an agent that ends
         #: its turn waiting on a delegate has ended the stage, and one launch stopped there, before its split.
         self.again = again
+        self.redraw = redraw  # what a drawing turned down is asked besides its command: `redraw.words`
         #: A pid file under `.slipwai/run/`, as the toolkit's script writes one, so another window of this
         #: project sees the stage running; and what the session is told it is, for the hooks it fires.
         self.pid, self.stage = pid, command if stage is None else stage
@@ -287,7 +290,7 @@ class StageSession:
             if self.stage:
                 env["SLIPWAI_STAGE"] = self.stage
             if self.command == "mockups":  # told its minutes, as the headless drawing is: it plans to them
-                env.update(drawing_budget.told(self.limit))
+                env.update(drawing_budget.told(self.limit), **({"SLIPWAI_REDRAW": "1"} if self.redraw else {}))
             self.agent = BoardAgent(launch, self.root, "agent", self.say, kept=run_dir(self.root) / KEPT / self.command,
                                     env=env)
             if first:
@@ -336,7 +339,8 @@ class StageSession:
             return f"{self.prompt}\n\n{ASKING}\n\n{SET_UP}"
         # The drawing is told the two lines here as well as in `/mockups`, so a project whose command page is
         # older than this board's still writes them.
-        return prompt_for(self.command, self.argument) + (f"\n\n{DECLARE}" if self.command == "mockups" else "")
+        return "\n\n".join([prompt_for(self.command, self.argument), *([DECLARE] if self.command == "mockups" else []),
+                            *([self.redraw] if self.redraw else [])])
 
     def answer(self, number: str, answer: str | None) -> bool:
         return self.agent is not None and self.agent.answer(number, answer)

@@ -130,7 +130,7 @@ def resolve(stage: str, table: dict[str, Any], harness: dict[str, Any]) -> tuple
         return role, None, f"no roles mapped for `{harness['key']}` in .specify/models.json"
     value = roles.get(role)
     if value is None:
-        return role, None, f"no identifier mapped for `{role}` under `{harness['key']}` in .specify/models.json"
+        return role, None, f"`{role}` has no model of its own for `{harness['key']}`, so it runs on the host model"
     if value == HOST:
         return role, None, f"`{role}` maps to the host model"
     if not machine.allows_model(harness["key"], str(value)):
@@ -192,7 +192,7 @@ def assign(table: dict[str, Any], registry: dict[str, dict[str, Any]], assignmen
     """Apply one `stage=role` or `harness.role=identifier` to the table in place, and say what changed.
 
     A role a stage newly names is added as `null` under every harness so the table stays whole and the line
-    before the stage says "no identifier mapped" until somebody maps it. A harness the registry records no
+    before the stage says it has no model of its own until somebody maps it. A harness the registry records no
     mechanism for is refused: a role mapped for it would never be read, and a setting that does nothing is
     worse than a refusal that says why (docs/agent-harnesses.md).
     """

@@ -31,7 +31,8 @@ Each argument is one of two edits, and the first thing to decide is which one th
   stage's name before the rename — `implement` for `implement-shipwright` — is still accepted and resolved.
 - `harness.role=identifier` changes what a role runs on — `claude.fast=haiku`, or `claude.skipper=opus` to
   put a bigger model on `/cruise`'s product decisions than on driving. `host` is the model running `/sail`;
-  `null` is no identifier mapped, which the line before each stage then says.
+  `null` is no model of its own: the stage runs on the host model, and the line before it says so. It is
+  never a stage that cannot run.
 
 Pass them through exactly as given:
 

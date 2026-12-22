@@ -175,7 +175,8 @@ def stage_models() -> str:
         "_comment": (
             "Which model runs each stage of /sail's ladder, by role. `stages` is keyed by the command each "
             "stage runs, with a `default` row for the rest; `roles` maps each role to an identifier per harness "
-            "— `host` is the model running /sail itself, null is no identifier mapped yet. Edit the roles for "
+            "— `host` is the model running /sail itself, and null, a role with no model of its own, runs on it too."
+            " Edit the roles for "
             "your harness, by hand or with `python3 scripts/agents/models.py --set claude.fast=haiku`, at any time: "
             "/sail reads this before every stage. `make models` shows what results, `make check-agents` checks the "
             "shape. A harness with no row here cannot choose a model for a sub-task (scripts/agents/registry.json, "

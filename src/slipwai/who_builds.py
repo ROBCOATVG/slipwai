@@ -59,7 +59,7 @@ def model(answers: Mapping[str, str]) -> str:
 def exceptions(answers: Mapping[str, str]) -> str:
     """What the default does not decide: the fast profile's model, where a new project names one for this agent."""
     agent = str(answers.get(AGENT) or "")
-    fast = FAST_SEEDED.get(agent, "")
+    fast = machine_policy.profiles(agent).get("fast") or FAST_SEEDED.get(agent, "")
     named = models(agent).get(fast, "") if fast and machine_policy.allows_model(agent, fast) else ""
     does = "The fast profile, which writes and tests the code and walks the demos,"
     return f"{does} has its own: {named}." if named else f"{does} uses it too until it is given its own."
@@ -73,9 +73,26 @@ def says(answers: Mapping[str, str]) -> str:
     return f"Run by {name_of(agent)}{on}: ./init runs here and projects into it."
 
 
+def hand_profiles(root: Path) -> None:
+    """Give each agent's profiles the models this machine's owner names for them, before anything is projected from
+    the table. For every agent and not the one picked alone: `./init` may be run for another later."""
+    path = root / ".specify/models.json"
+    try:
+        table = json.loads(path.read_text(encoding="utf-8"))
+        roles = table["roles"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    named = {agent: machine_policy.profiles(agent) for agent in roles}
+    if any(named.values()):
+        for agent, held in named.items():
+            roles[agent].update(held)
+        path.write_text(json.dumps(table, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def hand(root: Path, answers: Mapping[str, str]) -> None:
     """Write the model into the project, with the agent it is for, before `./init` is run and committed. Nothing for
     a project handed to no agent, or one with no settings of a run to write it in."""
+    hand_profiles(root)
     agent, picked, path = str(answers.get(AGENT) or ""), model(answers), root / CONFIG
     if not picked or not path.is_file():
         return

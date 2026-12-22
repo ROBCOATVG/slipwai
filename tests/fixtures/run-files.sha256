@@ -169,6 +169,7 @@
 # why: 2026-12-18 3e32dfab5de88c8c existing.py --check refuses a storyboard frame sandboxed without its origin, which renders unstyled behind a hosted board's sign-in
 # why: 2026-12-21 44fad30e3b277ebe Try it starts scripts/in-front.py in front of the browser app where a deployment target ships one; with none, as before
 # why: 2026-12-21 60a6daf98f527bac every headless session of a project is started on .specify/cruise.json's model where one is named, as the captains' already were; with none named the commands are the ones they were; opencode's row says --model
+# why: 2026-12-21 86527dea3c61c0a8 models.py says a profile with no model of its own runs on the host model, and never that it is not mapped
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -540,10 +541,6 @@ c048c264c82c586192d3a7f746ee13849dc781af2fee12243151b522cde92a6a  standard-postg
 c43e1d8c42e74b7f84e4d5b6c8ba443d9de466b91f9dcc342f6505d73ceb169a  event-modelling-memory-none  scripts/event-model/example-model.ts
 c43e1d8c42e74b7f84e4d5b6c8ba443d9de466b91f9dcc342f6505d73ceb169a  event-modelling-postgres-toy-serve  scripts/event-model/example-model.ts
 c576465b69ad155d574edc457988cba5899e362a07da25b0f222436e31c47775  event-modelling-memory-none  Makefile
-c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  event-modelling-memory-none  scripts/agents/models.py
-c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  event-modelling-postgres-toy-serve  scripts/agents/models.py
-c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  standard-memory-none  scripts/agents/models.py
-c63608f62727ec175ec1355f981f7b8cd5f40453e19973e203d77306eb7aebcf  standard-postgres-toy-serve  scripts/agents/models.py
 c917daeb3abc8451c8ca7969069c4712e0e6245f82f62cc8630f8c822c1a0fed  event-modelling-memory-none  scripts/agents/acp.py
 c917daeb3abc8451c8ca7969069c4712e0e6245f82f62cc8630f8c822c1a0fed  event-modelling-postgres-toy-serve  scripts/agents/acp.py
 c917daeb3abc8451c8ca7969069c4712e0e6245f82f62cc8630f8c822c1a0fed  standard-memory-none  scripts/agents/acp.py
@@ -625,6 +622,10 @@ f0a03bbf670a0bff9996ce80b288b480c1d2a86140c424e0adc942e7f1264270  standard-memor
 f0a03bbf670a0bff9996ce80b288b480c1d2a86140c424e0adc942e7f1264270  standard-postgres-toy-serve  scripts/agents/tool_event.py
 f11ffbf0c8dda32d01d88fda5275b7bd2f46aac772ce2eaa5e01820723309e1d  event-modelling-postgres-toy-serve  .claude/settings.json
 f11ffbf0c8dda32d01d88fda5275b7bd2f46aac772ce2eaa5e01820723309e1d  standard-postgres-toy-serve  .claude/settings.json
+f3b4b338097fa63cff02597066291e696760ddcf5aae9539b43fffe0f8175110  event-modelling-memory-none  scripts/agents/models.py
+f3b4b338097fa63cff02597066291e696760ddcf5aae9539b43fffe0f8175110  event-modelling-postgres-toy-serve  scripts/agents/models.py
+f3b4b338097fa63cff02597066291e696760ddcf5aae9539b43fffe0f8175110  standard-memory-none  scripts/agents/models.py
+f3b4b338097fa63cff02597066291e696760ddcf5aae9539b43fffe0f8175110  standard-postgres-toy-serve  scripts/agents/models.py
 f4ba1de76577cefb9054ad6545d9a790134a8e5a32820f1517fb7c03f1b73d47  standard-memory-none  Makefile
 f4e7a3bf6952753ea30f2f2558b4ab4c0ce6fd9d45358cbef9358bf7d1e0094e  event-modelling-memory-none  scripts/agents/spend.py
 f4e7a3bf6952753ea30f2f2558b4ab4c0ce6fd9d45358cbef9358bf7d1e0094e  event-modelling-postgres-toy-serve  scripts/agents/spend.py

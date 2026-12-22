@@ -137,6 +137,7 @@ def service(prd: Path) -> dict[str, str | bool]:
     return {"used_by": one(used, STAFF, CUSTOMERS, "staff", "customers"),
             "when_down": one(down, ANNOYANCE, EMERGENCY, "annoyance", "emergency"),
             "runs_on": place_of(runs.group("said")) if runs else "",
+            "runs_guessed": "(proposed)" in runs.group("said").lower() if runs else False,
             "runs_named": named_in(runs.group("said")) if runs else "",
             # What the line names, before its reason: the hand-over finds the browser app in it.
             "built_as": built.group("said").split("—")[0].split(" - ")[0].strip().lower() if built else "",

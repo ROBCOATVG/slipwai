@@ -72,6 +72,15 @@ class HandoverTest(unittest.TestCase):
         at = text.index("\n", text.index(marker)) + 1
         prd.write_text(text[:at] + f"- Where it runs: {said}\n" + text[at:], encoding="utf-8")
 
+    def test_nowhere_yet_that_the_drawing_proposed_does_not_outrank_where_projects_here_go(self) -> None:
+        """colleague-feed's brief guessed it, and a board whose projects are deployed made one that was not."""
+        with mock.patch.object(handover, "preferred_target", return_value="aws"), \
+                mock.patch.object(handover, "place_short_of", return_value=[]):
+            for said, target in (("nowhere yet, I just want to try it (proposed)", "aws"),
+                                 ("nowhere yet, I just want to try it", "none")):
+                found = {"runs_on": "nowhere", "runs_guessed": "(proposed)" in said}
+                self.assertEqual(handover.settled_place(found, True)[1], target, said)
+
     def test_a_brief_that_says_aws_starts_there_where_this_machine_can_reach_it(self) -> None:
         """Every brief was generated for the laptop: the target was always `none`, so the shape was dropped (#47)."""
         self.where("in our AWS account")

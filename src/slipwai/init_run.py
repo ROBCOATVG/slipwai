@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import drawing_budget, harness_cli, step_record
+from . import drawing_budget, harness_cli, redraw, step_record
 from .drawn import undrawn, unsurfaced
 from .feature_stages import name_in_hand
 from .harness import SPEC_KIT
@@ -40,7 +40,7 @@ from .process_alive import alive
 from .session_log import Folder
 from .shell_environment import login_environment
 
-# budget: 792 — one runner for every child the board starts, and the file check an exit code does not make:
+# budget: 800 — one runner for every child the board starts, and the file check an exit code does not make:
 # and what a person says to a stage while it runs, kept for the end of its turn and said then, beside the reply,
 # never after a Stop; and a stage resumed with its own after-check, and a failure before it; and how each step
 # ended, written down for a board that advances (`step_record`), and a drawing that drew nothing said as such;
@@ -687,12 +687,20 @@ def draw(where: Path, said: list[str] | None = None, feature: str = "") -> Fitti
     argv = [*SURFACES, f"FEATURE={named}"] if named else SURFACES
     # The ceiling the project's script would take, from the same file: a named feature is a redraw's.
     allowed = drawing_budget.seconds(where / "harbour.json", redraw=bool(feature))
+    why, before = redraw.reason(where, named), redraw.pages(where, named) if named else {}
+
+    def left() -> str:
+        return undrawn(where, named) or (redraw.untouched(where, named, before) if why else "")
+
+    def drawn() -> str:
+        redraw.retire(where, named)
+        return unsurfaced(where, named) or (
+            "The surfaces are drawn. The storyboard is below: open it, then Approve or "
+            "Disapprove it on this page. That verdict is what the model and the chart read.")
     step = stage_step(where, "mockups", named, argv, DRAWING, DRAWING_ACP,
                       lambda code: (not code and unsurfaced(where, named)) or drew(code),
-                      "surfaces", limit=allowed, pid="surfaces.pid", stage="", after=lambda: undrawn(where, named),
-                      done=lambda: unsurfaced(where, named) or
-                      "The surfaces are drawn. The storyboard is below: open it, then Approve or "
-                      "Disapprove it on this page. That verdict is what the model and the chart read.",
+                      "surfaces", limit=allowed, pid="surfaces.pid", stage="", after=left, done=drawn,
+                      again=1 if why else 0, redraw=redraw.words(named, why) if why else "",
                       undone="The drawing stopped short; nothing was approved. Its lines above say where. What "
                              "it drew is kept: say what is left to it in the storyboard's conversation and it "
                              "carries on from there.")

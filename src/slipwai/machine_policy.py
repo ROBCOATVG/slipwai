@@ -13,6 +13,7 @@ as cannot edit it:
     {
       "harnesses": ["claude", "codex"],
       "models": {"claude": ["opus", "sonnet"]},
+      "profiles": {"claude": {"fast": "sonnet"}},
       "targets": ["none", "existing"],
       "target": "existing",
       "repository": "https://github.com/example/{name}",
@@ -31,7 +32,8 @@ cannot choose is a row that asks to be chosen.
 
 **The order of `harnesses` is the order they are preferred in**: a board nobody has set an agent for runs on the
 first of them this machine can launch. **The order of a harness's `models` is the same**: where nobody has picked
-one, a session is put on the first of them its agent offers.
+one, a session is put on the first of them its agent offers. `profiles` is what a new project's `fast`, or any
+other, runs on for each harness; one it does not name runs on the project's default model.
 
 **A file that cannot be read allows nothing.** A policy that lifted every limit the day somebody left a
 comma out would be a policy that held only while nobody touched it. `fault()` is the sentence the settings
@@ -145,6 +147,14 @@ def models_listed(harness: str) -> list[str]:
     listed = read()[0].get("models")
     mine = listed.get(harness) if isinstance(listed, dict) else None
     return [str(one) for one in mine] if isinstance(mine, list) else []
+
+
+def profiles(harness: str) -> dict[str, str]:
+    """The model the policy gives each of a harness's profiles in a new project, where it allows that model."""
+    listed = read()[0].get("profiles")
+    mine = listed.get(harness) if isinstance(listed, dict) else None
+    return {str(name): str(model) for name, model in mine.items() if allows_model(harness, str(model))} \
+        if isinstance(mine, dict) else {}
 
 
 def allows_model(harness: str, model: str) -> bool:

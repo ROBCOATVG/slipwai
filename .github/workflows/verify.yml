@@ -32,17 +32,21 @@ jobs:
     # newest: a syntax or a standard-library call that needs 3.12 is a broken promise, and only the floor
     # catches it.
     #
-    # Four shards a platform, each a quarter of the test modules (`scripts/test-shard.py`): on one process
-    # the suite took 27 minutes on Windows and 13 to 16 elsewhere, and a run is as long as its slowest job.
-    # Shard 0 also runs the checks that are not tests, once a platform.
+    # Six shards a platform, each a sixth of the test modules (`scripts/test-shard.py`), balanced on what
+    # each module took here (`scripts/test-durations.py` refreshes the record): the tests are 59 minutes on
+    # Windows and 38 to 48 elsewhere, and a run is as long as its slowest job. Six puts a shard at about ten
+    # minutes, which is what `parity` takes on its own; more would not make a run shorter. Shard 0 also runs
+    # the checks that are not tests, once a platform, and gets fewer tests to make up for them.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     runs-on: ${{ matrix.os }}
     # A shard is minutes. Without a limit a test that hangs holds its job for the six hours the forge allows,
-    # and trunk's next run waits behind it: `gate (macos-latest, 3)` did that twice in one day.
+    # and trunk's next run waits behind it: `gate (macos-latest, 3)` did that twice in one day. A job
+    # cancelled at this limit keeps no log, though, so the tests run under `scripts/watchdog.py`, which stops
+    # them first, at 20 minutes, naming the test they were stuck in.
     timeout-minutes: 30
     steps:
       # The whole history, not the default shallow one: `scripts/progress.py --check` reads `git log` for
@@ -68,11 +72,7 @@ jobs:
       - if: runner.os != 'Windows' && matrix.shard == 0
         run: make lint typecheck check-structure check-shared check-release
       - if: runner.os != 'Windows'
-        run: make test TESTS="$(python3 scripts/test-shard.py ${{ matrix.shard }} 4 | tr '\n' ' ')"
-      # The captain agent's parity — the six captain suites run twice, with and without a stand-in captain —
-      # is `make verify`'s and so CI's, on one Linux shard: eight minutes once, rather than on every row.
-      - if: runner.os == 'Linux' && matrix.shard == 1
-        run: make parity
+        run: python3 scripts/watchdog.py 20 -- make test TESTS="$(python3 scripts/test-shard.py ${{ matrix.shard }} 6 | tr '\n' ' ')"
 
       # Windows runs the same checks without make. `make` and a POSIX `scripts/verify` are not a given
       # there, and what Windows has to prove is that *slipwai* works on it, not that the keel's Makefile
@@ -89,7 +89,7 @@ jobs:
         run: python scripts/check-structure.py
       - if: runner.os == 'Windows'
         shell: bash
-        run: python -m unittest -v $(python scripts/test-shard.py ${{ matrix.shard }} 4 | tr '\r\n' '  ')
+        run: python scripts/watchdog.py 20 -- python -m unittest -v $(python scripts/test-shard.py ${{ matrix.shard }} 6 | tr '\r\n' '  ')
         env:
           PYTHONPATH: src;tests
 
@@ -108,6 +108,25 @@ jobs:
           test "$(slipwai --version)" = "$expected"
           test "$(python -m slipwai --version)" = "$expected"
           echo "$expected on ${{ runner.os }}"
+
+  # The captain agent's parity — the six captain suites run twice, with and without a stand-in captain —
+  # is `make verify`'s and so CI's, once, on Linux: ten minutes, rather than on every row. Its own job, not
+  # a step after one shard's tests, because then that shard was the run's longest job by ten minutes.
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: ./scripts/verify --install-only
+      - run: python3 scripts/watchdog.py 20 -- make parity
 
   # The guide, run. Its own job rather than a step of the gate: it generates two projects, drives the
   # interview, renders the model through Node and runs a generated project's whole gate, which is a minute
@@ -167,6 +186,22 @@ jobs:
           "PATH=$($kept -join ';')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: python scripts/project-gate.py
 
+  # The one check the branch rules require. They used to name every shard, so changing how many there are
+  # meant changing the rules in the same breath, and a shard the rules did not name could fail and still
+  # merge. This waits for every job above and passes only when each of them passed.
+  passed:
+    name: all checks passed
+    if: always()
+    needs: [gate, parity, docs, project]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job above passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for one in $RESULTS; do test "$one" = success || { echo "::error::a job ended '$one'"; exit 1; }; done
+
   # A release, built on each platform it ships for and smoked there, from the tagged commit. Only on a tag,
   # and only in this repository: a fork's tag builds nothing, because a fork has no PyPI project to send it to.
   # On a release tag, what `publish` puts out. On every push to main, the same builds as a dev build: kept on
@@ -175,7 +210,7 @@ jobs:
   # nobody mistakes one for the other.
   distributions:
     if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && github.repository == 'ROBCOATVG/slipwai'
-    needs: [gate, docs, project]
+    needs: [gate, parity, docs, project]
     strategy:
       fail-fast: false
       matrix:

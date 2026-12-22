@@ -4,10 +4,11 @@
 The suite on one process took 27 minutes on Windows and 13 to 16 elsewhere, and a run is as long as its
 slowest job. So `verify.yml` splits it, and this is the split: every `tests/test_*.py` in exactly one shard,
 balanced on what each module took on this platform in CI (`tests/fixtures/test-durations.json`). Each is
-placed, the heaviest first, in whichever shard is lightest so far. A module the record does not know yet
+placed, the heaviest first, in whichever shard is lightest so far; shard 0 starts already carrying its
+platform's `_head_start`, the checks that are not tests it runs as well. A module the record does not know yet
 weighs what the Makefile says of it — a `SLOW` one eight times a fast one — until the record is refreshed.
 
-    make test TESTS="$(python3 scripts/test-shard.py 0 4)"
+    make test TESTS="$(python3 scripts/test-shard.py 0 6)"
 """
 from __future__ import annotations
 
@@ -40,11 +41,20 @@ def weights(modules: list[str], platform: str) -> dict[str, float]:
     return {one: float(measured.get(one, usual * (SLOW_WEIGHT if one in named else 1))) for one in modules}
 
 
+def head_start(platform: str) -> float:
+    """What shard 0's checks that are not tests cost on this platform, beyond the other shards' set-up."""
+    try:
+        return float(json.loads(DURATIONS.read_text(encoding="utf-8")).get("_head_start", {}).get(platform, 0.0))
+    except (OSError, ValueError, AttributeError):
+        return 0.0
+
+
 def shards(count: int, platform: str | None = None) -> list[list[str]]:
     modules = sorted(path.stem for path in (ROOT / "tests").glob("test_*.py"))
     cost = weights(modules, platform or sys.platform)
     held: list[list[str]] = [[] for _ in range(count)]
     load = [0.0] * count
+    load[0] = head_start(platform or sys.platform)
     for module in sorted(modules, key=lambda one: (-cost[one], one)):
         lightest = load.index(min(load))
         held[lightest].append(module)

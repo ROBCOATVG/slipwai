@@ -1,6 +1,6 @@
 """CI's split of the suite: every test module in exactly one shard, the slow ones spread across them.
 
-What is proved: the four shards together are the whole suite with nothing twice, so splitting the gate
+What is proved: the shards together are the whole suite with nothing twice, so splitting the gate
 drops no test; on each platform the shards' measured loads are within one module of each other; a module
 the record has not measured yet still lands somewhere; and a bad index is a usage line, not a traceback.
 """
@@ -10,6 +10,7 @@ import contextlib
 import importlib.util
 import io
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,14 @@ class ShardTest(unittest.TestCase):
     def test_a_module_not_measured_yet_still_has_a_weight(self) -> None:
         cost = shard.weights(["test_loop", "test_not_written_yet"], "linux")
         self.assertGreater(cost["test_not_written_yet"], 0)
+
+    def test_shard_zero_carries_its_other_checks_before_any_test(self) -> None:
+        names = sorted(path.stem for path in (ROOT / "tests").glob("test_*.py"))
+        even = {name: 1.0 for name in names}
+        with unittest.mock.patch.object(shard, "weights", return_value=even), \
+                unittest.mock.patch.object(shard, "head_start", return_value=10.0):
+            held = shard.shards(4, "linux")
+        self.assertLessEqual(len(held[0]) + 9, min(len(one) for one in held[1:]))
 
     def test_a_bad_index_is_a_usage_line(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()) as said:

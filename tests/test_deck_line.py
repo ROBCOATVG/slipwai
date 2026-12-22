@@ -97,7 +97,9 @@ class DeckLineTest(unittest.TestCase):
         self.assertFalse(logs.deck_path(self.tree, "002-further", "tables").exists())
 
     def test_a_stowed_line_names_its_stage_and_what_was_left(self) -> None:
-        done = self.run_line("stowed", "--slice", "TB1", "--from", "implement", "--what", "3 items; budget 40 min, spent 52")
+        done = self.run_line(
+            "stowed", "--slice", "TB1", "--from", "implement", "--what", "3 items; budget 40 min, spent 52"
+        )
         self.assertEqual(done.returncode, 0, done.stderr)
         [line] = self.deck()
         self.assertEqual((line.kind, line.fields["slice"], line.fields["from"], line.fields["what"]),

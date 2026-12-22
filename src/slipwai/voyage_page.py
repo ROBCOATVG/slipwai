@@ -69,6 +69,8 @@ from .storyboard_card import (  # noqa: F401 — the storyboard's names, kept im
 from .trunk_card import STYLE as TRUNK_STYLE
 from .try_card import SCRIPT as TRY_SCRIPT
 from .try_card import STYLE as TRY_STYLE
+from .update_card import SCRIPT as UPDATE_SCRIPT
+from .update_card import STYLE as UPDATE_STYLE
 from .voyage import COLUMNS, SPEC, SPEC_ROUTE, states_of, viewer_config
 from .waiting_inbox import SCRIPT as INBOX_SCRIPT
 from .waiting_inbox import STYLE as INBOX_STYLE
@@ -679,7 +681,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
          decisions: tuple[str, int] = ("", 0), points: list[dict] | None = None, adopting: str = "",
          dates: str = "", draftable: bool = False, machinery: str = "", streams: str = "", reading: str = "",
          waiting: dict | None = None, captains: str = "", stage: dict | None = None, trunk: str = "",
-         locked: str = "", unlocking: str = "", scoped: Scoped | None = None) -> str:
+         locked: str = "", unlocking: str = "", scoped: Scoped | None = None, update: str = "") -> str:
     """The window. `strip` is Needs a look, `machinery` the Fleet tab and `streams` what the streams asked,
     each a band the poll keeps current; `waiting` is the one list, whose slices the column draws; `stage` is
     the stage with a tab of its own running now, which that tab says (`storyboard_card.live`). `scoped` is
@@ -738,14 +740,14 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
     # The bar leads the page and its tabs follow what stands on every one of them: under the strip it was a
     # window's height down, and nobody could change tab without scrolling to it first.
     bar, cut, panels = tabs_html(scoped.tabs(tabs) if scoped else tabs).partition("</nav>")
-    inner = (f"{bar}{cut}{where}{band('trunk', trunk)}<div id=\"session-home\" hidden>{landed}</div>"
+    inner = (f"{bar}{cut}{update}{where}{band('trunk', trunk)}<div id=\"session-home\" hidden>{landed}</div>"
              f"{'' if adopting else band('expect', expect_card(found))}{band('head', scoped.head) if scoped else ''}"
              f"{panels}{scoped.outside if scoped else ''}{console_card()}"
              f"{agent_panel()}")
     body = (f"<style>{STYLE}{TRY_STYLE if trying else ''}{FEEDBACK_STYLE if feedback else ''}"
             f"{DECISIONS_STYLE if decisions[0] or scoped else ''}{LIVE_STYLE}{SLICE_STYLE}{FILM_STYLE}{FLEET_STYLE}"
             f"{MACHINERY_STYLE}{CAPTAINS_STYLE}{STORYBOARD_STYLE}{TRUNK_STYLE}{INTAKE_STYLE}{LOCK_STYLE}{TURN_STYLE}"
-            f"{INBOX_STYLE}{LISTS_STYLE}{HALT_STYLE}{PLANNER_STYLE}{LAYOUT_STYLE}"
+            f"{INBOX_STYLE}{LISTS_STYLE}{HALT_STYLE}{PLANNER_STYLE}{LAYOUT_STYLE}{UPDATE_STYLE if update else ''}"
             f"{SCOPE_STYLE + scoped.style if scoped else ''}</style>"
             + f'<div class="board-shell"><aside class="board-side">{band("rail", scoped.rail) if scoped else ""}'
               f"{session_row(made)}"
@@ -754,7 +756,7 @@ def page(root: Path, found: list[Stage], rows: list[dict[str, str]], fault: str,
         + FILM_SCRIPT + CAPTAINS_SCRIPT + STORYBOARD_SCRIPT \
         + (TRY_SCRIPT if trying else "") + HALT_SCRIPT + LAYOUT_SCRIPT \
         + (FEEDBACK_SCRIPT if feedback else "") + (DECISIONS_SCRIPT if decisions[0] or scoped else "") + INTAKE_SCRIPT \
-        + REMOVAL_SCRIPT \
+        + REMOVAL_SCRIPT + (UPDATE_SCRIPT if update else "") \
         + ("" if viewer_fault or not xml else "\n")
     # Named for the project rather than "Voyage": this is a window of its own now, and what a person
     # picks it out by — in the dock, in a window switcher, across two runs open at once — is its title.

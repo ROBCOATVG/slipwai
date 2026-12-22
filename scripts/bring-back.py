@@ -151,7 +151,7 @@ OWN = {"slice_card", "film", "example_map", "example_map_source", "example_map_p
        "people",
        # And a project deleted, from the voyage's Project tab or the command line, so it can be started again:
        # version 1 had no board to start one from.
-       "project_removal", "cli_project",
+       "project_removal", "cli_project", "project_update", "update_card",
        # Where a project runs and how it goes live, asked on the page before it is made.
        "goes_live", "who_opens", "who_builds", "redraw", "profiles",
        # And feedback from using it: version 1 had no built product on a board to say anything about.

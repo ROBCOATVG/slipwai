@@ -59,7 +59,8 @@ def rows(pairs: list[tuple[str, str]], shown: bool = False) -> str:
     """A list's rows; `shown`: both columns are HTML already, which the offered list's are."""
     def html(text: str) -> str:
         return text if shown else esc(text)
-    return "".join(f'<li><span>{html(left)}</span><span class="empty">{html(right)}</span></li>' for left, right in pairs)
+    return "".join(f'<li><span>{html(left)}</span><span class="empty">{html(right)}</span></li>'
+                   for left, right in pairs)
 
 
 def card(root: Path, bench: Any = None) -> str:

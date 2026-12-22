@@ -147,6 +147,24 @@ class StageLineTest(DeckLineTest):
         self.assertIn("there is no specs/002-none/", done.stderr)
         self.assertEqual(self.deck(), [])
 
+    def test_a_read_is_the_receipt_for_a_told_the_log_holds_and_is_written_once(self) -> None:
+        path = logs.deck_path(self.tree, "001-club", "tables")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        told = logs.entry("told", fairway="tables", message="Bookings are private to their member.")
+        path.write_text(told.line(), encoding="utf-8")
+        for _ in range(2):
+            done = self.run_line("read", "--feature", "001-club", "--fairway", "tables", "--told", told.t)
+            self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("has its receipt already", done.stdout)
+        self.assertEqual([(line.kind, line.fields.get("told")) for line in self.deck()],
+                         [("told", None), ("read", told.t)])
+
+    def test_a_read_for_a_told_nobody_sent_is_refused(self) -> None:
+        done = self.run_line("read", "--feature", "001-club", "--fairway", "tables", "--told", "2026-12-22T09:00:00Z")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("has no `told` at 2026-12-22T09:00:00Z", done.stderr)
+        self.assertEqual(self.deck(), [])
+
     def test_there_is_no_door_for_a_park(self) -> None:
         done = self.run_line("park", "--feature", "001-club", "--fairway", "tables", "--id", "Q1", "--what", "?")
         self.assertEqual(done.returncode, 2, "a stage says a park; it never writes one")

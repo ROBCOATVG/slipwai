@@ -40,6 +40,12 @@ The feature is `--feature`, else `$SLIPWAI_DECK`, else the one under specs/ with
 is `chart` unless `--slice` says otherwise, so nothing waits on it. A stage never writes a park: it says
 one, as the last line of its reply.
 
+A `read` is the receipt for a person's message to the stream, a `told`: proof it was read, not an assertion
+that somebody looked. Under `/cruise` the session reading its inbox owes it, and it too was owed by hand.
+It is written only for a `told` that fairway's log holds, and once:
+
+    python3 scripts/agents/deck_line.py read --fairway conversations --told 2026-12-22T09:00:00Z
+
 None is a claim the captain takes on trust: a merge is still the harbourmaster's, after the full gate.
 """
 from __future__ import annotations
@@ -230,6 +236,23 @@ def stage_line(kind: str, fairway: str, ident: str, what: str, slice_id: str = "
         raise Refused(str(fault)) from fault
 
 
+def receipt(feature: str, fairway: str, told: str) -> logs.Entry | None:
+    """The `read` for the `told` at `told` in this fairway's log, `None` where one is written already, or a
+    refusal where the log holds no such `told`."""
+    if not NAME.match(fairway):
+        raise Refused(f"{fairway!r} is not a fairway's name: lower case, digits and hyphens, as the chart names it")
+    path = logs.deck_path(ROOT, feature, fairway)
+    try:
+        found = logs.fold(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else []
+    except logs.Unreadable as fault:
+        raise Refused(f"{path.relative_to(ROOT).as_posix()} cannot be read: {fault}") from fault
+    if not any(one.kind == "told" and one.t == told for one in found):
+        raise Refused(f"{fairway}'s log has no `told` at {told}: a receipt answers a message that was sent")
+    if any(one.kind == "read" and str(one.fields.get("told", "")) == told for one in found):
+        return None
+    return logs.entry("read", fairway=fairway, told=told)
+
+
 def write(entry: logs.Entry, feature: str) -> Path:
     path = logs.deck_path(ROOT, feature, str(entry.fields["fairway"]))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -240,7 +263,7 @@ def write(entry: logs.Entry, feature: str) -> Path:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="deck_line", description=__doc__.splitlines()[0])
-    parser.add_argument("kind", choices=("mark-set", "demo", *CAPABILITY_KINDS, *STAGE_KINDS))
+    parser.add_argument("kind", choices=("mark-set", "demo", *CAPABILITY_KINDS, *STAGE_KINDS, "read"))
     parser.add_argument("--slice", default="", dest="slice_id", metavar="ID")
     parser.add_argument("--capability", default="", help="for `accepted` and `demo-due`: as the chart names it")
     parser.add_argument("--mark", default="", help="for `mark-set`: the mark, as the chart names it")
@@ -252,11 +275,28 @@ def main(argv: list[str]) -> int:
                         help="for an `accepted` demo: how many findings were left as tasks in the careen "
                              "because `walks` in harbour.json was reached and none was critical")
     parser.add_argument("--feature", default="", help="the feature, where more than one has a chart")
-    parser.add_argument("--fairway", default="", help="for `decision` and `question`: whose deck log it goes in")
+    parser.add_argument("--fairway", default="", help="for `decision`, `question` and `read`: whose deck log "
+                                                      "it goes in")
+    parser.add_argument("--told", default="", help="for `read`: the instant of the `told` it is the receipt for")
     parser.add_argument("--id", default="", dest="ident", help="for `decision` and `question`: as D1 or Q1")
     parser.add_argument("--what", default="", help="for `decision` and `question`: what was decided or is asked")
     parser.add_argument("--plain", default="", help="for `question`: the sentence a person reads first")
     parsed = parser.parse_args(argv)
+    if parsed.kind == "read":
+        if not (parsed.fairway and parsed.told):
+            parser.error("read needs --fairway and --told")
+        try:
+            feature = stage_feature(parsed.feature)
+            entry = receipt(feature, parsed.fairway, parsed.told)
+            if entry is None:
+                print(f"read: {parsed.told} has its receipt already")
+                return 0
+            path = write(entry, feature)
+        except Refused as refused:
+            print(f"deck_line: no `read` line for {parsed.told}: {refused}", file=sys.stderr)
+            return 1
+        print(f"read: {parsed.told}; the line is in {path.relative_to(ROOT).as_posix()}")
+        return 0
     if parsed.kind in STAGE_KINDS:
         if not (parsed.fairway and parsed.ident and parsed.what):
             parser.error(f"{parsed.kind} needs --fairway, --id and --what")

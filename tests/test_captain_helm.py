@@ -162,6 +162,14 @@ class HelmTest(HelmBase):
                                                       "start, say, none")])
         self.assertEqual(self.closed()[0]["by"], "rule")
 
+    def test_the_cost_of_a_decision_says_how_long_the_session_took_to_be_ready_in_seconds(self) -> None:
+        self.choose(self.helm(lambda held, env: self.order(held, env, "start", slice="ORD-01")))
+        ready = self.closed()[0]["cost"]["ready_seconds"]
+        # The turn was ready when it was woken: a moment after the decision began, never the clock's own reading.
+        self.assertIsNotNone(ready)
+        self.assertGreaterEqual(ready, 0.0)
+        self.assertLess(ready, 5.0)
+
     def test_a_merge_is_not_an_order_at_all(self) -> None:
         _, by = self.choose(self.helm(lambda held, env: self.order(held, env, "merge", slice="ORD-01")))
         self.assertEqual(by, "rule")

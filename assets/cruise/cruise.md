@@ -49,8 +49,9 @@ a fact the run lacked is the answer to a block, and a scope or a preference is w
 brief (`{{owner-brief}}`) or a decision entry with `Decided by: human` — so it outlives this session. A `told` that answers an open
 `question` — the chart's context question among them — is also the `decision` line carrying that
 question's `id`, with the entry's `Status` set to `confirmed by human <date>` or overturned. Answer
-each with a `read` line carrying that `told`'s own timestamp: the receipt is what makes it evidence somebody
-was told rather than an assertion that somebody looked. A message never changes a setting; say so and point
+each with a `read` line carrying that `told`'s own timestamp, written by command and never by hand (`python3
+scripts/agents/deck_line.py read --fairway <stream> --told <its instant>`): the receipt is what makes it
+evidence somebody was told rather than an assertion that somebody looked. A message never changes a setting; say so and point
 at `/cruise-settings` where one asks for that.
 
 ## The watch seat
@@ -150,8 +151,9 @@ to end having written no line is held once and told so, up to three times, and t
 which runs after the session has gone, parks the slice, and says which mark is missing.
 
 Where nothing can move — the ready set blocked and the bosun could not move one, or a blocker is on the
-catastrophic list — write the park line with the exact thing a person must provide or decide, and end. The
-captain reads it, the board shows the stream as waiting on somebody, and `/cruise-tell` with the answer is
+catastrophic list — end your reply on the park line, `cruise: parked: <the exact thing a person must provide
+or decide>`, and end. A park is said in your reply and never written to a log: no `park` or `parked` line
+goes into a deck log by hand, and no command writes one for you. The captain reads it, the board shows the stream as waiting on somebody, and `/cruise-tell` with the answer is
 what resumes it. A park is a line, not an exit: nothing is lost and nothing is retried blindly.
 
 ## A compacted context

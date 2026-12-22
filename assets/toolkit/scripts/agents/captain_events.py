@@ -249,7 +249,7 @@ class Helm:
             why = f"the captain agent cannot be run: {turn}"
         else:
             how, why = self.watch(turn, held, check, done, taken)
-            ready = turn.ready()
+            ready = waited(turn.ready(), began)
         self.take(held, check, done, taken)
         refused = getattr(self.runner, "refusals", str)()
         if refused:
@@ -481,6 +481,13 @@ class Helm:
             order = {**order, "why": f"{order.get('why')} (the captain's answer, recorded as decision {ident} for a "
                                      f"person to review)"}
         return answer_of(what, order, by)
+
+
+def waited(ready: float | None, began: float) -> float | None:
+    """Seconds from the decision's start to the session's being ready, or `None` where it never was. A turn says
+    when it was ready by the monotonic clock, an instant that means nothing on its own (the machine's uptime),
+    so the cost is that instant less the one the decision began at."""
+    return None if ready is None else round(max(0.0, ready - began), 3)
 
 
 #: The project this program runs: a slice's berth is a worktree beside it, never inside it.

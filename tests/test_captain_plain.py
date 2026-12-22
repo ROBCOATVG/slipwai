@@ -78,3 +78,33 @@ class PlainTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ParkedSaidTest(unittest.TestCase):
+    """A slice's session parks by ending its reply on `cruise: parked: <why>`; the captain reads it there."""
+
+    module: Any = None
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.module = captain()
+
+    def test_a_driver_s_last_line_is_read(self) -> None:
+        class Driver:
+            text = "I could not settle who sees a booking.\n\ncruise: parked: whether bookings are private\n"
+        self.assertEqual(self.module.parked_said(Driver()), "whether bookings are private")
+
+    def test_a_print_session_s_last_result_is_read(self) -> None:
+        class Ending:
+            said = "Stopped.\nparked: a person must add the payment provider's key"
+
+        class Session:
+            ending = Ending()
+        self.assertEqual(self.module.parked_said(Session()), "a person must add the payment provider's key")
+
+    def test_only_the_last_line_is_a_park(self) -> None:
+        class Driver:
+            text = "cruise: parked: an earlier thought\nThen I carried on and finished the slice."
+        self.assertEqual(self.module.parked_said(Driver()), "")
+        self.assertEqual(self.module.parked_said(object()), "")
+

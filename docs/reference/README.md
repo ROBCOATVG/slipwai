@@ -24,6 +24,7 @@ Two guide pages sit between the guide and these rules:
 
 | Page | The rule |
 |---|---|
+| [How the agents fit together](how-the-agents-fit-together.md) | The map: from a document to trunk, who runs each part, which line each one writes, and how a wait opens and closes. Only the harbourmaster moves trunk |
 | [The chart and the mark](the-chart-and-the-mark.md) | The contracts, which are written before the split. The four kinds of mark. Each mark has one setter, is set once and never moves |
 | [Clearance](clearance.md) | What lets a slice start, and why a sibling clears it when the sibling has planned, not when it has merged |
 | [The deck log and the harbour log](the-logs.md) | Every kind of line in both logs, what writes each kind, and what a `parked` line needs before it is answered |

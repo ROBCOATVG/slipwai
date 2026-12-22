@@ -101,12 +101,13 @@ Every line has `v`, `t` and `kind`. Each kind also has the fields named here.
 | `heartbeat` | `fairway` | Still working |
 | `request` | `fairway`, `id`, `what`, `detail` | Something outside the berth is wanted: `push`, `merge`, `deploy`, `flag` or `publish` |
 | `berth-request` | `fairway` | A berth is wanted |
-| `stowed` | `fairway`, `slice`, `from`, `what` | Work moved into the careen when a stage ran out of budget |
+| `stowed` | `fairway`, `slice`, `from`, `what` | Work moved into the careen when a stage ran out of budget. Written with `deck_line.py stowed`, beside the rows in the capability's `stowed.md` |
 | `taken-over` | `fairway`, `slice`, `from` | Another machine went past its lease and this captain took the claim, the log and the in-flight branch over mid-slice. The one thing in a fairway's history a later reader cannot work out from any other line |
 | `stopped` | `fairway`, `slice` | The captain was asked to stop — `fleet stop`, a reboot, a Ctrl-C — while on this slice. It ended the running stage and gave its claim back; the next captain lit for the fairway carries the slice on. Not a park: nobody is asked anything |
 | `yielded` | `fairway`, `to` | The captain gave its berth up to the fairway named in `to`, which the harbour's priority put ahead. Not a park |
 | `parked` | `fairway`, `why` | This fairway has stopped and says why. With `slice` as well, only that slice has stopped, and its siblings carry on |
 | `need-done` | `fairway`, `parked`, `need` | A person ticked one need of a park on the board |
+| `mend-again` | `fairway`, `parked` | A person asked on the board for the trunk mender to try a hand-back's needs again. The harbourmaster answers it and resets the mender's attempts |
 | `seeded` | `fairway`, `slice`, `records`, `commit` | The slice's story ran green against the app its berth runs, at the Demo rung |
 | `dispatched` | `fairway`, `slice` | One run of `/sail` for the slice, written when it ends. `free` says why it cost no attempt, where it did not. The program counts these before every run: between a person's words to a slice, at most `2 × attempts + 1` that cost an attempt, then the slice parks for a person |
 | `noted` | `fairway`, `what` | What the captain program says about its captain agent for a person to read: that it failed and the fairway runs on the program alone, or that its session was refused commands. Nothing waits on it, and it never holds the fairway |

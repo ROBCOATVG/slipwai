@@ -1703,6 +1703,7 @@ def ran(slice_id: str, feature: str, fairway: str, retry: str,
     if refused is not None:
         note["free"] = "the harness would not run it"
         flying["refusal"] = refused
+    flying["said_park"] = parked_said(process)
     home = conversation(fairway, slice_id)
     for ident in getattr(process, "told", []):
         if refused is not None:
@@ -1711,6 +1712,26 @@ def ran(slice_id: str, feature: str, fairway: str, retry: str,
             talk.settle(home, ident)
     fire("after-stage", stage="drive", slice=slice_id, fairway=fairway)
     return finished, why, entries(feature, fairway)[started:]
+
+
+#: How a session says it stopped on what only a person can decide, as `/cruise` tells it to: the last line of
+#: its reply, `cruise: parked: <why>` or `parked: <why>`. The board reads a stage's park the same way.
+PARKED_SAID = re.compile(r"^[\W_]*(?:[\w-]+:\s*)?parked:\s*(?P<why>\S.*)$", re.IGNORECASE)
+
+
+def parked_said(process: object) -> str:
+    """What a session's last words say it parked on, or `''`: an ACP driver's text of its last turn, or a
+    print session's last `result`. Only the reply's last line counts, as a park is how a reply ends.
+
+    `/cruise` tells a slice's session to park by saying so and never by writing a log line, and nothing read
+    what it said: a session that stopped on purpose missed its gate, was run again for the attempts it had,
+    and was parked at last on a missing mark rather than on what it asked a person for."""
+    text = getattr(process, "text", None)
+    if not isinstance(text, str):
+        text = str(getattr(getattr(process, "ending", None), "said", "") or "")
+    last = next((line.strip() for line in reversed(text.splitlines()) if line.strip()), "")
+    found = PARKED_SAID.match(last)
+    return found.group("why").strip() if found else ""
 
 
 def record(slice_id: str, **fields: object) -> None:
@@ -2065,6 +2086,12 @@ def through_its_gate(slice_id: str, feature: str, fairway: str, bound: int) -> t
                                f"`/cruise-tell {fairway} <answer>`; the captain records the decision and "
                                f"resumes {slice_id}")
             why = gate_missed(slice_id, promised, missing, found, dark)
+        said = str(FLIGHT.get(slice_id, {}).pop("said_park", "") or "")
+        if said:
+            # The session parked on purpose, in its reply's last line: park on its words, with a need a person
+            # answers, rather than spend another run on a session that said why it stopped.
+            record(slice_id, cause="other", needs=[person_need(said)])
+            return False, f"{slice_id} parked, saying: {said}"
         chosen = gate_failed(slice_id, feature, fairway, why, tried, bound)
         if chosen["verb"] == "retry":
             retry = str(chosen["note"])

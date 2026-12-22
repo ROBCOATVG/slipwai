@@ -140,7 +140,8 @@ has gone silent for its minutes; under `/sail` those two lines are the control, 
    Never into `fairways/`: the careen is shared by every slice of the stream, so a slice may not write it
    (`check-slice-scope`), and the harbourmaster carries the record's rows into
    `{careen_path('<name>')}` when the slice merges.
-2. **Append a `stowed` line** to the deck log naming the stage, the slice and how many items.
+2. **Say so in a `stowed` line**, by command and never by hand: `python3 scripts/agents/deck_line.py stowed
+   --slice <id> --from <stage> --what '<how many items; the budget, and what was spent>'`.
 3. **Go on.** The slice continues to its next rung and may merge. Stowed work is the careen's, and the
    careen is the fairway's last slice, which its captain starts once every planned slice is merged.
 

@@ -96,6 +96,16 @@ class DeckLineTest(unittest.TestCase):
         self.assertEqual([e.kind for e in self.deck()], ["mark-set"])
         self.assertFalse(logs.deck_path(self.tree, "002-further", "tables").exists())
 
+    def test_a_stowed_line_names_its_stage_and_what_was_left(self) -> None:
+        done = self.run_line("stowed", "--slice", "TB1", "--from", "implement", "--what", "3 items; budget 40 min, spent 52")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [line] = self.deck()
+        self.assertEqual((line.kind, line.fields["slice"], line.fields["from"], line.fields["what"]),
+                         ("stowed", "TB1", "implement", "3 items; budget 40 min, spent 52"))
+        done = self.run_line("stowed", "--slice", "TB9", "--from", "implement", "--what", "1 item")
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(len(self.deck()), 1)
+
     def test_a_fairway_s_careen_has_its_demo_written_though_no_chart_lists_it(self) -> None:
         """manda's modelling-careen parked seven times with every row done: the captain asked for its `demo`
         line, as `/careen` says, and this door refused it as a slice on no chart (issue 170)."""

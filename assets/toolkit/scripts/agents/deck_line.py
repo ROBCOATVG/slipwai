@@ -40,6 +40,11 @@ The feature is `--feature`, else `$SLIPWAI_DECK`, else the one under specs/ with
 is `chart` unless `--slice` says otherwise, so nothing waits on it. A stage never writes a park: it says
 one, as the last line of its reply.
 
+A stage over its budget stows what is left into its capability's `stowed.md` and says so in a `stowed` line,
+which was also appended by hand. It is written here, against a slice the chart holds:
+
+    python3 scripts/agents/deck_line.py stowed --slice TB1 --from implement --what "3 items; budget 40 min, spent 52"
+
 A `read` is the receipt for a person's message to the stream, a `told`: proof it was read, not an assertion
 that somebody looked. Under `/cruise` the session reading its inbox owes it, and it too was owed by hand.
 It is written only for a `told` that fairway's log holds, and once:
@@ -123,7 +128,7 @@ def head() -> str:
 
 
 def line(kind: str, slice_id: str, feature: str = "", mark: str = "", verdict: str = "",
-         by: str = "", log: str = "", stowed: int = 0) -> logs.Entry:
+         by: str = "", log: str = "", stowed: int = 0, stage: str = "", what: str = "") -> logs.Entry:
     """The entry, or a refusal that names what the chart or the vocabulary says instead."""
     name, body = charted(slice_id, feature)
     fairway = fairway_of(body)
@@ -136,6 +141,12 @@ def line(kind: str, slice_id: str, feature: str = "", mark: str = "", verdict: s
             raise Refused(f"the chart says {slice_id} sets {', '.join(sets) or 'no mark'}, not {mark!r}. A "
                           f"mark another slice sets is that slice's line to write")
         return logs.entry("mark-set", fairway=fairway, slice=slice_id, mark=mark)
+    if kind == "stowed":
+        if not NAME.match(stage):
+            raise Refused(f"{stage!r} is not a stage's name: the rung it stowed from, as implement or review")
+        if not what.strip():
+            raise Refused("--what says nothing: how many items, and the budget against what was spent")
+        return logs.entry("stowed", fairway=fairway, slice=slice_id, **{"from": stage}, what=what.strip())
     if stowed and verdict != "accepted":
         raise Refused("`--stowed` is for an `accepted` verdict: it says how many findings the last walk allowed "
                       "left as tasks in the careen. A verdict that sends the slice back stows nothing")
@@ -263,7 +274,7 @@ def write(entry: logs.Entry, feature: str) -> Path:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="deck_line", description=__doc__.splitlines()[0])
-    parser.add_argument("kind", choices=("mark-set", "demo", *CAPABILITY_KINDS, *STAGE_KINDS, "read"))
+    parser.add_argument("kind", choices=("mark-set", "demo", "stowed", *CAPABILITY_KINDS, *STAGE_KINDS, "read"))
     parser.add_argument("--slice", default="", dest="slice_id", metavar="ID")
     parser.add_argument("--capability", default="", help="for `accepted` and `demo-due`: as the chart names it")
     parser.add_argument("--mark", default="", help="for `mark-set`: the mark, as the chart names it")
@@ -279,7 +290,9 @@ def main(argv: list[str]) -> int:
                                                       "it goes in")
     parser.add_argument("--told", default="", help="for `read`: the instant of the `told` it is the receipt for")
     parser.add_argument("--id", default="", dest="ident", help="for `decision` and `question`: as D1 or Q1")
-    parser.add_argument("--what", default="", help="for `decision` and `question`: what was decided or is asked")
+    parser.add_argument("--what", default="", help="for `decision` and `question`: what was decided or is asked; "
+                                                   "for `stowed`: how many items, and the budget against the spend")
+    parser.add_argument("--from", default="", dest="stage", help="for `stowed`: the stage it stowed from")
     parser.add_argument("--plain", default="", help="for `question`: the sentence a person reads first")
     parsed = parser.parse_args(argv)
     if parsed.kind == "read":
@@ -327,15 +340,17 @@ def main(argv: list[str]) -> int:
         parser.error("mark-set needs --mark")
     if parsed.kind == "demo" and not parsed.verdict:
         parser.error("demo needs --verdict")
+    if parsed.kind == "stowed" and not (parsed.stage and parsed.what):
+        parser.error("stowed needs --from and --what")
     try:
         feature, _ = charted(parsed.slice_id, parsed.feature)
         entry = line(parsed.kind, parsed.slice_id, parsed.feature, parsed.mark, parsed.verdict,
-                     parsed.by, parsed.log, parsed.stowed)
+                     parsed.by, parsed.log, parsed.stowed, parsed.stage, parsed.what)
         path = write(entry, feature)
     except Refused as refused:
         print(f"deck_line: no `{parsed.kind}` line for {parsed.slice_id}: {refused}", file=sys.stderr)
         return 1
-    said = parsed.mark if parsed.kind == "mark-set" else parsed.verdict
+    said = {"mark-set": parsed.mark, "stowed": parsed.stage}.get(parsed.kind, parsed.verdict)
     print(f"{parsed.kind}: {parsed.slice_id} — {said}; the line is in {path.relative_to(ROOT).as_posix()}")
     return 0
 

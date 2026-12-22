@@ -17,8 +17,9 @@ stage that stops for a person *by design* is indistinguishable, from the outside
 `Stage.expect` is that sentence: roughly how long, and whether it will stop for you. It is written here
 beside the state rather than in the page, because the stage is what knows it.
 """
-# budget: 461 — the stages, the surfaces a storyboard shows when they were handed over, and the storyboard read
-# both ways: states waiting on a person, and a drawing turned down whole that waits on being drawn again
+# budget: 471 — the stages, the surfaces a storyboard shows when they were handed over, and the storyboard read
+# both ways: states waiting on a person, and a drawing turned down whole that waits on being drawn again; the
+# chart's own question, which holds nothing;
 # and the Slices step's two kinds of wanting a person: attention while work goes on, and stopped,
 # and a build merged whole said as merged, with what it has not yet been shown said as not shown
 from __future__ import annotations
@@ -354,14 +355,22 @@ def stages(root: Path, receipt: dict | None = None, fleet: dict | None = None,
                            expect="Not on this profile. The chart is drawn from the specification instead."))
 
     launching = step_state(receipt, "launch")
+    # The chart's context answer is posted as a question on the slice `chart` *so nothing waits on it*
+    # (`commands/chart.md`, `block_actions`): the build goes ahead on the recommendation it names. Counted as
+    # the fleet waiting on a person, colleague-feed's D1 turned Slices red over an empty fleet and put
+    # "Answer what the fleet is waiting on" where Continue the build was the one thing that moved it.
+    confirming = [row for row in fleet.get("inbox") or []
+                  if row.get("kind") == "question" and row.get("slice") == "chart"]
     split = bool(counts)
     unsplit = (behind and not feature_stages.split_for(root, feature)) or bool(feature_stages.charted_unsplit(root))
     found.append(Stage("chart", "Chart & split", launching or ("done" if split and not unsplit else "todo"),
                        charted[0].relative_to(root).as_posix() if charted else "specs/<feature>/chart.yaml",
                        "make launch (the board's Continue the build)",
-                       f"{feature} is not charted or split yet" if unsplit else
-                       f"{plural(sum(counts.values()), 'slice')} charted" if split else
-                       "charted, not split" if charted else "fairways, marks and slices",
+                       (f"{feature} is not charted or split yet" if unsplit else
+                        f"{plural(sum(counts.values()), 'slice')} charted" if split else
+                        "charted, not split" if charted else "fairways, marks and slices")
+                       + ("; how the work splits is yours to confirm, and nothing waits on it"
+                          if confirming and not split else ""),
                        expect="A headless session draws the chart and splits it into slices \u2014 minutes. "
                               "It does not stop for you."))
 
@@ -373,7 +382,8 @@ def stages(root: Path, receipt: dict | None = None, fleet: dict | None = None,
     working = any(row.get("state") == "working" for row in berths) or counts.get("working", 0) > 0
     # Unread decisions below the ceiling are listed for reading and want nothing yet; past it, and every park,
     # question and note for the host, wants a person.
-    wants = [row for row in inbox if row.get("kind") != "decisions" or row.get("blocking") == "yes"]
+    wants = [row for row in inbox if (row.get("kind") != "decisions" or row.get("blocking") == "yes")
+             and row not in confirming]
     wanted = len(wants) + counts.get("waiting", 0)
     all_done = split and counts.get("done", 0) == sum(counts.values())
     # Split, not done, nothing running: the one silence the tree cannot explain, said as a wait on a person.

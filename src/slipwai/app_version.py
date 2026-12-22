@@ -65,7 +65,8 @@ def notice(root: Path, app: str = VERSION) -> str:
         said = refusal(root, app)
     elif held == "older":
         said = (f"This project was last updated by slipwai {recorded(root)}, and this app is {app}. It works as "
-                f"it is; `slipwai migrate` in the project brings it up to {app}, with the fleet stopped.")
+                f"it is; Update this project on its Voyage, or `slipwai migrate` in the project, brings it up to "
+                f"{app}, with the fleet stopped.")
     else:
         return ""
     tone = "refused" if held == "newer" else "behind"
@@ -76,8 +77,8 @@ def notice(root: Path, app: str = VERSION) -> str:
 def with_notice(body: str, root: Path, app: str = VERSION) -> str:
     """The page with the notice put first in its body, or as it was where there is none to give."""
     said = notice(root, app)
-    if not said:
-        return body
+    if not said or (standing(root, app) == "older" and 'id="update-card"' in body):
+        return body  # the Voyage's Update card says it, with the button
     at = body.find("<body")
     if at < 0:
         return said + body

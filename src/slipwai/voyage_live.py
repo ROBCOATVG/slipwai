@@ -53,6 +53,7 @@ from .trunk_remote import card as remote_card
 from .try_card import card as try_card
 from .try_card import payload as try_payload
 from .try_card import trunk_head
+from .update_card import card as update_card
 from .voyage import (
     counts,
     design_file,
@@ -262,7 +263,8 @@ def voyage(board: Any, query: str = "") -> str:
                        reading=reading(fleet)[1],
                        captains=strip_html(root, kept.rows, set(listed["slices"]), kept.trunk), stage=now,
                        trunk=top_band(root, kept.rows, kept.trunk), locked=flags["held"],
-                       unlocking=unlock(root, flags["held"], seat), scoped=scoped)
+                       unlocking=unlock(root, flags["held"], seat), scoped=scoped,
+                       update=update_card(root, board.bench))
 
 
 def route_get(board: Any, where: str, query: str) -> bool:

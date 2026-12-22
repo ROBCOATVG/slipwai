@@ -145,6 +145,8 @@ from .trunk_remote import ASK, add_remote, given, no_ci, publishing, ready_to_sa
 from .try_as import route_get as try_as_get
 from .try_card import VIDEOS, WALK_ROUTE, walk_file
 from .try_card import act as try_act
+from .update_card import route_get as update_get
+from .update_card import route_post as update_post
 from .upstream import advance
 from .voyage import (
     MOCK_ROUTE,
@@ -164,7 +166,7 @@ from .voyage_page import now_said
 from .wheel import set_stop
 from .who_builds import hand as hand_model
 
-# budget: 981 — a chart with no split document is never a fleet to cast off; a hosted board's uploads and
+# budget: 986 — the Update card's routes; a chart with no split document is never a fleet to cast off; uploads and
 # who is at it; Try it's Open as route;
 # more work for a feature driven by Continue the build; a feature closed, cleared and
 # reopened; the mend-again route; the held launch names the pages a later drawing changed;
@@ -368,6 +370,8 @@ class Bridge(BaseHTTPRequestHandler):
         if self.controls and talk_get(self, where, query):  # a conversation's poll, a captain's window
             return
         if self.controls and intake_get(self, where, query):  # the hand-over's poll: `intake_card.py`
+            return
+        if self.controls and update_get(self, where, query):  # Update this project: `project_update.py`
             return
         # One captain's window, and its poll: `captain_page` says what it reads.
         if where in ("/captain", "/captain.json") and self.controls:
@@ -744,7 +748,8 @@ class Bridge(BaseHTTPRequestHandler):
             where = self.path.partition("?")[0].rstrip("/")
             if brief_post(self, where, held):
                 return
-            if settings_post(self, where, held) or hosted_post(self, where, held) or removal_post(self, where, held):
+            if settings_post(self, where, held) or hosted_post(self, where, held) or removal_post(self, where, held) \
+                    or update_post(self, where, held):
                 return
             if where == "/stage/say" and (refused := talking_to(self, str(held.get("command") or ""))):
                 raise ValueError(refused)  # a kept stage is carried on in `talking_to`; another running is a no

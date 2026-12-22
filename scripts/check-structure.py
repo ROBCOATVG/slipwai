@@ -234,6 +234,8 @@ TIERS: tuple[tuple[str, tuple[str, ...]], ...] = (
               "folder_choice", "hosted_folders", "folder_field",
               # A project deleted, from the voyage's Project tab or the command line, so it can be started again.
               "project_removal", "cli_project",
+              # A project brought up to this slipwai from its Voyage, for a person with no terminal to migrate in.
+              "project_update", "update_card",
               # Where the project stands, read for the board's Voyage window: the stages, the slices, the
               # model, and who answers at each stop of the run.
               # A surface page read as the board reads it, in one place: the Voyage window, the upstream

@@ -112,8 +112,14 @@ def changes(was: str) -> tuple[list[tuple[str, str]], int, bool]:
     return asking, len([one for one in pairs if one[0]]) - len(asking), partial
 
 
-def held(root: Path, bench: Any = None) -> str:
-    """Why the update cannot start now, in words that say what clears it; `""` where it can."""
+def uncommitted(root: Path) -> list[str]:
+    """The paths with changes nobody has committed, as `git status` names them (a rename by its new name)."""
+    return [line[3:].split(" -> ")[-1].strip().strip('"') for line in dirt(git(root, "status", "--porcelain").stdout)]
+
+
+def held(root: Path, bench: Any = None, *, committing: bool = False) -> str:
+    """Why the update cannot start now, in words that say what clears it; `""` where it can. `committing`: as
+    though the uncommitted work were committed first, which Commit them and update does."""
     from .voyage import fleet_running  # noqa: PLC0415 — read at the press, not at import
     if fleet_running(root):
         return "The fleet is out. Update once it has stopped, so nothing changes under it."
@@ -124,7 +130,7 @@ def held(root: Path, bench: Any = None) -> str:
         return f"This board is running {fitting.said()['step'] or 'a step'}. Update once it has finished."
     if merging(root):
         return "A merge is in progress in this project. Finish or abort it first."
-    if dirty := dirt(git(root, "status", "--porcelain").stdout):
+    if not committing and (dirty := uncommitted(root)):
         return (f"{len(dirty)} file{'' if len(dirty) == 1 else 's'} {'has' if len(dirty) == 1 else 'have'} changes "
                 "nobody has committed. Commit or discard them first, so the update can be undone on its own.")
     return ""
@@ -191,6 +197,24 @@ def start(root: Path, said: list[str] | None = None, bench: Any = None) -> Fitti
     record = {"from": head(root), "was": recorded(root), "to": VERSION, "at": time.time()}
     (place(root) / RECORD).write_text(json.dumps(record), encoding="utf-8")
     return launch(root, said)
+
+
+def commit_and_start(root: Path, said: list[str] | None = None, bench: Any = None) -> Fitting:
+    """Commit them and update: on a hosted board nobody can commit the work a stage left uncommitted, and the
+    update needs a clean tree to be undoable on its own. So that work is committed first, as work in progress,
+    with the project's own hooks, and Undo comes back to it, never to before it."""
+    if phase(root) != "offered":
+        raise ValueError("there is no update to start here: this project is up to date, or one is under way")
+    if refused := held(root, bench, committing=True):
+        raise ValueError(refused)
+    if files := uncommitted(root):
+        git(root, "add", "--", *files)
+        committed = git(root, "commit", "-m", f"Work in progress before updating to slipwai {VERSION}")
+        if committed.returncode:
+            git(root, "reset", "--quiet", "--", *files)
+            raise ValueError("the work could not be committed: "
+                             + (committed.stderr.strip() or committed.stdout.strip())[:400])
+    return start(root, said, bench)
 
 
 def launch(root: Path, said: list[str] | None = None) -> Fitting:

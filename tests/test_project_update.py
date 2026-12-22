@@ -72,9 +72,33 @@ class UpdateTest(unittest.TestCase):
         self.assertIn("Update this project", update_card.card(self.root))
         (self.root / "Makefile").write_text("changed\n", encoding="utf-8")
         self.assertIn("nobody has committed", update.held(self.root))
-        self.assertIn("disabled", update_card.card(self.root))
+        self.assertIn("Commit them and update", update_card.card(self.root), "offered, not just held")
         with self.assertRaises(ValueError):
             update.start(self.root)
+
+    def test_work_nobody_committed_is_committed_first_and_undo_comes_back_to_it(self) -> None:
+        (self.root / "Makefile").write_text("all:\n\twork in progress\n", encoding="utf-8")
+        (self.root / "notes.md").write_text("a stage wrote this\n", encoding="utf-8")
+        card = update_card.card(self.root)
+        self.assertIn("Commit them and update", card)
+        self.assertIn("notes.md", card)
+        self.assertEqual(update.held(self.root, committing=True), "")
+        with mock.patch.object(update, "MIGRATE", MERGES):
+            finished(update.commit_and_start(self.root))
+        self.assertEqual(update.phase(self.root), "updated")
+        update.back(self.root)
+        self.assertEqual(git(self.root, "log", "-1", "--format=%s"),
+                         f"Work in progress before updating to slipwai {VERSION}")
+        self.assertEqual((self.root / "notes.md").read_text(encoding="utf-8"), "a stage wrote this\n")
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_a_running_fleet_still_holds_it_whatever_is_uncommitted(self) -> None:
+        (self.root / "notes.md").write_text("a stage wrote this\n", encoding="utf-8")
+        with mock.patch("slipwai.voyage.fleet_running", return_value=True):
+            self.assertIn("fleet", update.held(self.root, committing=True))
+            self.assertNotIn("Commit them and update", update_card.card(self.root))
+            with self.assertRaises(ValueError):
+                update.commit_and_start(self.root)
 
     def test_not_now_puts_it_away_until_the_next_version(self) -> None:
         update.put_away(self.root)

@@ -150,8 +150,9 @@ class StageLineTest(DeckLineTest):
     def test_a_read_is_the_receipt_for_a_told_the_log_holds_and_is_written_once(self) -> None:
         path = logs.deck_path(self.tree, "001-club", "tables")
         path.parent.mkdir(parents=True, exist_ok=True)
-        told = logs.entry("told", fairway="tables", message="Bookings are private to their member.")
-        path.write_text(told.line(), encoding="utf-8")
+        path.write_text(logs.entry("told", fairway="tables", message="Bookings are private to their member.").line(),
+                        encoding="utf-8")
+        [told] = self.deck()  # its instant is stamped as the line is written
         for _ in range(2):
             done = self.run_line("read", "--feature", "001-club", "--fairway", "tables", "--told", told.t)
             self.assertEqual(done.returncode, 0, done.stderr)

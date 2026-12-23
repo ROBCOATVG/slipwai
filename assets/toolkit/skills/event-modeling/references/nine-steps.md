@@ -247,7 +247,8 @@ then appear long before anything says what is on them.
 
 A person arriving — signing in, coming back after renaming themselves elsewhere — is something the system
 is told, not a button they press. Model it as a Translation from the external event (the front door's
-sign-in), with a processor deciding whether to open or refresh their account.
+sign-in). Its processor only maps the arrival to a command; whether that opens an account or renames one
+is the command's decision, made against the account's own stream, never the processor's from a view.
 
 A good slice is: a complete user interaction, independently valuable,
 testable in isolation, small enough for 1-2 days of work.

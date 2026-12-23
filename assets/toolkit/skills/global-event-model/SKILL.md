@@ -94,7 +94,15 @@ the state-view slice's own `ui`, and needs no showing of its own.
 **Something arriving from outside is a translation, not a screen.** A person signing in, a webhook, a
 nightly file: the system learns a fact it did not decide. Draw it as `evt(external) → pcr → cmd → evt+`,
 never as a screen that issues a command nobody presses — a sign-in the front door reports is an external
-event (`ColleagueArrived`), and the processor that opens or refreshes the account decides what follows.
+event (`ColleagueArrived`).
+
+**A translation's processor maps; it never decides from state.** "No account yet, so open one" is a
+decision from state, and a processor has nothing to read state from but a read model, which lags: two first
+requests at once would both see no account and open two. So the processor turns every arrival into one
+command (`RecordArrival`), and the command decides against its own stream — no account opens one, a new
+name renames it, the same name changes nothing — listing each event it may append. A decision that has to
+find its work by looking across many streams over time is an automation, with its todo list as the read
+model (`rmo → pcr → cmd → evt+`); a decision about one thing's own rules is that thing's command.
 
 ```yaml
   - id: S7

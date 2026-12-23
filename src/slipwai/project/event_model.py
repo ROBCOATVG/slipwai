@@ -141,8 +141,12 @@ jobs:
   render:
     runs-on: ubuntu-latest
     # Only this job writes, and only to the `pages` branch below. The file-level default stays read-only.
+    # `pages: read` is only to ask whether this repository has a Pages site to publish to.
     permissions:
       contents: write
+      pages: read
+    outputs:
+      pages: ${{ steps.pages.outputs.on }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -282,8 +286,26 @@ jobs:
           proto="${GITHUB_SERVER_URL%%://*}"
           host="${GITHUB_SERVER_URL#*://}"
           git -C _site push --force "${proto}://${GITHUB_ACTOR}:${GITHUB_TOKEN}@${host}/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/pages
-      - name: Package for GitHub Pages
+      # Whether there is a site to publish to. Pages is a repository setting no agent may change, and on a
+      # private repository nobody may want it on at all; publishing into a repository without it was a 404
+      # and a red job on every push, which read as a broken build to everybody who looked. So the page is
+      # packaged and deployed only where Pages is on, and otherwise the run says so once, as a notice, and
+      # the model is read where it always is: `docs/event-model/` and the board. Turning Pages on (Settings >
+      # Pages > Source: GitHub Actions) is all it takes for the next push to publish.
+      - name: Is GitHub Pages on for this repository?
+        id: pages
         if: github.server_url == 'https://github.com'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" --silent 2>/dev/null; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Model page not published::GitHub Pages is not turned on for this repository, so the browsable model page is not published. The model is in docs/event-model/. Turn Pages on (Settings > Pages > Source: GitHub Actions) to publish it."
+          fi
+      - name: Package for GitHub Pages
+        if: github.server_url == 'https://github.com' && steps.pages.outputs.on == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -295,7 +317,7 @@ jobs:
   # model.
   deploy:
     needs: render
-    if: github.server_url == 'https://github.com'
+    if: github.server_url == 'https://github.com' && needs.render.outputs.pages == 'true'
     continue-on-error: true
     runs-on: ubuntu-latest
     permissions:

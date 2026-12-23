@@ -105,6 +105,21 @@ find its work by looking across many streams over time is an automation, with it
 model (`rmo → pcr → cmd → evt+`); a decision about one thing's own rules is that thing's command.
 
 ```yaml
+  - id: S1
+    name: Keep a colleague's account in step with the front door
+    pattern: translation
+    stream: colleague-{colleagueId}    # where "one account per GitHub id" is checked
+    frames:
+      - { type: evt, name: ColleagueArrived, external: true, data: "the front door signs Maya in: user id 4815162, username maya-c" }
+      - { type: pcr, name: KeepAccountCurrent, data: "every arrival becomes RecordArrival; it decides nothing" }
+      - { type: cmd, name: RecordArrival, data: "colleagueId 4815162, username maya-c" }
+      - { type: evt, name: ColleagueJoined, data: "first arrival: no account yet" }
+      - { type: evt, name: ColleagueRenamed, data: "a later arrival under a new name" }
+```
+
+Its Given/When/Then has three cases, one per outcome: no account yet, a new name, and the same name (no event).
+
+```yaml
   - id: S7
     name: Cancel an order          # one capability. If it needs "and", it is two slices
     pattern: state-change

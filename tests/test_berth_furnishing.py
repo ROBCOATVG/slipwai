@@ -238,7 +238,7 @@ class BerthTest(unittest.TestCase):
     def test_a_berth_in_the_way_says_both_steps_that_carry_the_slice_on(self) -> None:
         """Nothing re-checks the berth, and a slice with an open park is skipped: hr-test-2's L04 was moved
         on by neither step alone — told go with the berth still there, it parked again."""
-        (self.root.parent / f"{self.root.name}-L04").mkdir()
+        (self.root.parent / f".{self.root.name}_slices/L04").mkdir(parents=True)
         berth, said = self.module.berth(self.root, "L04", "slice/L04", "main")
         self.assertIsNone(berth)
         self.assertIn("check slice/L04 out in it, then answer this park (say go) and the slice is carried on",

@@ -85,7 +85,7 @@ class BerthMadeTest(unittest.TestCase):
         shutil.rmtree(sibling)  # gone, and not yet pruned: `git worktree list` still names it
         found, why = self.module.berth(self.root, "S1", "slice/S1", "main")
         assert found is not None, why
-        self.assertEqual(found.resolve(), (self.home / "project-S1").resolve())
+        self.assertEqual(found.resolve(), (self.home / ".project_slices/S1").resolve())
 
 
 if __name__ == "__main__":

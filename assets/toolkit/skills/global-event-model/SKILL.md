@@ -109,6 +109,7 @@ model (`rmo → pcr → cmd → evt+`); a decision about one thing's own rules i
     name: Keep a colleague's account in step with the front door
     pattern: translation
     stream: colleague-{colleagueId}    # where "one account per GitHub id" is checked
+    folds: [ColleagueJoined, ColleagueRenamed]   # what RecordArrival reads back before it decides
     frames:
       - { type: evt, name: ColleagueArrived, external: true, data: "the front door signs Maya in: user id 4815162, username maya-c" }
       - { type: pcr, name: KeepAccountCurrent, data: "every arrival becomes RecordArrival; it decides nothing" }
@@ -118,6 +119,8 @@ model (`rmo → pcr → cmd → evt+`); a decision about one thing's own rules i
 ```
 
 Its Given/When/Then has three cases, one per outcome: no account yet, a new name, and the same name (no event).
+Name in `folds` what a command decides from, whenever it decides from more than its input: it is the state
+the builder loads, and the place the reader sees why no read model is needed.
 
 ```yaml
   - id: S7

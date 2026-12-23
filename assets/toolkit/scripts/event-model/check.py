@@ -427,6 +427,18 @@ def validate(
                 f"{slice_id}: a planned state change names what its append is guarded by — `stream`, whose "
                 "version the append carries, or `guard`, a boundary drawn over tags"
             )
+        # What a command decides from, owed before it is built (`folds-before-planning` in validate.ts):
+        # `folds: []` is an answer, absent is not. Only on a log; the state-stored rung refuses `folds`.
+        if (
+            sourced
+            and status in {"planned", "implemented"}
+            and pattern in {"state-change", "automation", "translation"}
+            and "folds" not in item
+        ):
+            findings.append(
+                f"{slice_id}: a planned slice that issues a command names in `folds` what that command reads "
+                "back from its own stream before it decides — `folds: []` where it decides from its input alone"
+            )
         # The rung's own rules, which are the same three fields read on a service that keeps current state:
         # `stream` required rather than one of two, `guard` and `folds` refused by name. And the two naming
         # rules, which hold on either rung — an event is a named business fact wherever it is kept.

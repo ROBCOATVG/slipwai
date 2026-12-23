@@ -41,7 +41,7 @@ tightening rather than trusting it:
 |---|---|---|
 | `proposed` | discovered in conversation, not yet agreed | its pattern and frames |
 | `modelled` | the modelling session settled it | an `actor` for state-change and state-view slices, and the `service` that owns it once `project.json` lists more than one |
-| `planned` | a plan covers it | what a state-change slice's append is guarded by — `stream` or a tag `guard`, the consistency boundary either way; `materialisation` for a state-view or automation slice — where its read model lives |
+| `planned` | a plan covers it | what a state-change slice's append is guarded by — `stream` or a tag `guard`, the consistency boundary either way; `materialisation` for a state-view or automation slice — where its read model lives; and, on an event-sourced service, `folds` for every slice that issues a command — what it reads back from its own stream before deciding, `[]` where it decides from its input alone (`folds-before-planning`) |
 | `implemented` | it ships | `gwt` and `code` that exist, and events that appear in the source |
 
 That last row is the one that keeps the diagram honest. Rename an event in the code and leave the model
@@ -75,6 +75,7 @@ slices:
     actor: Customer
     service: ordering              # a key of project.json's deployables — which service the code lives in
     stream: order-{orderId}
+    folds: [OrderPlaced]           # what PlaceOrder reads back first: a resent key is already placed. Owed from `planned`
     spec: specs/001-ordering/spec.md
     gwt: specs/001-ordering/slices/S1.md
     code:

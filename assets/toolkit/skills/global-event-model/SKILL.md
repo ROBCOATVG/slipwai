@@ -44,7 +44,7 @@ complete.
 |---|---|
 | A slice is discovered in conversation | add it with `status: proposed` |
 | The modelling session settles it | `status: modelled`, and name the `actor` — and, with more than one service in `project.json`, the `service` that owns it |
-| the installed Spec Kit plan command covers it | `status: planned`, and name what the append is guarded by — the `stream`, or a tag `guard` |
+| the installed Spec Kit plan command covers it | `status: planned`, and name what the append is guarded by — the `stream`, or a tag `guard` — and, on an event-sourced service, what each command reads back before deciding: `folds`, `[]` where it decides from its input alone |
 | The slice ships | `status: implemented`, and fill in `gwt` and `code` |
 | You find behaviour the code already has and the model never designed | `status: observed`, with `gwt` and `code` pointing at what is there. Only on a service `project.json` records `"generated": false` |
 | An `observed` slice is rebuilt on the method's own terms | `status: implemented` — that is a slice of work, not an edit to this field |

@@ -880,6 +880,26 @@ export function validate(model: Model, workspace: Workspace): Violation[] {
       });
     }
 
+    // What a command decides from, said before it is built. Left out, the builder guessed the state a
+    // decision loads, and a reader of the model could not tell a command that reads its own history from one
+    // that should have had a view. `folds: []` is an answer: the command decides from its input alone. Only
+    // on a log: a service that keeps current state reads its row, and `folds` is refused there below.
+    if (
+      sourced &&
+      rank >= STATUS_ORDER.planned &&
+      slice.pattern !== 'state-view' &&
+      slice.folds === undefined
+    ) {
+      violations.push({
+        slice: slice.id,
+        rule: 'folds-before-planning',
+        message:
+          'a planned slice that issues a command names in `folds` what that command reads back from its own ' +
+          'stream before it decides — `folds: []` where it decides from its input alone. It is the state the ' +
+          'builder loads, and where a reader sees why no read model is needed',
+      });
+    }
+
     // ── The state-stored rung ──────────────────────────────────────────────────────────────────────
     // Event Modeling is the same on both rungs and so is every rule above this one. What changes is the
     // write model: `stream` still fixes the consistency boundary but means the row or aggregate one

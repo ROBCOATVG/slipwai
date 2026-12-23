@@ -9,5 +9,11 @@ own state-view slice; `check-model` holds a shown view to that definition and to
 The modelling stage is told to write in story order, and to model a person arriving (a sign-in the front door
 reports) as a translation, not a screen.
 
-**Catch-up:** `slipwai migrate` brings the new model checks and modelling instructions. A model already
-written still passes; redraw it on the board to tell it as a story.
+On an event-sourced service, a slice that issues a command now names in `folds`, from `planned`, what that
+command reads back from its own stream before it decides (`folds: []` where it decides from its input alone),
+so the builder loads the state the model says and a reader sees why no read model is needed.
+
+**Catch-up:** `slipwai migrate` brings the new model checks and modelling instructions. Give every `planned`
+or `implemented` slice that issues a command on an event-sourced service its `folds` — the events its Decider
+already rehydrates from, read off its code, or `[]` — until `make check-model` passes. A model otherwise
+still passes; redraw it on the board to tell it as a story.

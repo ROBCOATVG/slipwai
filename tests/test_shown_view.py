@@ -41,10 +41,22 @@ class ShownViewTest(unittest.TestCase):
         said = findings(slice_of("orders"), item, view_on("orders", ["OrdersPlaced"]))
         self.assertTrue(any("S-cancel: frames do not match" in one for one in said), said)
 
+    def test_a_planned_command_on_a_log_names_what_it_folds(self) -> None:
+        unsaid = slice_of("orders")
+        del unsaid["folds"]
+        self.assertTrue(any("S-orders: a planned slice that issues a command names in `folds`" in one
+                            for one in findings(unsaid)))
+        self.assertEqual([one for one in findings(slice_of("orders", folds=[])) if "`folds`" in one], [],
+                         "`folds: []` is an answer")
+        row = slice_of("billing")
+        del row["folds"]
+        self.assertEqual([one for one in findings(row) if "`folds`" in one], [],
+                         "a service that keeps current state reads its row, and owes no `folds`")
+
     def test_the_render_pipeline_holds_the_view_to_its_definition(self) -> None:
         source = (GATE / "validate.ts").read_text(encoding="utf-8")
         for rule in ("shown-view-is-defined", "shown-view-shows", "shows-earlier-slice",
-                     "shows-what-the-view-reads", "shows-needs-a-shown-view"):
+                     "shows-what-the-view-reads", "shows-needs-a-shown-view", "folds-before-planning"):
             self.assertIn(f"rule: '{rule}'", source)
         self.assertIn("quantifier: 'optional', describe: 'optionally the read model the UI shows", source)
 

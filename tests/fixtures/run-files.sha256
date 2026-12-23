@@ -173,6 +173,7 @@
 # why: 2026-12-22 f6923f01c4aabd39 the captain's event record gives ready_seconds as seconds from the decision's start, not the monotonic clock's raw reading; deck_line.py writes a read receipt for a told its fairway's log holds, once. Deliberate, and the same on every platform
 # why: 2026-12-22 542799aea4c900f3 deck_line.py writes a stowed line by command; the captain parks a slice on its session's own cruise: parked: line instead of running it again; the read test and ready_seconds as before. Deliberate, and the same on every platform
 # why: 2026-12-23 60ed491549d487c4 check-model accepts a state-change slice that opens with the view its screen shows
+# why: 2026-12-23 9c5c49dfbacf17f7 check-model owes folds at planned for a command on an event log
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -241,8 +242,6 @@
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  event-modelling-postgres-toy-serve  scripts/agents/feature_stages.py
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-memory-none  scripts/agents/feature_stages.py
 281ba6cdc9cf6ead70690447ba735e147e36d961c59c01e399d9d8b514958da0  standard-postgres-toy-serve  scripts/agents/feature_stages.py
-2b7b4c7eed59aa222cd8cf3b0033d64e1dbbec8d0fa6fedf22247fbbe5932858  event-modelling-memory-none  scripts/event-model/validate.ts
-2b7b4c7eed59aa222cd8cf3b0033d64e1dbbec8d0fa6fedf22247fbbe5932858  event-modelling-postgres-toy-serve  scripts/event-model/validate.ts
 3253eac67afc9d9d97119ef3553ba04b15703fa450923a5a0a5523002ee15bdf  event-modelling-memory-none  scripts/check-imports.py
 3253eac67afc9d9d97119ef3553ba04b15703fa450923a5a0a5523002ee15bdf  event-modelling-postgres-toy-serve  scripts/check-imports.py
 3253eac67afc9d9d97119ef3553ba04b15703fa450923a5a0a5523002ee15bdf  standard-memory-none  scripts/check-imports.py
@@ -341,10 +340,14 @@
 5a4dd874d510d052730d3f923b00ff4d8b9baebcc20424c83778ae48b47a762a  standard-postgres-toy-serve  scripts/agents/launch.py
 62df8776b0632572acdf87f5f0cfff437156dc191ad28282b27149ade66c3874  event-modelling-memory-none  scripts/event-model/board-plan.ts
 62df8776b0632572acdf87f5f0cfff437156dc191ad28282b27149ade66c3874  event-modelling-postgres-toy-serve  scripts/event-model/board-plan.ts
+62f266c8b410bea6df3ed9fa612e4a8300ed72f2b121739580d13c4c804e89b1  event-modelling-memory-none  scripts/event-model/validate.ts
+62f266c8b410bea6df3ed9fa612e4a8300ed72f2b121739580d13c4c804e89b1  event-modelling-postgres-toy-serve  scripts/event-model/validate.ts
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  event-modelling-memory-none  scripts/check-slice-scope.py
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  event-modelling-postgres-toy-serve  scripts/check-slice-scope.py
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  standard-memory-none  scripts/check-slice-scope.py
 66257017e3332ecfe874a3fb909d66d2c7df5701cde8844a5a5aa7fab892f624  standard-postgres-toy-serve  scripts/check-slice-scope.py
+66cd8754c9b6a4d6853db8e7410852d27783644669ee02eddc899f5d0c60f2fc  event-modelling-memory-none  scripts/event-model/check.py
+66cd8754c9b6a4d6853db8e7410852d27783644669ee02eddc899f5d0c60f2fc  event-modelling-postgres-toy-serve  scripts/event-model/check.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-memory-none  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  event-modelling-postgres-toy-serve  scripts/test_benchmark.py
 6b1af959893a9407e594a403592af193b4259ac4468466f76818004419177006  standard-memory-none  scripts/test_benchmark.py
@@ -617,8 +620,6 @@ f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  event-modellin
 f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  event-modelling-postgres-toy-serve  scripts/extensions/elected.py
 f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  standard-memory-none  scripts/extensions/elected.py
 f001587374ca3877dfcf4b474ac36b2a679f5d716eff79d68eeb4483f8adc807  standard-postgres-toy-serve  scripts/extensions/elected.py
-f086099b1765e753c3f46306852f1b6fba50394ae5b4b50c9a1c10ed6166c6c9  event-modelling-memory-none  scripts/event-model/check.py
-f086099b1765e753c3f46306852f1b6fba50394ae5b4b50c9a1c10ed6166c6c9  event-modelling-postgres-toy-serve  scripts/event-model/check.py
 f0a03bbf670a0bff9996ce80b288b480c1d2a86140c424e0adc942e7f1264270  event-modelling-memory-none  scripts/agents/tool_event.py
 f0a03bbf670a0bff9996ce80b288b480c1d2a86140c424e0adc942e7f1264270  event-modelling-postgres-toy-serve  scripts/agents/tool_event.py
 f0a03bbf670a0bff9996ce80b288b480c1d2a86140c424e0adc942e7f1264270  standard-memory-none  scripts/agents/tool_event.py

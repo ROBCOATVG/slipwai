@@ -6,6 +6,8 @@ the offer away until the next version. The update runs, ends as one commit that 
 project back on the commit it stood at. Pushed, the card is gone. A merge stopped at conflicts is Cancel-able back
 to where it began, and once every conflict is settled the card asks to keep it; a file still holding markers is
 refused, and kept, the update is committed and the migration run once more. Each state's card says what it is.
+After the merge the project's agent runs `/catch-up` (stood in for here by a script that writes what it found):
+Push is held until it has run and passed, and Run catch-up runs it on an update it did not follow.
 """
 from __future__ import annotations
 
@@ -30,6 +32,19 @@ MERGES = [sys.executable, "-c", (
     "import subprocess as s, pathlib as p; p.Path('Makefile').write_text('all:\\n\\tupdated\\n'); "
     "s.run(['git','add','-A'],check=True); s.run(['git','commit','-qm','Migrate demo to slipwai'],check=True)")]
 NOTHING = [sys.executable, "-c", "pass"]
+
+
+def catching(result: str):
+    """The agent's `/catch-up`, stood in for: a session that writes what it found, as the agent is asked to."""
+    from slipwai.init_run import Step
+
+    def stand_in(root: Path) -> Step:
+        def session(fitting) -> int:
+            (run_dir(root) / update.CAUGHT).write_text(f"Result: {result}\n- checked the agent files\n",
+                                                       encoding="utf-8")
+            return 0
+        return Step([], "Catching up…", lambda code: "", "update-catch-up", session=session)
+    return stand_in
 
 
 def git(root: Path, *arguments: str) -> str:
@@ -63,9 +78,10 @@ class UpdateTest(unittest.TestCase):
         update.RUNNING.clear()
         self.root = project()
         self.addCleanup(update.RUNNING.clear)
-        patch = mock.patch("slipwai.voyage.fleet_running", return_value=False)
-        patch.start()
-        self.addCleanup(patch.stop)
+        for patch in (mock.patch("slipwai.voyage.fleet_running", return_value=False),
+                      mock.patch.object(update, "catch_up_session", catching("passed"))):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def test_a_project_behind_is_offered_and_one_with_uncommitted_work_is_held(self) -> None:
         self.assertEqual(update.phase(self.root), "offered")
@@ -123,7 +139,7 @@ class UpdateTest(unittest.TestCase):
         with mock.patch.object(update, "MIGRATE", NOTHING):
             fitting = update.start(self.root)
             finished(fitting)
-        self.assertIn("Nothing to update", fitting.said()["lines"][-1])
+        self.assertTrue(any("Nothing to update" in line for line in fitting.said()["lines"]))
         self.assertEqual(update.phase(self.root), "", "not offered again for this version")
         self.assertEqual(git(self.root, "rev-parse", "HEAD"), before)
 
@@ -152,6 +168,37 @@ class UpdateTest(unittest.TestCase):
         git(self.root, "commit", "-qam", "mine")
         subprocess.run(["git", "merge", "--no-edit", "factory"], cwd=self.root, capture_output=True, check=False)
         return git(self.root, "rev-parse", "HEAD")
+
+    def test_catch_up_runs_after_the_merge_and_push_waits_for_it_to_pass(self) -> None:
+        with mock.patch.object(update, "MIGRATE", MERGES):
+            finished(update.start(self.root))
+        self.assertEqual(update.caught(self.root), ("passed", ["checked the agent files"]))
+        self.assertIn("Catch-up passed", update_card.card(self.root))
+        (run_dir(self.root) / update.CAUGHT).write_text("Result: failing\n- make verify fails\n", encoding="utf-8")
+        with self.assertRaises(ValueError) as refused:
+            update.push(self.root)
+        self.assertIn("failing", str(refused.exception))
+        (run_dir(self.root) / update.CAUGHT).unlink()
+        with self.assertRaises(ValueError) as refused:
+            update.push(self.root)
+        self.assertIn("hasn't run", str(refused.exception))
+        self.assertIn("Held until catch-up passes", update_card.card(self.root))
+
+    def test_run_catch_up_runs_it_on_an_update_it_did_not_follow(self) -> None:
+        with mock.patch.object(update, "MIGRATE", MERGES), \
+                mock.patch.object(update, "catch_up_session", lambda root: None):
+            finished(update.start(self.root))
+        self.assertIsNone(update.caught(self.root))
+        with mock.patch.object(update, "catch_up_session", catching("changed")):
+            finished(update.catch_up(self.root))
+        self.assertEqual((update.caught(self.root) or ("",))[0], "changed")
+        self.assertEqual(update.phase(self.root), "updated")
+
+    def test_catch_up_is_told_to_commit_its_own_work_and_never_push(self) -> None:
+        said = update.catch_up_prompt()
+        self.assertIn("commands/catch-up.md", said)
+        self.assertIn("never push", said)
+        self.assertIn(update.CAUGHT, said)
 
     def test_conflicts_are_said_and_cancel_puts_the_project_back(self) -> None:
         mine = self.conflicted()

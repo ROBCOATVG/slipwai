@@ -15,6 +15,8 @@ from .page_shell import esc
 from .project_update import (
     RUNNING,
     back,
+    catch_up,
+    caught,
     changes,
     commit_and_start,
     git,
@@ -89,9 +91,10 @@ def card(root: Path, bench: Any = None) -> str:
                       + '<span class="empty">About a minute. The fleet stays stopped while it runs.</span>')
                    + "</div>"))
         return frame("Update available", "lacking", versions, body)
-    if state in ("updating", "resolving"):
+    if state in ("updating", "resolving", "catching-up"):
         lines = (running(root) or Fitting(root)).said()["lines"][-8:]
-        title = "Updating" if state == "updating" else "The agent is settling the conflicts"
+        title = {"updating": "Updating", "resolving": "The agent is settling the conflicts",
+                 "catching-up": "Catching up"}[state]
         return frame(title, "working", versions,
                      f"<h2>{esc(title)} to slipwai {esc(VERSION)}</h2>"
                      f'<pre class="said">{esc(chr(10).join(lines))}</pre>'
@@ -121,21 +124,42 @@ def card(root: Path, bench: Any = None) -> str:
                      "file in full</a>" + button("cancel", "Cancel the update", "danger") + "</div>"
                      '<p class="empty">Keep the update commits it on this machine; it is pushed only when you say.</p>')
     if state == "updated":
-        return frame("Updated", "good", f'<span class="mono">now on {esc(VERSION)} · commit '
-                     f'{esc(head(root)[:7])}, not pushed</span>',
-                     f"<h2>{esc(root.name)} is up to date.</h2>"
-                     "<p class=\"empty\">The update is a commit on this machine only. Pushing it changes the pipeline "
-                     "and the infrastructure, so it starts a deploy.</p><div class=\"update-do\">"
-                     + button("push", "Push and deploy") + '<a class="update-link" href="/update/notes">Read the '
-                     "catch-up notes</a>" + button("undo", "Undo the update", "danger") + "</div>"
-                     "<p class=\"empty\">Not pushing now is fine: the update goes with the fleet's next push. Undo "
-                     "stays here until it's pushed.</p>")
+        return updated(root, bench)
     fitting = RUNNING.get(root.resolve())
     lines = fitting.said()["lines"][-6:] if fitting is not None else []
     return frame("The update didn't finish", "conflicted", versions,
                  "<h2>Nothing was changed.</h2>"
                  f'<pre class="said">{esc(chr(10).join(lines))}</pre><div class="update-do">'
                  + button("undo", "Clear this and offer it again", "plain") + "</div>")
+
+
+def updated(root: Path, bench: Any = None) -> str:
+    """Updated, not pushed: what catch-up found, and Push held until it has run and passed."""
+    found = caught(root)
+    result, lines = found if found is not None else ("", [])
+    from .stage_session import launchable  # noqa: PLC0415
+    agent = launchable(root) is not None
+    said = {"passed": "Catch-up passed: nothing needed changing, and the project's checks pass.",
+            "changed": "Catch-up changed what the update asked for, and the project's checks pass. "
+                       "What it did is below, as a commit of its own.",
+            "failing": "Catch-up finished, but something still fails. Push is held until it passes.",
+            "": "Catch-up hasn't run on this update yet. It works through what the newer slipwai asks of this "
+                "project's own code, and Push is held until it passes."}[result]
+    off = "" if result in ("passed", "changed") else "Held until catch-up passes."
+    again = ("" if result in ("passed", "changed") or not agent else
+             button("catch-up", "Run catch-up" if not result else "Run catch-up again"))
+    return frame("Updated", "good" if not off else "paused",
+                 f'<span class="mono">now on {esc(VERSION)} · commit {esc(head(root)[:7])}, not pushed</span>',
+                 f"<h2>{esc(root.name)} is up to date.</h2><p>{esc(said)}</p>"
+                 + (f'<ul class="update-list">{rows([(one, "") for one in lines])}</ul>' if lines else "")
+                 + ("" if agent or not off else '<p class="empty">This board cannot run the project\'s agent, so '
+                    "run <code>/catch-up</code> in the project before pushing.</p>")
+                 + '<p class="empty">The update is on this machine only. Pushing it changes the pipeline and the '
+                 'infrastructure, so it starts a deploy.</p><div class="update-do">' + again
+                 + button("push", "Push and deploy", off=off) + '<a class="update-link" href="/update/notes">Read '
+                 "the catch-up notes</a>" + button("undo", "Undo the update", "danger") + "</div>"
+                 "<p class=\"empty\">Not pushing now is fine: the update goes with the fleet's next push. Undo "
+                 "stays here until it's pushed, and takes catch-up's changes back with it.</p>")
 
 
 def committable(root: Path, bench: Any = None) -> str:
@@ -202,7 +226,7 @@ function alertLine(button, words) {
   setInterval(async () => {
     try {
       const now = await (await fetch('/update.json')).json();
-      if (now.phase !== 'updating' && now.phase !== 'resolving') location.reload();
+      if (!['updating', 'resolving', 'catching-up'].includes(now.phase)) location.reload();
     }
     catch (fault) { /* the board restarting: the next tick asks again */ }
   }, 2000);
@@ -234,19 +258,21 @@ def route_get(bridge: Any, where: str, query: str) -> bool:
 
 
 def route_post(bridge: Any, where: str, held_: dict) -> bool:
-    """The card's presses: `/update/<start|commit-start|put-away|resolve|cancel|keep|undo|push>`."""
+    """The card's presses: `/update/<start|commit-start|put-away|resolve|catch-up|cancel|keep|undo|push>`."""
     if not where.startswith("/update/"):
         return False
     action, root = where.removeprefix("/update/"), bridge.root
     lines = bridge.fitting.said()["lines"] if bridge.fitting else None
     try:
-        if action in ("start", "commit-start", "resolve", "keep"):
+        if action in ("start", "commit-start", "resolve", "keep", "catch-up"):
             bridge.fitting = {"start": lambda: start(root, lines, bridge.bench),
                               "commit-start": lambda: commit_and_start(root, lines, bridge.bench),
                               "resolve": lambda: resolve(root, lines),
-                              "keep": lambda: keep(root, lines)}[action]()
+                              "keep": lambda: keep(root, lines),
+                              "catch-up": lambda: catch_up(root, lines, bridge.bench)}[action]()
             said = {"start": "updating", "commit-start": "committed the work so far; updating",
-                    "resolve": "settling the conflicts", "keep": "keeping the update"}[action]
+                    "resolve": "settling the conflicts", "keep": "keeping the update",
+                    "catch-up": "catching up"}[action]
         elif action in ("cancel", "undo"):
             said = back(root)
         elif action == "push":

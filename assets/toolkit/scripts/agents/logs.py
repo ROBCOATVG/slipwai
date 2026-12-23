@@ -25,7 +25,8 @@ upgrade rather than guessing which fields moved. Silently skipping a line it cou
 log that is missing events look exactly like a log of a run that did not have them, and that is the failure
 this file exists to prevent.
 """
-# budget: 745 — a need's, a question's and a park's plain line (#172), and the one rule for whether a
+# budget: 765 — where a slice's worktree lives (`slice_places`, which both runtimes ask);
+# a need's, a question's and a park's plain line (#172), and the one rule for whether a
 # question is still open, which the board, the captain and clearance all ask; a person's mend-again and its receipt;
 # where a run's state lives (`run_dir`, which both runtimes ask), the trunk mender's kinds,
 # the park record (cause, until, needs, then) and the shape each field is held to, beside the whole

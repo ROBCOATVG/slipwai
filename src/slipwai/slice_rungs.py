@@ -32,14 +32,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .example_map_source import card_line
-from .logs import Entry
-
-
-def slice_places(root: Path, slice_id: str) -> tuple[Path, Path]:
-    """Where a slice's worktree may be, as the project's own `scripts/agents/logs.py` says: made now in
-    `.<project>_slices/<slice id>` beside the checkout, and before 2.3.1 as `<project>-<slice id>` there."""
-    return root.parent / f".{root.name}_slices" / slice_id, root.parent / f"{root.name}-{slice_id}"
-
+from .logs import Entry, slice_places
 
 #: Rung, the word on the chip, and what moves a slice onto it: a line in its log, or a file on its branch.
 #: The numbers are the captain's `LOG_RUNGS` and `FILE_RUNGS`, so the board and the captain rank alike.

@@ -1,4 +1,4 @@
-MINOR
+PATCH
 
 **A slice's worktree is made in a hidden folder of its project's own, not beside it.** The fleet used to
 check each slice out as `<project>-<slice id>` next to the project, so a folder of projects, and a hosted

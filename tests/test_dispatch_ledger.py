@@ -224,14 +224,14 @@ class LedgerTest(unittest.TestCase):
         """So the slice branch commits it, and it rides in the pull request that lands the slice."""
         self.chart()
         self.flown(True)
-        worktree = self.root.parent / "project-SB1"
-        worktree.mkdir()
+        worktree = self.root.parent / ".project_slices/SB1"
+        worktree.mkdir(parents=True)
         (worktree / ".git").write_text("gitdir: elsewhere\n", encoding="utf-8")
         self.assertEqual(self.run_it().returncode, 0)
         copied = worktree / ".slipwai/dispatch/036-shared/SB1.jsonl"
         self.assertTrue(copied.is_file(), "the worktree has no line")
         self.assertEqual(json.loads(copied.read_text(encoding="utf-8")), self.ledger("SB1")[0])
-        self.assertFalse((self.root.parent / "project-SB2/.slipwai").exists())
+        self.assertFalse((self.root.parent / ".project_slices/SB2/.slipwai").exists())
 
     def test_every_line_says_which_machine_and_which_harness_wrote_it(self) -> None:
         self.chart()

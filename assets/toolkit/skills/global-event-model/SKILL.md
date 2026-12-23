@@ -44,7 +44,7 @@ complete.
 |---|---|
 | A slice is discovered in conversation | add it with `status: proposed` |
 | The modelling session settles it | `status: modelled`, and name the `actor` — and, with more than one service in `project.json`, the `service` that owns it |
-| the installed Spec Kit plan command covers it | `status: planned`, and name what the append is guarded by — the `stream`, or a tag `guard` |
+| the installed Spec Kit plan command covers it | `status: planned`, and name what the append is guarded by — the `stream`, or a tag `guard` — and, on an event-sourced service, what each command reads back before deciding: `folds`, `[]` where it decides from its input alone |
 | The slice ships | `status: implemented`, and fill in `gwt` and `code` |
 | You find behaviour the code already has and the model never designed | `status: observed`, with `gwt` and `code` pointing at what is there. Only on a service `project.json` records `"generated": false` |
 | An `observed` slice is rebuilt on the method's own terms | `status: implemented` — that is a slice of work, not an edit to this field |
@@ -65,6 +65,62 @@ diagrams and the browsable page on demand; they are not committed, and the pages
 
 Append to `slices:` — **order in the file is order on the timeline**, so a new slice normally goes last.
 Within `frames`, order is causal order.
+
+**Tell it as a story.** The timeline is read left to right, like a storyboard: each screen appears at the
+moment a person meets it. So a screen a person acts on is drawn with the view it shows *as it stands then* —
+a state-change slice may open with that read model, `rmo → ui → cmd → evt+`, with `shows` naming the events
+that changed the view since it was last shown (the first time, what it holds by then):
+
+```yaml
+  - id: S5
+    name: Like a post
+    pattern: state-change
+    shows: [ReplySent]                 # what changed the feed since the reader last saw it
+    frames:
+      - { type: rmo, name: FeedPosts, data: "Maya's lunch post, 1 reply, 0 likes" }
+      - { type: ui,  name: ColleagueFeed, data: "Jules taps Like on Maya's lunch post" }
+      - { type: cmd, name: LikePost, data: "postId p-7f3a, colleagueId 2342" }
+      - { type: evt, name: PostLiked, data: "postId p-7f3a, colleagueId 2342, likedAt …" }
+```
+
+The same view is drawn again further on, as it stands later — after the like, with the like in it. It is
+still **defined once**, by its own `state-view` slice, which `reads` every event it folds and so sits after
+the last of them: that slice is the one specified and built. A view shown in a state-change slice is no work
+of that slice's, and `check-model` holds it honest: the view must be one a state-view or automation slice
+defines (`shown-view-is-defined`), and it shows only events that slice reads (`shows-what-the-view-reads`)
+raised earlier on the timeline (`shows-earlier-slice`). A screen nobody acts on — a list someone reads — is
+the state-view slice's own `ui`, and needs no showing of its own.
+
+**Something arriving from outside is a translation, not a screen.** A person signing in, a webhook, a
+nightly file: the system learns a fact it did not decide. Draw it as `evt(external) → pcr → cmd → evt+`,
+never as a screen that issues a command nobody presses — a sign-in the front door reports is an external
+event (`ColleagueArrived`).
+
+**A translation's processor maps; it never decides from state.** "No account yet, so open one" is a
+decision from state, and a processor has nothing to read state from but a read model, which lags: two first
+requests at once would both see no account and open two. So the processor turns every arrival into one
+command (`RecordArrival`), and the command decides against its own stream — no account opens one, a new
+name renames it, the same name changes nothing — listing each event it may append. A decision that has to
+find its work by looking across many streams over time is an automation, with its todo list as the read
+model (`rmo → pcr → cmd → evt+`); a decision about one thing's own rules is that thing's command.
+
+```yaml
+  - id: S1
+    name: Keep a colleague's account in step with the front door
+    pattern: translation
+    stream: colleague-{colleagueId}    # where "one account per GitHub id" is checked
+    folds: [ColleagueJoined, ColleagueRenamed]   # what RecordArrival reads back before it decides
+    frames:
+      - { type: evt, name: ColleagueArrived, external: true, data: "the front door signs Maya in: user id 4815162, username maya-c" }
+      - { type: pcr, name: KeepAccountCurrent, data: "every arrival becomes RecordArrival; it decides nothing" }
+      - { type: cmd, name: RecordArrival, data: "colleagueId 4815162, username maya-c" }
+      - { type: evt, name: ColleagueJoined, data: "first arrival: no account yet" }
+      - { type: evt, name: ColleagueRenamed, data: "a later arrival under a new name" }
+```
+
+Its Given/When/Then has three cases, one per outcome: no account yet, a new name, and the same name (no event).
+Name in `folds` what a command decides from, whenever it decides from more than its input: it is the state
+the builder loads, and the place the reader sees why no read model is needed.
 
 ```yaml
   - id: S7
@@ -233,7 +289,7 @@ was built is the drift these two rules exist to refuse.
 
 | Pattern | Frames | `reads` | `materialisation` |
 |---|---|---|---|
-| `state-change` | `ui\|pcr → cmd → evt+` | **none** | none — it has no read model |
+| `state-change` | `rmo? → ui → cmd → evt+` | **none** — a view it opens with is named in `shows` | none — the view it shows is built by its own slice |
 | `state-view` | `rmo → ui?` | required | required at `planned`: `live`, `inline` or `async` |
 | `automation` | `rmo → pcr → cmd → evt+` | required | required at `planned`, and never `live` |
 | `translation` | `evt(external) → pcr → cmd → evt+` | none | none |

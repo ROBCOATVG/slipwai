@@ -78,7 +78,12 @@ const GRAMMARS: Readonly<Record<Model['slices'][number]['pattern'], readonly Exp
   // distinction between the two patterns, and allowing `pcr` here erased it: a five-step process manager
   // modelled as five unrelated state-change slices passed every gate, forced a human actor onto commands
   // no human issues, and left the causal chain recorded nowhere but prose inside a label.
+  //
+  // It may open with the read model that UI shows, as it stands at this point in the story — the view a
+  // person looks at before they act. The view is defined and built by its own state-view slice; here it is
+  // only shown, with `shows` naming the events it has folded by now (`shown-view-*` below).
   'state-change': [
+    { types: ['rmo'], quantifier: 'optional', describe: 'optionally the read model the UI shows, as it stands here' },
     { types: ['ui'], quantifier: 'one', describe: 'the UI that issues the command' },
     { types: ['cmd'], quantifier: 'one', describe: 'exactly one command' },
     { types: ['evt'], quantifier: 'oneOrMore', describe: 'the event(s) it appends' },
@@ -287,6 +292,82 @@ function streamInvariants(model: Model): Violation[] {
   return violations;
 }
 
+/**
+ * A view drawn again where the story needs it: the read model a state-change slice opens with. It has to be
+ * a view the model defines — a state-view or automation slice's read model, anywhere on the timeline — and
+ * it shows only what has happened by this point: each of its `shows` — what changed it since it was last
+ * shown — is an event its defining slice folds, raised by a slice earlier than this one. Showing it is free: the defining slice is where it is built.
+ */
+function shownView(model: Model, slice: Slice, producers: Map<string, NumberedFrame>): Violation[] {
+  const shows = slice.shows ?? [];
+  const first = slice.frames[0];
+  const opens = slice.pattern === 'state-change' && first?.type === 'rmo';
+  if (!opens) {
+    return shows.length === 0
+      ? []
+      : [{
+          slice: slice.id,
+          rule: 'shows-needs-a-shown-view',
+          message:
+            '`shows` names what the read model a state-change slice opens with has folded by this point. ' +
+            'This slice opens with no read model, so there is nothing for it to describe — remove it, or ' +
+            'open the slice with the view its screen shows',
+        }];
+  }
+  const violations: Violation[] = [];
+  const defining = model.slices.find(
+    (other) =>
+      (other.pattern === 'state-view' || other.pattern === 'automation') &&
+      other.frames.some((frame) => frame.type === 'rmo' && frame.name === first.name),
+  );
+  if (defining === undefined) {
+    violations.push({
+      slice: slice.id,
+      rule: 'shown-view-is-defined',
+      message:
+        `opens with ${first.name}, which no state-view or automation slice defines. A view is drawn again ` +
+        'wherever the story needs it, but it is specified and built once — add the state-view slice that ' +
+        'folds it, after the events it reads, or name the view that already does',
+    });
+  }
+  if (shows.length === 0) {
+    violations.push({
+      slice: slice.id,
+      rule: 'shown-view-shows',
+      message:
+        `opens with ${first.name} but names no \`shows\`: the events that changed that view since it was ` +
+        'last shown, which are the arrows into it — a view drawn from nothing tells the reader nothing ' +
+        'about where its rows came from',
+    });
+  }
+  const index = model.slices.indexOf(slice);
+  for (const name of shows) {
+    const producer = producers.get(name);
+    const producerIndex = producer === undefined ? -1 : model.slices.findIndex((s) => s.id === producer.sliceId);
+    if (producer === undefined || producerIndex >= index) {
+      violations.push({
+        slice: slice.id,
+        rule: 'shows-earlier-slice',
+        message:
+          `shows \`${name}\`, which ${producer === undefined ? 'no slice produces' : `${producer.sliceId} ` +
+          'produces, and that is not earlier on the timeline'}. A view shown here holds only what has ` +
+          'happened by now; what comes later is shown later',
+      });
+    }
+    if (defining !== undefined && !(defining.reads ?? []).includes(name)) {
+      violations.push({
+        slice: slice.id,
+        rule: 'shows-what-the-view-reads',
+        message:
+          `shows \`${name}\`, which ${defining.id} — where ${first.name} is defined — does not read. A view ` +
+          'shown again holds the same facts as the view it is, only fewer of them; add it to that slice\'s ' +
+          '`reads` if the view needs it',
+      });
+    }
+  }
+  return violations;
+}
+
 export function validate(model: Model, workspace: Workspace): Violation[] {
   const violations: Violation[] = [];
   const frames = numberFrames(model);
@@ -370,6 +451,8 @@ export function validate(model: Model, workspace: Workspace): Violation[] {
           'stream. If it genuinely needs a projection first, that projection is its own state-view slice',
       });
     }
+
+    violations.push(...shownView(model, slice, producers));
 
     if ((slice.pattern === 'state-view' || slice.pattern === 'automation') && reads.length === 0) {
       violations.push({
@@ -794,6 +877,26 @@ export function validate(model: Model, workspace: Workspace): Violation[] {
           'whose version the append carries, or `guard`, a boundary drawn over tags. Both are consistency ' +
           'boundaries and therefore concurrency ceilings; changing either later migrates the one thing ' +
           'that cannot be migrated, which is why the answer is owed here and not at the first conflict',
+      });
+    }
+
+    // What a command decides from, said before it is built. Left out, the builder guessed the state a
+    // decision loads, and a reader of the model could not tell a command that reads its own history from one
+    // that should have had a view. `folds: []` is an answer: the command decides from its input alone. Only
+    // on a log: a service that keeps current state reads its row, and `folds` is refused there below.
+    if (
+      sourced &&
+      rank >= STATUS_ORDER.planned &&
+      slice.pattern !== 'state-view' &&
+      slice.folds === undefined
+    ) {
+      violations.push({
+        slice: slice.id,
+        rule: 'folds-before-planning',
+        message:
+          'a planned slice that issues a command names in `folds` what that command reads back from its own ' +
+          'stream before it decides — `folds: []` where it decides from its input alone. It is the state the ' +
+          'builder loads, and where a reader sees why no read model is needed',
       });
     }
 

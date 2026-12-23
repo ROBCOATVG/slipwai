@@ -41,7 +41,7 @@ tightening rather than trusting it:
 |---|---|---|
 | `proposed` | discovered in conversation, not yet agreed | its pattern and frames |
 | `modelled` | the modelling session settled it | an `actor` for state-change and state-view slices, and the `service` that owns it once `project.json` lists more than one |
-| `planned` | a plan covers it | what a state-change slice's append is guarded by — `stream` or a tag `guard`, the consistency boundary either way; `materialisation` for a state-view or automation slice — where its read model lives |
+| `planned` | a plan covers it | what a state-change slice's append is guarded by — `stream` or a tag `guard`, the consistency boundary either way; `materialisation` for a state-view or automation slice — where its read model lives; and, on an event-sourced service, `folds` for every slice that issues a command — what it reads back from its own stream before deciding, `[]` where it decides from its input alone (`folds-before-planning`) |
 | `implemented` | it ships | `gwt` and `code` that exist, and events that appear in the source |
 
 That last row is the one that keeps the diagram honest. Rename an event in the code and leave the model
@@ -75,6 +75,7 @@ slices:
     actor: Customer
     service: ordering              # a key of project.json's deployables — which service the code lives in
     stream: order-{orderId}
+    folds: [OrderPlaced]           # what PlaceOrder reads back first: a resent key is already placed. Owed from `planned`
     spec: specs/001-ordering/spec.md
     gwt: specs/001-ordering/slices/S1.md
     code:
@@ -107,7 +108,9 @@ slices:
       - { type: ui,  name: OrderConfirmation }
 ```
 
-**Slice order is timeline order.** S1 renders to the left of S2 because it comes first in the file.
+**Slice order is timeline order.** S1 renders to the left of S2 because it comes first in the file. Read
+it as a story: a screen a person acts on is drawn with the view it shows as it stands then, and the same
+view is drawn again later as it stands later — defined once, by its own state-view slice (`shows`, below).
 
 **Frame order is causal order.** Within a slice, each box is caused by the one before it.
 
@@ -238,7 +241,7 @@ forbids:
 
 | Pattern | Frames | Also required |
 |---|---|---|
-| `state-change` | `ui → cmd → evt+` | no `reads` — a command takes user input and folds events under the same guard it appends with, never a maintained view |
+| `state-change` | `rmo? → ui → cmd → evt+` | no `reads` — a command takes user input and folds events under the same guard it appends with, never a maintained view. It may open with the view its screen shows, as it stands at that point in the story, with `shows` naming what changed it since it was last shown; that view is defined and built by its own state-view slice |
 | `state-view` | `rmo → ui?` | `reads` — the events the fold is built from, and `materialisation` once planned — where the view lives |
 | `automation` | `rmo → pcr → cmd → evt+` | `reads` — what triggers it. All four boxes, or it is not an automation. `materialisation` may not be `live`: a todo list is persisted |
 | `translation` | `evt(external) → pcr → cmd → evt+` | the first frame carries `external: true` |

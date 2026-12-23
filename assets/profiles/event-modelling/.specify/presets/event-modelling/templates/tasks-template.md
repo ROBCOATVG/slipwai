@@ -128,7 +128,8 @@ concurrency ceiling and MUST be explicit, not incidental]
 ### The model first
 
 - [ ] T032 [US1] Confirm this slice in `docs/event-model/model.yaml`: its frames in causal order, its
-      `reads`, its `stream`, `gwt` pointing at `specs/<feature>/slices/<id>/examples.md`, and
+      `reads`, its `stream`, its `folds` (what the command reads back from its own stream before it decides;
+      `[]` where it decides from its input alone — owed at `planned` on an event-sourced service), `gwt` pointing at `specs/<feature>/slices/<id>/examples.md`, and
       `status: planned`. Run `make model && make check-model` and commit the regenerated diagram. **Do this
       before the first increment** — the event names asserted below are the names the model carries, and
       reconciling them afterwards means renaming events that are already written. `check-model` refuses

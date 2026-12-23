@@ -63,6 +63,7 @@ def slice_of(service: str, **over: object) -> dict:
         "actor": "customer",
         "gwt": ["docs/event-model/model.yaml"],
         "code": ["docs/event-model/model.yaml"],
+        "folds": [],  # decides from its input alone: owed at `planned` on a log, and harmless on a row
         # One event name per service: two slices producing the same event is its own finding, and this
         # suite is about the rung rather than about that one.
         "frames": [

@@ -172,6 +172,7 @@
 # why: 2026-12-21 86527dea3c61c0a8 models.py says a profile with no model of its own runs on the host model, and never that it is not mapped
 # why: 2026-12-22 f6923f01c4aabd39 the captain's event record gives ready_seconds as seconds from the decision's start, not the monotonic clock's raw reading; deck_line.py writes a read receipt for a told its fairway's log holds, once. Deliberate, and the same on every platform
 # why: 2026-12-22 542799aea4c900f3 deck_line.py writes a stowed line by command; the captain parks a slice on its session's own cruise: parked: line instead of running it again; the read test and ready_seconds as before. Deliberate, and the same on every platform
+# why: 2026-12-23 b5e6c81899cd18b2 The model page is published only where GitHub Pages is on
 
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-memory-none  .githooks/pre-push
 05f4cadaa836b0e46623199b91678eda668f8c87a765cb66a6f09417c0fe4765  event-modelling-postgres-toy-serve  .githooks/pre-push
@@ -203,12 +204,12 @@
 133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  event-modelling-postgres-toy-serve  scripts/agents/landing.py
 133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  standard-memory-none  scripts/agents/landing.py
 133781fff374115fc8470e66bb6a77edfd1537616ad83a9930fb4491182edd70  standard-postgres-toy-serve  scripts/agents/landing.py
-17dc97f2c6ef9bb331bc601288f6cb1a4721f3c66482d62db23ca8a1cccb81a0  event-modelling-memory-none  .github/workflows/event-model.yml
-17dc97f2c6ef9bb331bc601288f6cb1a4721f3c66482d62db23ca8a1cccb81a0  event-modelling-postgres-toy-serve  .github/workflows/event-model.yml
 18a9d55eea86fbd523234ed28dc37bfca50dde0138ec14e258ae33d557c62037  event-modelling-memory-none  scripts/agents/forge_ci.py
 18a9d55eea86fbd523234ed28dc37bfca50dde0138ec14e258ae33d557c62037  event-modelling-postgres-toy-serve  scripts/agents/forge_ci.py
 18a9d55eea86fbd523234ed28dc37bfca50dde0138ec14e258ae33d557c62037  standard-memory-none  scripts/agents/forge_ci.py
 18a9d55eea86fbd523234ed28dc37bfca50dde0138ec14e258ae33d557c62037  standard-postgres-toy-serve  scripts/agents/forge_ci.py
+1abcd3e6a9240e90de623864127a53a440bbd7be6874a4257c642da9d9552220  event-modelling-memory-none  .github/workflows/event-model.yml
+1abcd3e6a9240e90de623864127a53a440bbd7be6874a4257c642da9d9552220  event-modelling-postgres-toy-serve  .github/workflows/event-model.yml
 1b49c9b9a1e60c42301ae985268e77ba20e3de9f33beff9d587c054b5a927359  event-modelling-memory-none  scripts/extensions/menu.py
 1b49c9b9a1e60c42301ae985268e77ba20e3de9f33beff9d587c054b5a927359  event-modelling-postgres-toy-serve  scripts/extensions/menu.py
 1b49c9b9a1e60c42301ae985268e77ba20e3de9f33beff9d587c054b5a927359  standard-memory-none  scripts/extensions/menu.py

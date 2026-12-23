@@ -16,6 +16,7 @@ from .project_update import (
     RUNNING,
     back,
     changes,
+    commit_and_start,
     git,
     head,
     held,
@@ -28,6 +29,7 @@ from .project_update import (
     resolve,
     running,
     start,
+    uncommitted,
     unmerged,
 )
 from .versions import base
@@ -45,11 +47,19 @@ def plain(owed: str) -> str:
     "Brings the new …" (the card is that command), and each `name` set as code rather than in backticks."""
     first = owed.split(". ")[0].rstrip(".") + "."
     first = re.sub(r"^`slipwai migrate` (\w)", lambda found: found.group(1).upper(), first)
-    return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(first))
+    return coded(first)
+
+
+def coded(text: str) -> str:
+    """`text` escaped, with each `name` in it set as code rather than in backticks."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(text))
 
 
 def rows(pairs: list[tuple[str, str]], shown: bool = False) -> str:
-    return "".join(f'<li><span>{esc(left)}</span><span class="empty">{right if shown else esc(right)}</span></li>'
+    """A list's rows; `shown`: both columns are HTML already, which the offered list's are."""
+    def html(text: str) -> str:
+        return text if shown else esc(text)
+    return "".join(f'<li><span>{html(left)}</span><span class="empty">{html(right)}</span></li>'
                    for left, right in pairs)
 
 
@@ -63,7 +73,7 @@ def card(root: Path, bench: Any = None) -> str:
     if state == "offered":
         asking, more, partial = changes(was)
         refused = held(root, bench)
-        listed = [(claim, plain(owed)) for claim, owed in asking]
+        listed = [(coded(claim), plain(owed)) for claim, owed in asking]
         so_far = f" (everything in {base(VERSION)} so far: some you may have already)" if partial else ""
         body = (f"<h2>This project was made by an older slipwai. Update it to pick up "
                 f"{len(asking) or 'its'} change{'' if len(asking) == 1 else 's'} to its own files{esc(so_far)}.</h2>"
@@ -73,10 +83,11 @@ def card(root: Path, bench: Any = None) -> str:
                 f'<ul class="update-list">{rows(listed, shown=True)}</ul>'
                 + (f'<p class="empty">{more} more change{"" if more == 1 else "s"} came with the board itself and '
                    "need nothing from this project.</p>" if more else "")
-                + f'<div class="update-do">{button("start", "Update this project", off=refused)}'
-                + ("" if refused else button("put-away", "Not now", "plain")
-                   + '<span class="empty">About a minute. The fleet stays stopped while it runs.</span>')
-                + "</div>")
+                + (committable(root, bench) if refused and not held(root, bench, committing=True) else
+                   f'<div class="update-do">{button("start", "Update this project", off=refused)}'
+                   + ("" if refused else button("put-away", "Not now", "plain")
+                      + '<span class="empty">About a minute. The fleet stays stopped while it runs.</span>')
+                   + "</div>"))
         return frame("Update available", "lacking", versions, body)
     if state in ("updating", "resolving"):
         lines = (running(root) or Fitting(root)).said()["lines"][-8:]
@@ -127,6 +138,18 @@ def card(root: Path, bench: Any = None) -> str:
                  + button("undo", "Clear this and offer it again", "plain") + "</div>")
 
 
+def committable(root: Path, bench: Any = None) -> str:
+    """Held only by work nobody has committed: the files, and the press that commits them and updates."""
+    files = uncommitted(root)
+    shown = "".join(f"<li><code>{esc(one)}</code></li>" for one in files[:8])
+    more = f'<li class="empty">and {len(files) - 8} more</li>' if len(files) > 8 else ""
+    return (f'<p class="empty">{len(files)} file{"" if len(files) == 1 else "s"} here '
+            f'{"has" if len(files) == 1 else "have"} changes nobody has committed yet, most likely what the last '
+            "steps wrote. They're committed first, as work in progress, so Undo comes back to them and nothing "
+            f'is lost.</p><ul class="update-files">{shown}{more}</ul><div class="update-do">'
+            + button("commit-start", "Commit them and update") + button("put-away", "Not now", "plain") + "</div>")
+
+
 def frame(eyebrow: str, tone: str, versions: str, body: str) -> str:
     return (f'<div class="card update {tone}" id="update-card" data-update-phase="{esc(tone)}">'
             f'<p class="update-eyebrow"><b>{esc(eyebrow)}</b> {versions}</p>{body}</div>')
@@ -146,6 +169,7 @@ STYLE = """
   border-bottom:1px solid var(--rule-2)}
 .update-do{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.update-do button{min-height:40px}
 .update-link{padding:0 6px}
+.update-files{margin:0;padding-left:1.2em;display:grid;gap:2px;font-size:.85rem}
 """
 
 #: A press posts to `/update/<action>` and reloads; while it runs, the card asks every two seconds whether its
@@ -210,17 +234,19 @@ def route_get(bridge: Any, where: str, query: str) -> bool:
 
 
 def route_post(bridge: Any, where: str, held_: dict) -> bool:
-    """The card's presses: `/update/<start|put-away|resolve|cancel|keep|undo|push>`."""
+    """The card's presses: `/update/<start|commit-start|put-away|resolve|cancel|keep|undo|push>`."""
     if not where.startswith("/update/"):
         return False
     action, root = where.removeprefix("/update/"), bridge.root
     lines = bridge.fitting.said()["lines"] if bridge.fitting else None
     try:
-        if action in ("start", "resolve", "keep"):
+        if action in ("start", "commit-start", "resolve", "keep"):
             bridge.fitting = {"start": lambda: start(root, lines, bridge.bench),
+                              "commit-start": lambda: commit_and_start(root, lines, bridge.bench),
                               "resolve": lambda: resolve(root, lines),
                               "keep": lambda: keep(root, lines)}[action]()
-            said = {"start": "updating", "resolve": "settling the conflicts", "keep": "keeping the update"}[action]
+            said = {"start": "updating", "commit-start": "committed the work so far; updating",
+                    "resolve": "settling the conflicts", "keep": "keeping the update"}[action]
         elif action in ("cancel", "undo"):
             said = back(root)
         elif action == "push":

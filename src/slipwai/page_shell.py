@@ -29,7 +29,8 @@ from .brand import MARK, favicon, inline, svg
 from .press_feedback import SCRIPT as PRESS_SCRIPT
 from .press_feedback import STYLE as PRESS_STYLE
 
-# budget: 478 — the waiting groups' chips and their row styles landed here with the rest of the sheet;
+# budget: 480 — the plain word for `abreast` (Fine tune's slices per stream) took one more line;
+# the waiting groups' chips and their row styles landed here with the rest of the sheet;
 # one stylesheet, one document, the bar (held in view) and its two ways back, the four routes an installable
 # page is made of, and the one button state every page shares: a press that waits on something slow saying
 # so in itself, with the seat every page carries. Splitting the stylesheet out would put the look in one file and the
@@ -38,8 +39,9 @@ from .press_feedback import STYLE as PRESS_STYLE
 
 #: The method's word, and the word on the page. The page never shows the left-hand column.
 PLAIN = {
-    "boilers": "Captains at once",
-    "fanout": "Delegates per captain",
+    "boilers": "Slice sessions at once",
+    "abreast": "Slices per stream at once",
+    "fanout": "Helpers per slice",
     "bunker_per_slice": "Budget per slice (k tokens)",
     "bunker_per_day": "Budget per day (k tokens)",
     "stage_scale": "Stage budgets ×",

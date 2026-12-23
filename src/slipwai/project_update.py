@@ -14,8 +14,12 @@ The states, and what moves between them, are here; the card that shows them and 
 - **conflicts** — the merge stopped where the project and the update changed the same lines. Nothing is
   committed. The project's agent may settle them (never committing), or the update is cancelled.
 - **review** — every conflict settled, nothing committed: what the agent did is shown, then Keep or Cancel.
+- **catching-up** — the project's agent running `/catch-up` straight after a clean merge: what the newer
+  factory asks of code it never wrote (`commands/catch-up.md`), done before anything is pushed. What it changed
+  is its own commit, and what it found is written down (`update-catch-up.md`) for the card to show.
 - **updated** — one commit on this machine, not pushed. Pushing it changes the pipeline and the infrastructure,
-  so it starts a deploy, and is a press of its own; until then Undo puts the project back where it was.
+  so it starts a deploy, and is a press of its own, held until catch-up has run and passed; until then Undo
+  puts the project back where it was, catch-up and all. Run catch-up is here for an update it did not follow.
 - **failed** — migrate stopped before it merged; nothing changed, and it says why.
 
 Before anything runs, where the project stood is written down (`update.json` in the run folder), and Undo and
@@ -23,11 +27,13 @@ Cancel go back to exactly that commit, not to whatever `ORIG_HEAD` says by then.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -40,11 +46,16 @@ from .logs import run_dir
 from .run_folder import dirt
 from .versions import base
 
+# budget: 410 — every state of the update, from the offer to catch-up and the push it holds
+
 #: What the update runs, in the project: the board's own slipwai, so the project comes up to exactly this board.
 MIGRATE = [sys.executable, "-m", "slipwai", "migrate"]
 RECORD = "update.json"
 PUT_AWAY = "update-put-away"
 RESOLUTION = "update-resolution.md"
+#: What the agent's `/catch-up` found, written by it: `Result: passed|changed|failing`, then a `- ` line each.
+CAUGHT = "update-catch-up.md"
+RESULTS = ("passed", "changed", "failing")
 #: The fitting each project's update runs as, so the card can show it from a page with no board to ask.
 RUNNING: dict[Path, Fitting] = {}
 MARKERS = re.compile(r"(?m)^(<{7}|>{7}|={7})( |$)")
@@ -70,6 +81,7 @@ def kept(root: Path) -> dict:
 def forget(root: Path) -> None:
     (run_dir(root) / RECORD).unlink(missing_ok=True)
     (run_dir(root) / RESOLUTION).unlink(missing_ok=True)
+    (run_dir(root) / CAUGHT).unlink(missing_ok=True)
 
 
 def merging(root: Path) -> bool:
@@ -141,7 +153,8 @@ def phase(root: Path) -> str:
     record = kept(root)
     fitting = running(root)
     if fitting is not None:
-        return "resolving" if fitting.said()["step"] == "update-resolve" else "updating"
+        return {"update-resolve": "resolving", "update-catch-up": "catching-up"}.get(fitting.said()["step"],
+                                                                                   "updating")
     if merging(root) and record:
         return "conflicts" if unmerged(root) else "review"
     if record and head(root) != record.get("from"):
@@ -188,6 +201,77 @@ def resolve_prompt(files: list[str]) -> str:
     )
 
 
+def caught(root: Path) -> tuple[str, list[str]] | None:
+    """What `/catch-up` found after this update, as (passed|changed|failing, its lines); `None` where it has not
+    run, or ended without saying."""
+    try:
+        text = (run_dir(root) / CAUGHT).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    found = re.search(r"(?im)^\W*result:\W*(passed|changed|failing)\b", text)
+    if found is None:
+        return None
+    lines = [line.lstrip("-* ").strip() for line in text.splitlines() if line.strip().startswith(("-", "*"))]
+    return found.group(1).lower(), lines
+
+
+def catch_up_prompt() -> str:
+    from .stage_session import prompt_for  # noqa: PLC0415 — the edge tier, reached from here only
+    return (
+        f"{prompt_for('catch-up')}\n\nThis project has just been updated to slipwai {VERSION} from the board, "
+        "by a person with no terminal, so this session is the only one that will do the catch-up. Work through "
+        "every section of `.slipwai/run/catch-up.md`, then run `make check-agents` and `make verify`. Fix what "
+        "they fail in this project's own code, keeping what it means. Commit what you changed as one commit of "
+        "its own (never amend, never push, never undo the update's commits). Then write "
+        f"`.slipwai/run/{CAUGHT}`: a first line `Result: passed` (nothing needed changing and everything passes), "
+        "`Result: changed` (you changed something, and everything passes now) or `Result: failing` (something "
+        "still fails), then one line per thing you did or found, starting `- `, in plain words a person who "
+        "does not read code follows, naming what still fails where something does."
+    )
+
+
+def catch_up_session(root: Path) -> Step | None:
+    """`/catch-up` over the protocol, as a step; `None` where this board cannot run the project's agent."""
+    from .stage_session import launchable  # noqa: PLC0415 — the edge tier, reached from here only
+    if launchable(root) is None:
+        return None
+    step = stage_step(root, "catch-up", "", [], "Catching up: the agent works through what the update asks…",
+                      "Catching up: the agent works through what the update asks…", caught_said(root),
+                      "update-catch-up", limit=2400.0, prompt=catch_up_prompt(), done=lambda: caught_said(root)(0),
+                      undone="Catch-up stopped before it finished. Run catch-up again from the card.")
+    return step if step.session is not None else None
+
+
+def caught_said(root: Path) -> Callable[[int], str]:
+    def ended(code: int) -> str:
+        found = caught(root)
+        if not code and head(root) == kept(root).get("from"):
+            return "Nothing merged, so nothing to catch up on."
+        if code or found is None:
+            return "Catch-up stopped before it said what it found. Run catch-up again from the card."
+        return {"passed": "Caught up: nothing needed changing, and the project's checks pass.",
+                "changed": "Caught up: the agent changed what the update asked for, and the checks pass.",
+                "failing": "Catch-up finished, but something still fails. The card says what."}[found[0]]
+    return ended
+
+
+def catch_up_step(root: Path) -> Step | None:
+    """`/catch-up` as the update's last step. After a migration that merged nothing there is nothing to catch up
+    on, and it passes at once; an agent that ends without saying what it found has not caught up."""
+    step = catch_up_session(root)
+    if step is None or step.session is None:
+        return None
+    session = step.session
+
+    def run(fitting: Any) -> int:
+        if head(root) == kept(root).get("from"):
+            return 0
+        (run_dir(root) / CAUGHT).unlink(missing_ok=True)
+        code = session(fitting)
+        return code or (0 if caught(root) is not None else 1)
+    return dataclasses.replace(step, session=run, ended=caught_said(root))
+
+
 def start(root: Path, said: list[str] | None = None, bench: Any = None) -> Fitting:
     """The update, run as the board's step: where the project stands written down first, then `slipwai migrate`."""
     if phase(root) != "offered":
@@ -222,11 +306,28 @@ def launch(root: Path, said: list[str] | None = None) -> Fitting:
         if code == 0 and head(root) == kept(root).get("from"):
             return f"Nothing to update: this project already has everything slipwai {VERSION} writes."
         if code == 0:
-            return f"Updated to slipwai {VERSION}: one commit on this machine, not pushed."
+            return f"Updated to slipwai {VERSION} on this machine, not pushed."
         return ("The update stopped where the project and slipwai changed the same lines; nothing is committed."
                 if merging(root) else f"The update stopped (exit {code}); nothing was changed. Its lines say why.")
-    fitting = Fitting(root, [Step(list(MIGRATE),
-                                  f"Updating this project to slipwai {VERSION}…", ended, "update")], said)
+    steps = [Step(list(MIGRATE), f"Updating this project to slipwai {VERSION}…", ended, "update")]
+    if (catching := catch_up_step(root)) is not None:
+        steps.append(catching)
+    fitting = Fitting(root, steps, said)
+    RUNNING[root.resolve()] = fitting
+    fitting.thread.start()
+    return fitting
+
+
+def catch_up(root: Path, said: list[str] | None = None, bench: Any = None) -> Fitting:
+    """Run catch-up: `/catch-up` again, or for the first time, on an update already made: one that came before the
+    board ran it, or whose catch-up stopped or left something failing."""
+    if phase(root) != "updated":
+        raise ValueError("there is no update here to catch up on")
+    if refused := held(root, bench, committing=True):
+        raise ValueError(refused)
+    if (step := catch_up_step(root)) is None:
+        raise ValueError("this board cannot run the project's agent here; run /catch-up in the project instead")
+    fitting = Fitting(root, [step], said)
     RUNNING[root.resolve()] = fitting
     fitting.thread.start()
     return fitting
@@ -289,6 +390,11 @@ def back(root: Path) -> str:
 def push(root: Path) -> str:
     if phase(root) != "updated":
         raise ValueError("there is no update here waiting to be pushed")
+    found = caught(root)
+    if found is None:
+        raise ValueError("catch-up hasn't run on this update yet: run it first, so what goes out has passed")
+    if found[0] == "failing":
+        raise ValueError("catch-up left something failing: run it again once that's fixed")
     sent = git(root, "push", "origin", "HEAD")
     if sent.returncode:
         raise ValueError(f"the push was refused: {sent.stderr.strip()[:300]}")

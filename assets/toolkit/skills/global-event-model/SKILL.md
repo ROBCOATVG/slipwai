@@ -66,6 +66,36 @@ diagrams and the browsable page on demand; they are not committed, and the pages
 Append to `slices:` — **order in the file is order on the timeline**, so a new slice normally goes last.
 Within `frames`, order is causal order.
 
+**Tell it as a story.** The timeline is read left to right, like a storyboard: each screen appears at the
+moment a person meets it. So a screen a person acts on is drawn with the view it shows *as it stands then* —
+a state-change slice may open with that read model, `rmo → ui → cmd → evt+`, with `shows` naming the events
+that changed the view since it was last shown (the first time, what it holds by then):
+
+```yaml
+  - id: S5
+    name: Like a post
+    pattern: state-change
+    shows: [ReplySent]                 # what changed the feed since the reader last saw it
+    frames:
+      - { type: rmo, name: FeedPosts, data: "Maya's lunch post, 1 reply, 0 likes" }
+      - { type: ui,  name: ColleagueFeed, data: "Jules taps Like on Maya's lunch post" }
+      - { type: cmd, name: LikePost, data: "postId p-7f3a, colleagueId 2342" }
+      - { type: evt, name: PostLiked, data: "postId p-7f3a, colleagueId 2342, likedAt …" }
+```
+
+The same view is drawn again further on, as it stands later — after the like, with the like in it. It is
+still **defined once**, by its own `state-view` slice, which `reads` every event it folds and so sits after
+the last of them: that slice is the one specified and built. A view shown in a state-change slice is no work
+of that slice's, and `check-model` holds it honest: the view must be one a state-view or automation slice
+defines (`shown-view-is-defined`), and it shows only events that slice reads (`shows-what-the-view-reads`)
+raised earlier on the timeline (`shows-earlier-slice`). A screen nobody acts on — a list someone reads — is
+the state-view slice's own `ui`, and needs no showing of its own.
+
+**Something arriving from outside is a translation, not a screen.** A person signing in, a webhook, a
+nightly file: the system learns a fact it did not decide. Draw it as `evt(external) → pcr → cmd → evt+`,
+never as a screen that issues a command nobody presses — a sign-in the front door reports is an external
+event (`ColleagueArrived`), and the processor that opens or refreshes the account decides what follows.
+
 ```yaml
   - id: S7
     name: Cancel an order          # one capability. If it needs "and", it is two slices
@@ -233,7 +263,7 @@ was built is the drift these two rules exist to refuse.
 
 | Pattern | Frames | `reads` | `materialisation` |
 |---|---|---|---|
-| `state-change` | `ui\|pcr → cmd → evt+` | **none** | none — it has no read model |
+| `state-change` | `rmo? → ui → cmd → evt+` | **none** — a view it opens with is named in `shows` | none — the view it shows is built by its own slice |
 | `state-view` | `rmo → ui?` | required | required at `planned`: `live`, `inline` or `async` |
 | `automation` | `rmo → pcr → cmd → evt+` | required | required at `planned`, and never `live` |
 | `translation` | `evt(external) → pcr → cmd → evt+` | none | none |

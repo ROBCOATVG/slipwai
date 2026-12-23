@@ -272,9 +272,12 @@ def validate(
             continue
         frame_types = [frame.get("type") if isinstance(frame, dict) else None for frame in frames]
         if pattern == "state-change":
-            valid = len(frame_types) >= 3 and frame_types[0] in {"ui", "pcr"} and frame_types[1] == "cmd" and all(
-                value == "evt" for value in frame_types[2:]
-            )
+            # It may open with the read model its screen shows, as it stands at this point in the story:
+            # the view drawn again where a person looks before they act, defined by its own slice.
+            acted = frame_types[1:] if frame_types[:1] == ["rmo"] else frame_types
+            valid = len(acted) >= 3 and acted[0] in {"ui", "pcr"} and acted[1] == "cmd" and all(
+                value == "evt" for value in acted[2:]
+            ) and (acted is frame_types or acted[0] == "ui")
         elif pattern == "state-view":
             valid = frame_types in (["rmo"], ["rmo", "ui"])
         elif pattern == "automation":
@@ -299,6 +302,13 @@ def validate(
         if not isinstance(capability, str) or not capability.strip():
             findings.append(f"{slice_id}: names no `capability` — the chunk of work whose demo this slice "
                             "is part of, which is what a person is stopped for")
+        # A view shown where the story needs it holds only what has happened by then (`validate.ts` holds
+        # the rest: that a slice defines it, and that it shows only what that slice reads).
+        shows = item.get("shows") or []
+        if isinstance(shows, list):
+            for event in shows:
+                if event not in produced:
+                    findings.append(f"{slice_id}: shows {event!r}, which no earlier slice produces")
         reads = item.get("reads", [])
         if pattern in {"state-view", "automation"} and not reads:
             findings.append(f"{slice_id}: {pattern} requires reads")

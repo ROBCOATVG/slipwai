@@ -369,6 +369,17 @@ const sliceSchema = z.strictObject({
    */
   reads: z.array(identifier).optional(),
   /**
+   * On a state-change slice that opens with a read model: the events that changed that view **since it was
+   * last shown on the timeline** (or, the first time, the events it holds by then) — the arrows into it, as
+   * an event model draws them, from what just happened. A timeline is read as a story, so the screen a person acts on is
+   * drawn with the view it shows as it stands then (Maya's post, no likes yet), and again further on as it
+   * stands later. The view is defined, specified and built once, by its own state-view slice; this is that
+   * same view, shown here, and it is no work of this slice's. Not `reads`, because `reads` is what a slice
+   * folds — a projection's todo list — and every rule that reads it (the chart, the seams, the publishing
+   * rule) would then count this slice as a projection.
+   */
+  shows: z.array(identifier).optional(),
+  /**
    * Events this slice's **Decider** folds to reach the state it decides from.
    *
    * A different question from `reads`, and confusing the two is expensive enough to be worth the extra
@@ -641,7 +652,7 @@ export function eventProducers(frames: readonly NumberedFrame[]): Map<string, Nu
  * renderer draws exactly these.
  */
 export function sliceInputs(slice: Slice, producers: Map<string, NumberedFrame>): number[] {
-  const resolved = (slice.reads ?? [])
+  const resolved = [...(slice.reads ?? []), ...(slice.shows ?? [])]
     .map((name) => producers.get(name)?.n)
     .filter((n): n is number => n !== undefined);
   return [...new Set(resolved)].sort((a, b) => a - b);

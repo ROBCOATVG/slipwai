@@ -107,7 +107,9 @@ slices:
       - { type: ui,  name: OrderConfirmation }
 ```
 
-**Slice order is timeline order.** S1 renders to the left of S2 because it comes first in the file.
+**Slice order is timeline order.** S1 renders to the left of S2 because it comes first in the file. Read
+it as a story: a screen a person acts on is drawn with the view it shows as it stands then, and the same
+view is drawn again later as it stands later — defined once, by its own state-view slice (`shows`, below).
 
 **Frame order is causal order.** Within a slice, each box is caused by the one before it.
 
@@ -238,7 +240,7 @@ forbids:
 
 | Pattern | Frames | Also required |
 |---|---|---|
-| `state-change` | `ui → cmd → evt+` | no `reads` — a command takes user input and folds events under the same guard it appends with, never a maintained view |
+| `state-change` | `rmo? → ui → cmd → evt+` | no `reads` — a command takes user input and folds events under the same guard it appends with, never a maintained view. It may open with the view its screen shows, as it stands at that point in the story, with `shows` naming what changed it since it was last shown; that view is defined and built by its own state-view slice |
 | `state-view` | `rmo → ui?` | `reads` — the events the fold is built from, and `materialisation` once planned — where the view lives |
 | `automation` | `rmo → pcr → cmd → evt+` | `reads` — what triggers it. All four boxes, or it is not an automation. `materialisation` may not be `live`: a todo list is persisted |
 | `translation` | `evt(external) → pcr → cmd → evt+` | the first frame carries `external: true` |

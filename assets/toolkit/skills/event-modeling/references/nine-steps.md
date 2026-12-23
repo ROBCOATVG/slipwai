@@ -238,6 +238,17 @@ List all vertical slices grouped by pattern type:
 - **Automation Slices:** Each automatic process
 - **Translation Slices:** Each external integration
 
+That list is for checking coverage, not the order of the model. The model is written in **story order**:
+the timeline is read left to right, so a person sees the feed, taps Like, and sees the feed again with the
+like in it. A screen a person acts on opens its slice with the view it shows as it stands then
+(`rmo → ui → cmd → evt+`, with `shows`), and each view's own state-view slice — the one that is built —
+comes after the last event it reads. Never write every action first and every view after: the screens
+then appear long before anything says what is on them.
+
+A person arriving — signing in, coming back after renaming themselves elsewhere — is something the system
+is told, not a button they press. Model it as a Translation from the external event (the front door's
+sign-in), with a processor deciding whether to open or refresh their account.
+
 A good slice is: a complete user interaction, independently valuable,
 testable in isolation, small enough for 1-2 days of work.
 

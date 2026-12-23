@@ -23,7 +23,7 @@ from .dials import dials as dials_of
 from .fleet import NOTHING
 from .page_shell import PLAIN, esc
 from .profiles import rows as profile_rows
-from .telegraph import BAR, MEANS, POSITIONS, SETTINGS, STANDING, bar_of
+from .telegraph import BAR, MEANS, POSITIONS, SETTINGS, STANDING, WIDTHS, bar_of
 from .wheel import MORE, STOPS, asks, known, orders
 
 #: The dial's positions as a person reads them, and the plain names of the numbers under them. `PLAIN` is
@@ -247,11 +247,22 @@ def positions(now: str) -> str:
     return f"<table><thead><tr><th>Position</th>{head}</tr></thead><tbody>{rows}</tbody></table>"
 
 
+#: What a width reads as where `harbour.json` does not name it: the toolkit's `abreast.DEFAULT`. Shown, not
+#: left blank, because Apply sends every box and a blank is refused as not a whole number.
+WIDTH_DEFAULTS = {"abreast": 3}
+
+
 def tune(config: dict, controls: bool) -> str:
-    """The fine-tune panel, in plain words. Writes `harbour.json` through the same code the verb uses."""
+    """The fine-tune panel, in plain words. Writes `harbour.json` through the same code the verb uses.
+
+    `abreast` sits here beside `boilers` though no position rings it: it is how many of one stream's slices
+    run at once, and a person raising the sessions without it saw nothing change (a one-stream project is
+    held to `abreast` whatever `boilers` says)."""
     rows = []
-    for name in {**MEANS, **STANDING}:
-        value = bar_of(config) if name in STANDING else config.get(name, NOTHING)
+    for name in {**MEANS, **WIDTHS, **STANDING}:
+        value = (bar_of(config) if name in STANDING
+                 else config.get(name, WIDTH_DEFAULTS.get(name, NOTHING)) if name in WIDTHS
+                 else config.get(name, NOTHING))
         cell = (f'<input data-number="{esc(name)}" value="{esc(value)}">' if controls else esc(value))
         rows.append(f"<dt>{esc(PLAIN.get(name, name))}</dt><dd>{cell}</dd>")
     apply = '<div class="ask"><button class="go" id="apply">Apply</button></div>' if controls else ""

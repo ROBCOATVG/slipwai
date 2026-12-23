@@ -62,6 +62,22 @@ class BarTest(unittest.TestCase):
         self.assertIn('data-number="bar" value="HIGH"', tune(held, controls=True))
         self.assertEqual(pressure({}, [])["bar"], "MEDIUM")
 
+    def test_fine_tune_offers_slices_per_stream_and_sets_it(self) -> None:
+        """`abreast` is on the panel at its default where the file has none, and Apply's pairs write it."""
+        held = {**telegraph.settings("half-ahead"), "position": "half-ahead"}
+        panel = tune(held, controls=True)
+        self.assertIn("Slices per stream at once", panel)
+        self.assertIn('data-number="abreast" value="3"', panel)
+        self.assertIn("Slice sessions at once", panel)
+        self.assertIn("Helpers per slice", panel)
+        self.assertIn('data-number="abreast" value="5"', tune({**held, "abreast": 5}, controls=True))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "harbour.json").write_text(json.dumps(held), encoding="utf-8")
+            set_one(root, ["boilers=5", "abreast=5"])
+            written = json.loads((root / "harbour.json").read_text(encoding="utf-8"))
+        self.assertEqual((written["boilers"], written["abreast"]), (5, 5))
+
     def test_an_old_file_with_a_position_s_bar_does_not_read_as_adjusted(self) -> None:
         """A harbour.json written when full-ahead set HIGH still reads as full-ahead after the upgrade."""
         held = {**telegraph.settings("full-ahead"), "position": "full-ahead", "bar": "HIGH"}

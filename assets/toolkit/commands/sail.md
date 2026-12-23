@@ -368,7 +368,7 @@ one slice. A failed read is reported as *claims could not be read*, never as *un
 claimed on the strength of it.
 
 **Each slice has its own worktree and one delegate.** For every unclaimed slice the schedule starts, in
-the same turn: claim it, give it a worktree (`git worktree add ../<project>-<id> slice/<id>`; on Claude Code
+the same turn: claim it, give it a worktree (`git worktree add ../.<project>_slices/<id> slice/<id>`; on Claude Code
 the Agent tool's `isolation: worktree` makes one — and a session a captain dispatched, with `SLIPWAI_BERTH`
 set, is already standing in it, its `.slipwai/run/logs` the project's own, and makes no other), run `{{make}} preflight` in it — toolchains on PATH, build
 caches writable, a localhost socket a test may bind, dependencies installed, the code index present where one

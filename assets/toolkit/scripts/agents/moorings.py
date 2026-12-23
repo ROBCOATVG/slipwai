@@ -340,13 +340,14 @@ def berth(root: Path, slice_id: str, branch: str, base: str) -> tuple[Path | Non
         return None, "this checkout has no commit yet, so there is nothing to make a worktree from"
     found = checked_out(root, branch) or mid_rebase(root, branch)
     if found is None:
-        found = root.parent / f"{root.name}-{slice_id}"
+        found = logs.slice_place(root, slice_id)
         if found.exists():
             # Both steps, because nothing re-checks the berth and a slice with an open park is skipped:
             # hr-test-2's L04 was told go without the berth being moved, and parked again.
             return None, (f"{found} is already there and is not a worktree on {branch}. Move it, or "
                           f"check {branch} out in it, then answer this park (say go) and the slice is "
                           f"carried on")
+        found.parent.mkdir(parents=True, exist_ok=True)
         made = add_worktree(root, found, branch, base)
         if made.returncode != 0:
             said = (made.stderr or made.stdout).strip().splitlines()
@@ -726,14 +727,14 @@ def stranded(root: Path, merged: set[str]) -> list[str]:
     """Remove the folder of each merged slice that is still beside the project and no longer a worktree.
 
     `berths_of` reads git's list, so a folder git forgot halfway through removing it was never seen again,
-    and `berth()` then refused the slice id for good. The name is the chart's, `<project>-<slice id>`, and the
-    slice has merged; a folder of that name that is a repository or a worktree of anything — it holds a
+    and `berth()` then refused the slice id for good. The folder is where the slice's worktree is made,
+    `.<project>_slices/<slice id>`, or where one made before that was (`<project>-<slice id>`), and the slice
+    has merged; a folder of that name that is a repository or a worktree of anything — it holds a
     `.git` — is somebody's and is left, and so is one of a slice that has not merged.
     """
     lines: list[str] = []
     listed = {path for path, _, _ in worktrees(root)}
-    for slice_id in sorted(merged):
-        folder = root.parent / f"{root.name}-{slice_id}"
+    for slice_id, folder in sorted((one, place) for one in merged for place in logs.slice_places(root, one)):
         if not folder.is_dir() or folder.is_symlink() or folder.resolve() in listed:
             continue
         if (folder / ".git").exists() or (folder / ".git").is_symlink():

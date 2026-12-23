@@ -2755,7 +2755,7 @@ def ledgered(feature: str, slice_id: str, berth: Path) -> str:
         return ""
     row = {"v": 1, "t": logs.now(), "feature": feature, "slice": slice_id, "band": "", "slot": 0,
            "outcome": "dispatched", "why": "dispatched by the captain into its berth", "delegate": "captain",
-           "harness": harness.current_key(), "machine": logs.machine(), "worktree": f"../{berth.name}"}
+           "harness": harness.current_key(), "machine": logs.machine(), "worktree": Path(os.path.relpath(berth.resolve(), ROOT.resolve())).as_posix()}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as file:
         file.write(json.dumps(row, sort_keys=True) + "\n")

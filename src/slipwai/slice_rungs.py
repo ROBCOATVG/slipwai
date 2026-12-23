@@ -34,6 +34,13 @@ from pathlib import Path
 from .example_map_source import card_line
 from .logs import Entry
 
+
+def slice_places(root: Path, slice_id: str) -> tuple[Path, Path]:
+    """Where a slice's worktree may be, as the project's own `scripts/agents/logs.py` says: made now in
+    `.<project>_slices/<slice id>` beside the checkout, and before 2.3.1 as `<project>-<slice id>` there."""
+    return root.parent / f".{root.name}_slices" / slice_id, root.parent / f"{root.name}-{slice_id}"
+
+
 #: Rung, the word on the chip, and what moves a slice onto it: a line in its log, or a file on its branch.
 #: The numbers are the captain's `LOG_RUNGS` and `FILE_RUNGS`, so the board and the captain rank alike.
 LOGGED = {"request": (8, "Merging"), "demo": (7, "Demo"), "stowed": (5, "Review")}
@@ -96,7 +103,7 @@ def slice_home(root: Path, feature: str, slice_id: str, charted: str = "") -> st
     if key in HOMES:
         return HOMES[key]
     tail = Path("slices") / slice_id
-    for place in (root.parent / f"{root.name}-{slice_id}", root):
+    for place in (*slice_places(root, slice_id), root):
         if (place / "specs" / feature / tail).is_dir():
             return feature
         found = sorted(path.parent.parent.name for path in (place / "specs").glob(f"*/slices/{slice_id}")
@@ -176,7 +183,7 @@ def stages_of(root: Path, feature: str, slice_id: str) -> list[dict]:
     """Every stage the slice's berth has bracketed, oldest first, from its `benchmark.json`; none where it
     has no record. The berth is where the captain moors it, beside the checkout, or the checkout itself."""
     record = Path(f"specs/{feature}/slices/{slice_id}/benchmark.json")
-    for place in (root.parent / f"{root.name}-{slice_id}", root):
+    for place in (*slice_places(root, slice_id), root):
         try:
             stages = json.loads((place / record).read_text(encoding="utf-8")).get("stages") or []
         except (OSError, ValueError, AttributeError):
@@ -222,7 +229,7 @@ def stage_now(root: Path, feature: str, slice_id: str) -> tuple[str, str]:
     checkout itself has its record there.
     """
     record = Path(f"specs/{feature}/slices/{slice_id}/benchmark.json")
-    for place in (root.parent / f"{root.name}-{slice_id}", root):
+    for place in (*slice_places(root, slice_id), root):
         try:
             stages = json.loads((place / record).read_text(encoding="utf-8")).get("stages") or []
         except (OSError, ValueError, AttributeError):

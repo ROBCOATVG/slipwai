@@ -78,7 +78,7 @@ ready slices may run together unless the split's `parallel_ok_with` leaves one o
 restricts nothing, and `alone` runs beside nothing. A fairway held to one slice that way while sessions are
 free says so on the board in words. Each slice then gets:
 
-- **its own berth**: a worktree at `../<project>-<id>` on `slice/<id>`, the same name `/sail` gives one, with
+- **its own berth**: a worktree at `../.<project>_slices/<id>` on `slice/<id>`, the same name `/sail` gives one, with
   `.slipwai/run/logs` linked to the project's so that every line lands in the one deck log;
 - its own session — held open over the Agent Client Protocol where `sessions` and the harness allow it,
   the harness's print mode elsewhere — stage bound, retries, `.working` marker

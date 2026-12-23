@@ -146,11 +146,14 @@ def uploaded(value: str) -> str:
 
 def listed() -> list[tuple[str, str]]:
     """Every project in the projects folder, as (name, path), by name. A project is a folder there that
-    is not hidden: one being made has no `project.json` yet and is still somebody's."""
+    is not hidden: one being made has no `project.json` yet and is still somebody's. A slice's worktree is
+    not one: the fleet checks a slice out beside its project (`colleague-feed-S1`), and a linked worktree's
+    `.git` is a file pointing back at the project's repository, where a project's own is a directory."""
     found = projects()
     if found is None or not found.is_dir():
         return []
-    return sorted((one.name, str(one)) for one in found.iterdir() if one.is_dir() and not one.name.startswith("."))
+    return sorted((one.name, str(one)) for one in found.iterdir()
+                  if one.is_dir() and not one.name.startswith(".") and not (one / ".git").is_file())
 
 
 def clone(address: str) -> str:

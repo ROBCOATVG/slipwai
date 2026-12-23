@@ -177,13 +177,18 @@ def lines(found: dict, able: bool, why: str, machine: str, key: str) -> list[dic
         written.append({"v": 1, "t": now(), "feature": str(found.get("feature", "")), "slice": slice_id,
                         "band": band, "slot": slot, "outcome": outcome, "why": because,
                         "delegate": DELEGATE if able else "", "harness": key, "machine": machine,
-                        "worktree": f"../{ROOT.name}-{slice_id}" if able else ""})
+                        "worktree": relative(logs.slice_place(ROOT, slice_id)) if able else ""})
     return written
 
 
 def ledger_of(feature: str, slice_id: str = "") -> Path:
     """The run's ledger for a feature, or with a slice, that slice's own — the file its branch commits."""
     return LEDGERS / feature / f"{slice_id}.jsonl" if slice_id else LEDGERS / f"{feature}.jsonl"
+
+
+def relative(place: Path) -> str:
+    """A worktree as the ledger names it: from the checkout, so the line reads the same on every machine."""
+    return Path(os.path.relpath(place.resolve(), ROOT.resolve())).as_posix()
 
 
 def worktree_of(row: dict) -> Path | None:
@@ -239,7 +244,7 @@ def captains_slice(found: dict, wanted: list[str], machine: str, key: str) -> di
     berth = os.environ.get("SLIPWAI_BERTH", "")
     return {"v": 1, "t": now(), "feature": feature, "slice": own, "band": "", "slot": 0, "outcome": "dispatched",
             "why": "dispatched by the captain, which claimed it", "delegate": DELEGATE, "harness": key,
-            "machine": machine, "worktree": f"../{Path(berth).name}" if berth else f"../{ROOT.name}-{own}"}
+            "machine": machine, "worktree": relative(Path(berth) if berth else logs.slice_place(ROOT, own))}
 
 
 def claim(found: dict, written: list[dict]) -> list[str]:

@@ -8,6 +8,253 @@ between the version you had and the version you got, so this file and that comma
 
 Each entry's level — `PATCH`, `MINOR` or `MAJOR` — is the highest any of its changes claimed.
 
+## 2.3.0 — MINOR
+
+**An agent installed on a machine no longer moves every board to itself.** With *Runs on* left at Auto, a board took
+the first agent found as a program, so installing opencode moved boards that ran on Codex. Where the machine's policy
+lists `harnesses`, Auto is now the first of them it can launch: the order of the list is the owner's.
+
+**A conversation stays with the agent it was begun with.** A sketch's was loaded on whichever agent the board ran on,
+and one agent's session is an invalid id to another. The agent is kept beside the session, and a sketch goes on with
+it while this machine can launch it. Where it cannot, or in a console or a stage, a new conversation is begun and says
+so, from the files as they are.
+
+**Catch-up:** nothing; put a policy's `harnesses` in the order they are preferred.
+
+**A brief's service is written in its app's language, or the catalogue's default, not in Python by
+accident.** The hand-over from a brief that named nowhere to run took every answer from the `laptop-trial`
+quickstart, its language among them, and that quickstart says Python. So a brief that drew screens got a
+TypeScript browser app over a Python service, and one with no screens got Python too, while the start
+page's own default was TypeScript. On that start the service is now written in its app's language, and with
+no app in the catalogue's default (TypeScript, while it is the lowest `order`). A brief that names a place
+keeps that place's quickstart's language. *Change something* still offers every language.
+
+**Catch-up:** nothing. A project already generated keeps its language.
+
+**A launch that parks on your decision has finished, and says so.** A launch that stopped on a question
+only you could answer was told three times it had not finished, because the board looked for a split and
+nothing else. colleague-feed's launch, told so, wrote a `park` line into a deck log by hand to be seen
+parking; `park` is a harbour-log kind, every reader refused the log at that line, and the fairway's captain
+would not start. The board now reads a session that ends on `parked: <why>` as parked: it asks nothing
+more, says what you have to decide, and casts nothing off.
+
+**A stage writes its decision and its question through a command.** `scripts/agents/deck_line.py decision`
+and `question` write the chart's context answer and an open seam, checked as every captain line is, where
+the chart and event-modelling pages had a session append JSON by hand. A stage says a park; it never
+writes one.
+
+**Catch-up:** `slipwai migrate` brings the new `deck_line.py`, `commands/chart.md` and `commands/launch.md`
+into a project. A deck log that already holds a hand-written `park` line still stops its captain: delete
+that line (the `question` beside it already says what is waiting).
+
+**What a board starts in a new project is started for the person who made it.** On a board several people share,
+`./init` was told of nobody, because nobody had acted in the new folder yet: its commits had no co-author, and
+a deployment target that asks who made an app got no answer.
+
+**A deployment that could not be set up no longer stops the rest of `./init`'s work.** Setting up the cloud is
+its last step, and where that failed what it had written before was left uncommitted, which a slice's scope
+check then refuses. It is committed, the draft goes on, and the voyage's *Init* row says the app is not deployed
+yet and that `make bootstrap` sets that up. It used to say Init was done.
+
+**Catch-up:** in a project where `./init` stopped at the bootstrap, commit what it left: `git status` shows it.
+
+**A storyboard turned down is drawn again.** Over the Agent Client Protocol, which is how a board draws, the agent was
+asked for the same command with no word of the disapproval, found its drawings there, and ended its turn: the board
+called that drawn. It is told the reason now and that this is a redraw, is held to having changed a drawing, is asked
+once more where it has not, and then says that it failed, with *Draw the storyboard* still offered.
+
+**What a person says at the storyboard is said of the specification too.** Where a reason, or a message in the
+storyboard's conversation, goes against `spec.md`, their word wins and the specification is changed in the same turn.
+
+**The Models tab says what each profile runs on, and changes it.** It could give a stage a profile and not a profile a
+model. The project's default model is there as well. Each is written by the project's own script.
+
+**A machine's policy may name `profiles`**: the model a new project's `fast`, or any other, runs on for each agent. A
+profile with no model of its own is said to run on the host model, where it was said to have "no identifier mapped",
+which an agent read as a stage that cannot run.
+
+**A place the drawing guessed does not outrank the machine's.** A brief whose *Where it runs* said "nowhere yet
+(proposed)" made a project that is deployed nowhere on a board whose projects go somewhere.
+
+**Catch-up:** nothing for a new project. In an old one, set a profile's model on the Models tab.
+
+**A project can be deleted, so it can be started again under the same name.** The voyage has a *Project*
+tab: type the project's name and press Delete. Its folder goes, with the slice and Try it checkouts git made
+beside it, and the board forgets what it held about it, so a project made again with that name starts from
+nothing; the window goes back to the Board. `slipwai project delete [<folder>]` does the same from a
+terminal, asking for the name, or taking it as `--confirm <name>`; on a hosted machine the project's name
+will do for the folder. It is refused while anything still runs there — the fleet, a step, a conversation
+answering, Try it's apps — and the refusal says what to stop. A repository the project was pushed to is not
+touched. On a hosted board only a project in its projects folder can be deleted; on your own machine only a
+folder with a `project.json`, and never your home folder or anything above it.
+
+**Catch-up:** nothing; the tab and the command come with the upgrade.
+
+**A message's receipt and stowed work are written by command, and a park under `/cruise` is said, never
+written.** `/cruise` told its session to answer each message with a `read` line and to "write the park
+line", and `/sail` told a stage over budget to append a `stowed` line, with no command for any of them. The
+only way to do it was to append JSON to the deck log by hand. That is how one launch wrote a `park` line
+every reader refused. Now `python3 scripts/agents/deck_line.py read --fairway <stream> --told <instant>`
+writes the receipt, only for a `told` that log holds and only once, and `deck_line.py stowed --slice <id>
+--from <stage> --what <…>` writes the stowed line against a slice the chart holds. A cruise park is the
+last line of the reply, `cruise: parked: <what a person must provide or decide>`, as every other stage
+says it.
+
+**The captain reads a slice's park.** A slice's session that ended its reply on `cruise: parked: <why>`
+without closing its gate was run again for the attempts it had, and parked at last on a missing mark. The
+captain now parks it at once, on its own words, with a need a person answers.
+
+**The captain's event record gives `cost.ready_seconds` in seconds.** It held the clock's raw reading, the
+machine's uptime, instead of how long the captain's session took to be ready.
+
+**Docs:** a new reference page, *How the agents fit together*, maps the flow from a document to trunk, who
+runs each part, which line each writes, and how a wait opens and closes. The glossary and the logs page
+list every line kind `logs.py` declares.
+
+**Catch-up:** `slipwai migrate` carries the new `deck_line.py`, `captain.py`, `captain_events.py` and the
+reworded `/cruise` and `/sail` pages into a project.
+
+**A storyboard's screens are styled on a hosted board, as they are on your own.** The storyboard framed
+each screen in a bare `sandbox`, which takes the frame's origin away. The screen's stylesheet was then
+requested as if from another site, and the browser sent no cookie with it. Behind a hosted board's sign-in
+the stylesheet was refused, and the screens showed as unstyled text, put up for your verdict. On a board
+with no sign-in they rendered, so the stage never saw it. The storyboard skill now frames a static screen with
+`sandbox="allow-same-origin"`, which still withholds scripts, forms, popups, navigation and downloads, and
+`existing.py --check`, which the drawing runs and the stage runs when it ends, refuses a frame without it.
+
+**Catch-up:** `slipwai migrate` carries the new `skills/storyboard/SKILL.md` and
+`scripts/agents/existing.py`. A storyboard already drawn keeps its frames: disapprove it with "frames need
+`sandbox="allow-same-origin"`" and the redraw follows the skill.
+
+**A deployment target can say who can open an app, and put something in front of it on Try it.** How people
+sign in to an app is its owner's business and slipwai has no view on it, but a place an app is deployed to may
+have one: a company's landing zone can stand a sign-in in front of everything there. The hand-over page then
+said "nothing signs them in" of an app that is behind one, and Try it ran the app without what it is told by it.
+
+- **`access`** in a target package's answers: a question, its answers and a sentence for each, in the target's
+  own words. The page asks it, says the sentence, and tells the project's `./init` the answer in
+  `SLIPWAI_ACCESS`.
+- **`scripts/in-front.py`** in a project, shipped by a target: Try it starts it in front of the browser app and
+  opens that address instead.
+
+- **`rules`** in a target's `skiff` row: what its `agent_rules` say that holds without a staging environment too.
+  A skiff's `AGENTS.md` has a paragraph of its own in place of the target's, so such a rule was in a liner alone.
+
+No published target answers either, so nothing changes for `aws` and `azure`.
+
+**Catch-up:** `slipwai migrate` brings the new Try it to an existing project.
+
+**Start from an idea leads you through its four steps before the hand-over.** The agent used to stay on
+*Describe* for as long as you kept asking for changes, and the hand-over button appeared as soon as anything
+was written, so the obvious next move was to hand over a brief whose states were never walked or checked.
+Now the agent moves on by itself once you are happy with the drawing, and every answer ends with a question
+or with what comes next. A line under the steps says what the current one is for, and a **Next** button moves
+on when the agent has not. **Hand over** appears only once the agent says the brief is ready.
+
+**Catch-up:** nothing; the board serves the new page after `slipwai upgrade` and a restart. A sketch already
+under way carries on from its current step.
+
+**Work a stage left uncommitted no longer holds the Update card back with no way out.** The update needs a clean
+project so it can be undone on its own, and on a hosted board nobody can commit what the storyboard or the model
+wrote. Where that is the only thing in the way, the card lists the files and offers Commit them and update: they
+are committed first, as work in progress, then the update runs, and Undo comes back to them. A running fleet,
+step or conversation still holds it.
+
+**Catch-up:** nothing; it comes with the board.
+
+**Where nobody has picked a model, a session runs on the first one the machine's policy lists.** The page a project is
+made from picked the first in the alphabet, which put Claude Code's specifications on Haiku, and a board's own
+sessions ran on whatever the agent chose. A policy's `models` are now read in order, for both.
+
+**Catch-up:** nothing; put each harness's `models` in a policy strongest first.
+
+**A question about how the work splits no longer reads as the fleet waiting on you.** When modelling or the chart
+asks you to confirm how it divides the work, nothing waits on the answer: the build goes ahead on its
+recommendation. The Voyage's steps counted it as the fleet stopped, so Slices turned red before anything was split
+and the next step said "Answer what the fleet is waiting on" instead of Continue the build. Now Slices stays
+untouched, Chart & split says the split is yours to confirm, and the next step is Continue the build.
+
+**Catch-up:** nothing; the board reads it this way after an upgrade.
+
+**The repository's own checks finish in about half the time, and a test that hangs says which it is.** Nothing changes
+for a project; this is the keel's CI. The suite now runs in six shards a platform instead of four, balanced on timings
+re-read from a recent run (`scripts/test-durations.py`; half the test modules had never been timed). The captain
+parity check runs as its own job alongside the shards, instead of after one of them. And each shard's tests run under
+`scripts/watchdog.py`, which stops a stuck shard at 20 minutes and names the test it was stuck in. Before, the job hit
+its 30-minute limit and was cancelled with no log at all. One last job, `all checks passed`, waits for all the
+others, so the branch rules can require that one name however many shards there are.
+
+**Catch-up:** nothing; it is the keel's own CI.
+
+**Hand over stays hidden until the brief is ready.** The button's own style drew it even while the page
+had hidden it, so it showed on every sketch with a document, ready or not.
+
+**Catch-up:** nothing; the board serves the fixed page after `slipwai upgrade` and a restart.
+
+**An update from the board runs `/catch-up` straight after it merges.** `slipwai migrate` only writes what the
+newer factory asks of a project's own code; `/catch-up` is what does it, before anything is pushed, and on a
+hosted board nobody had a terminal to run it in. Now the project's agent runs it as the update's last step,
+commits what it changed as a commit of its own, and says what it found on the Updated card. Push and deploy is
+held until catch-up has run and passed, and Run catch-up runs it on an update it did not follow. Undo takes its
+changes back with the update.
+
+**Catch-up:** nothing; it comes with the board.
+
+**A project made by an older slipwai can be updated from its Voyage, with no terminal.** The board used to say
+`slipwai migrate` brings the project up to date, which a hosted board gave nobody a way to run. Now the Voyage
+has an Update card: it lists the changes that touch the project's own files and runs the migration with a
+press. The result is one commit on this machine. Nothing is pushed until you press Push and deploy, which
+starts a deploy, and Undo puts the project back until then. Where the update and the project changed the same
+lines, the card names the files and offers two choices: have the project's agent settle them (you check what it
+did before anything is committed), or cancel the update. The button is held, with the reason, while the fleet,
+a step or a conversation is running, or while work is uncommitted. Not now puts the offer away until the next
+version.
+
+**Catch-up:** nothing; the card comes with the board after `slipwai upgrade` and a restart.
+
+**The page from a brief asks where the project runs and how it goes live.** It used to decide both and say so
+in passing. Now there are two questions with every answer in front of you. *Where it runs* lists the places
+this machine can start on, and *How it goes live* is one of three: production only; test, then production when
+you say so; or test, then production automatically. The brief picks the first answer (customers, or an
+emergency when it is down, start with a test environment and production held) and you change it on the page.
+The form asks the same. The answers become `--shape` and `./init --auto-promote`, which a board had no way to
+give before, so a board's project went live by itself without a word about it.
+
+**It asks for the repository too.** Without one `./init` skips the push and the bootstrap, so a project made
+from a brief for a cloud was never deployed. A brief that names a cloud installed from somewhere other than
+slipwai's own list is now taken there as well, instead of starting on the laptop.
+
+**The page says when nothing signs people in.** It said "Signed in by the people who work here, and nobody
+else" of projects with no sign-in, or with one whose flow is not written yet. For a product's own users it now
+says where the service does not yet check who is calling it, which is any language with no framework.
+
+**A release that fails its smoke test in production goes back by itself**, to the last one that worked, and the
+run stays red. Only where the deployment target says its smoke test waits for an environment to wake and proves
+the release just deployed (`rolls_back` in its pipeline answers); no published target says so yet.
+
+**A machine's policy can say where projects go**, with `target` and `repository`:
+[a hosted board](docs/reference/a-hosted-board.md).
+
+**Catch-up:** `slipwai migrate` brings the workflow to a project whose target says `rolls_back`. Nothing else.
+
+**The page a project is made from asks which agent runs its board, and on which default model.** It took the board's agent and said so in
+one line; another one was behind *Change something*, and the model was nowhere. Now the agents this machine can run
+are rows with the board's own picked, and the models of the one picked are under it. The answer is the project's: the
+board's Settings do not move. It is said as the default, with what it does not decide: a stage whose profile has a
+model of its own in `.specify/models.json`, as the fast ones have on Claude Code, still runs on that.
+
+**Every session a project starts is put on its default model.** `.specify/cruise.json`'s `model` was read by the captains and
+by nothing else, so a draft, a storyboard, a model or a launch ran on whatever the agent chose by itself. They all
+read it now, the board's sessions in the project too. The board notes beside it, as `model_for`, which agent it was
+picked for, so `./init` run again for another agent is not handed a name that agent does not know.
+
+**opencode takes a model in its headless sessions**, as `--model`.
+
+**A project that is made opens its voyage by itself.** It was opened in another tab, which a browser refuses that long
+after the click, so a link was left to press. The same window goes there.
+
+**Catch-up:** nothing; a project with no `model` set runs as it did. `/cruise-settings model=<name>` sets one.
+
 ## 2.2.0 — MINOR
 
 **The board no longer sails a fleet onto a repository that isn't there.** Cast off and Continue the build

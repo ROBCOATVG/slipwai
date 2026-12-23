@@ -80,8 +80,10 @@ def worktrees(root: Path) -> list[Path]:
                           text=True, check=False, stdin=subprocess.DEVNULL)
     found = [Path(line.removeprefix("worktree ")) for line in done.stdout.splitlines()
              if line.startswith("worktree ")] if done.returncode == 0 else []
-    return [one for one in found if one.resolve() != root and one.resolve().parent == root.parent
-            and one.name.startswith(f"{root.name}-") and one.is_dir()]
+    slices = (root.parent / f".{root.name}_slices").resolve()
+    return [one for one in found if one.resolve() != root and one.is_dir()
+            and ((one.resolve().parent == root.parent and one.name.startswith(f"{root.name}-"))
+                 or one.resolve().parent == slices)]
 
 
 def try_apps(root: Path) -> bool:
@@ -179,6 +181,9 @@ def delete(root: Path, typed: str, bench: Bench | None = None) -> str:
     gone = worktrees(found)
     for one in [*gone, found]:
         removed(one)
+    slices = found.parent / f".{found.name}_slices"
+    if slices.is_dir() and not any(slices.iterdir()):
+        slices.rmdir()
     forgotten(found, bench)
     also = f", and its {len(gone)} worktree{'' if len(gone) == 1 else 's'}" if gone else ""
     return f"deleted {found.name}{also}"

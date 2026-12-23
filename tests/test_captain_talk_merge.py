@@ -42,7 +42,7 @@ class MergeWaitTest(Fixture):
         for argv in (["config", "user.name", "t"], ["config", "user.email", "t@local"], ["add", "-A"],
                      ["commit", "--quiet", "-m", "the chart"]):
             subprocess.run(["git", *argv], cwd=self.root, check=True, capture_output=True)
-        self.berth = (self.root.parent / f"{self.root.name}-ORD-01").resolve()
+        self.berth = (self.root.parent / f".{self.root.name}_slices/ORD-01").resolve()
         self.addCleanup(shutil.rmtree, self.berth, ignore_errors=True)
         self.home = talk.place(self.root / ".slipwai", "ORD", "ORD-01")
 

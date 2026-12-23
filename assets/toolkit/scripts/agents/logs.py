@@ -25,7 +25,8 @@ upgrade rather than guessing which fields moved. Silently skipping a line it cou
 log that is missing events look exactly like a log of a run that did not have them, and that is the failure
 this file exists to prevent.
 """
-# budget: 745 — a need's, a question's and a park's plain line (#172), and the one rule for whether a
+# budget: 765 — where a slice's worktree lives (`slice_places`, which both runtimes ask);
+# a need's, a question's and a park's plain line (#172), and the one rule for whether a
 # question is still open, which the board, the captain and clearance all ask; a person's mend-again and its receipt;
 # where a run's state lives (`run_dir`, which both runtimes ask), the trunk mender's kinds,
 # the park record (cause, until, needs, then) and the shape each field is held to, beside the whole
@@ -58,6 +59,25 @@ RUN = ".slipwai/run"
 #: carries needs. Anything else a run writes goes under RUN, and a keel test refuses a path that does neither.
 COMMITTED = ("dispatch/", "extensions.json", "hooks.json", "guards.json", "quickstart.json", "packages/",
              "migration.json", "shape-transitions/")
+
+
+def slices_home(root: Path) -> Path:
+    """Where this project's slice worktrees live: one hidden folder beside the checkout, named for it
+    (`.colleague-feed_slices`), so a folder of projects lists projects and not every slice in flight, and two
+    projects side by side never share it."""
+    return root.parent / f".{root.name}_slices"
+
+
+def slice_place(root: Path, slice_id: str) -> Path:
+    """Where a slice's worktree is made: `.<project>_slices/<slice id>` beside the checkout."""
+    return slices_home(root) / slice_id
+
+
+def slice_places(root: Path, slice_id: str) -> tuple[Path, Path]:
+    """Where a slice's worktree may be: where one is made now, then `<project>-<slice id>` beside the checkout,
+    where one made before 2.3.1 still is. Those are left to finish where they are and are tidied away when
+    their slice merges, so nothing moves a worktree with containers, a virtualenv or a session pointed at it."""
+    return slice_place(root, slice_id), root.parent / f"{root.name}-{slice_id}"
 
 
 def run_dir(root: Path) -> Path:

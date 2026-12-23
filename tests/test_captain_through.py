@@ -273,7 +273,7 @@ class AskedMidTurnTest(Through):
         for argv in (["config", "user.name", "t"], ["config", "user.email", "t@local"], ["add", "-A"],
                      ["commit", "--quiet", "-m", "the chart"]):
             subprocess.run(["git", *argv], cwd=self.root, check=True, capture_output=True)
-        berth = (self.root.parent / f"{self.root.name}-ORD-01").resolve()
+        berth = (self.root.parent / f".{self.root.name}_slices/ORD-01").resolve()
         self.addCleanup(shutil.rmtree, berth, True)
         self.granted("ORD-01")
         (self.marks / ".readin").write_text("", encoding="utf-8")

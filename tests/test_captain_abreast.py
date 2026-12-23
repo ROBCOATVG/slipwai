@@ -81,7 +81,7 @@ class Abreast(Fixture):
         self.drive = self.sail(DRIVE)
 
     def berth(self, slice_id: str) -> Path:
-        return (self.root.parent / f"{self.root.name}-{slice_id}").resolve()
+        return (self.root.parent / f".{self.root.name}_slices" / slice_id).resolve()
 
     def settings(self, **held: object) -> None:
         (self.root / "harbour.json").write_text(json.dumps({

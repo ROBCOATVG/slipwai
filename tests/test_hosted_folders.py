@@ -98,6 +98,19 @@ class HostedTest(unittest.TestCase):
         self.assertEqual(hosted_folders.listed(),
                          [("hr-tracker", str(self.home / "hr-tracker")), ("recap", str(self.home / "recap"))])
 
+    def test_a_slice_worktree_beside_its_project_is_not_a_project(self) -> None:
+        project = self.home / "colleague-feed"
+        project.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(project)], check=True)
+        subprocess.run(["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t",
+                        "commit", "-q", "--allow-empty", "-m", "first"], check=True)
+        for slice_id in ("S1", "S11"):
+            subprocess.run(["git", "-C", str(project), "worktree", "add", "-q", "-b", f"slice/{slice_id}",
+                            str(self.home / f"colleague-feed-{slice_id}")], check=True)
+        (self.home / "being-made").mkdir()  # no .git yet: still somebody's project
+        self.assertEqual(hosted_folders.listed(),
+                         [("being-made", str(self.home / "being-made")), ("colleague-feed", str(project))])
+
     def test_a_repository_is_cloned_under_its_own_name_once(self) -> None:
         for address in ("", "recap", "/tmp/recap", "file:///tmp/recap", "--upload-pack=x", "http://host/a/b",
                         "https://host/a/b; rm -rf ~"):
